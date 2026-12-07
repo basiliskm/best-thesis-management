@@ -10,7 +10,7 @@ BeST is a web application that manages BSc theses from start to finish:
 
 It is a rebuild of an earlier Oracle APEX version, done as a Spring Boot REST API with an Angular frontend.
 
-> Status: **skeleton**. The domain model, the database schema and the first endpoint are in place. Authentication, topics, the thesis workflow and the screens are added week by week (see [docs/01-domain-model.md](docs/01-domain-model.md)).
+> Status: **in progress**. Done so far: the domain model, the database schema, and authentication (registration, login, JWT, roles). Topics, the thesis workflow and the screens are added week by week (see [docs/01-domain-model.md](docs/01-domain-model.md)).
 
 ## Architecture
 
@@ -22,8 +22,10 @@ backend/   Spring Boot 4 · Java 21
    api/         REST controllers          (HTTP in, DTOs out)
    service/     use cases, transactions   (cross-aggregate rules)
    repository/  Spring Data JPA
+   security/    JWT filter, access rules per route, 401 / 403 responses
+   authentication/ login, token issue, first admin
    model/       domain model (DDD)        (business rules live here)
-   core/        errors, CORS, OpenAPI, auditing
+   core/        errors, OpenAPI, auditing
    │  JPA / Hibernate
    ▼
 MySQL 8    schema owned by Flyway (db/migration), validated by Hibernate
@@ -50,14 +52,32 @@ Errors map to HTTP status codes in `core/ErrorHandler`:
 
 | Code | Meaning |
 | --- | --- |
-| 400 | invalid argument |
-| 403 | wrong actor |
+| 400 | invalid argument; for invalid fields, `errors` lists a message per field |
+| 401 | not logged in, wrong password, expired or invalid token, deactivated account |
+| 403 | wrong role for the route, or wrong actor |
 | 404 | not found |
 | 409 | conflict or invalid state |
+
+### Authentication
+
+- `POST /api/auth/register` creates a **student** account; public registration cannot create any other role.
+- `POST /api/auth/login` returns a JWT, valid for 3 hours.
+  - Send it as `Authorization: Bearer <token>`.
+  - In Swagger, use the **Authorize** button.
+- Professors are created by an admin with `POST /api/users/professors`.
+- The first admin is created at start-up from `ADMIN_EMAIL` / `ADMIN_PASSWORD`, only if no admin exists yet.
+
+Access is checked at two levels:
+
+1. **Per route**, in `SecurityConfiguration`: which role may call which URL.
+2. **In the domain**, for questions no route rule can answer, such as "are you the supervisor of *this* thesis?".
 
 ### Why these choices
 
 - **Flyway, with Hibernate set to `validate`.** The schema is versioned SQL that a reviewer can read. Hibernate only checks that the entities match the schema, so a typo in an entity fails at start-up instead of silently altering the database.
+- **The token subject is the user's UUID, not the email.** A UUID never changes, and a JWT payload can be read by anyone who holds the token.
+- **The user is reloaded on every request.** A deactivated account is locked out at once, without waiting for its token to expire.
+- **The first admin comes from `.env`, not from a migration.** A seeded password would be public in the repository and identical on every install.
 - **Rules inside the entities.** A `Thesis` cannot reach an invalid state from any service, test or future endpoint. The services only add the rules that need more than one aggregate, such as one active thesis per student or topic capacity.
 
 ## Requirements
@@ -70,7 +90,10 @@ Errors map to HTTP status codes in `core/ErrorHandler`:
 
 ## Run locally
 
-1. **Configuration.** Copy `.env.example` to `.env` and fill in the two passwords. Both docker compose and the backend read this file.
+1. **Configuration.** Copy `.env.example` to `.env` and fill in the empty values. Both docker compose and the backend read this file.
+   - The two MySQL passwords.
+   - `JWT_SECRET_KEY`: for example `openssl rand -base64 48`. The backend does not start without it.
+   - `ADMIN_PASSWORD`: the password of the first admin.
 
 2. **Database:**
 
@@ -114,5 +137,5 @@ cd backend && ./gradlew bootJar            # backend/build/libs/best-*.jar
 cd frontend && npx ng build                # frontend/dist/best-frontend/browser
 ```
 
-- Run the jar with `java -jar`, using the same `MYSQL_*` variables.
+- Run the jar with `java -jar`, using the same variables as `.env`.
 - In production the frontend calls `/api` on the same host, so a reverse proxy should serve the static files and forward `/api` to the backend.

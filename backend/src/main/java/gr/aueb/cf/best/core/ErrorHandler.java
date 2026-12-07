@@ -7,17 +7,68 @@ import gr.aueb.cf.best.core.exceptions.EntityInvalidStateException;
 import gr.aueb.cf.best.core.exceptions.EntityNotAuthorizedException;
 import gr.aueb.cf.best.core.exceptions.EntityNotFoundException;
 import gr.aueb.cf.best.dto.ErrorResponseDTO;
+import gr.aueb.cf.best.dto.ValidationErrorResponseDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
+import org.springframework.data.core.PropertyReferenceException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 @RestControllerAdvice
 @Slf4j
 public class ErrorHandler extends ResponseEntityExceptionHandler {
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException e,
+                                                                  HttpHeaders headers,
+                                                                  HttpStatusCode status,
+                                                                  WebRequest request) {
+        Map<String, String> errors = new LinkedHashMap<>();
+        e.getBindingResult().getFieldErrors()
+                .forEach(error -> errors.putIfAbsent(error.getField(), error.getDefaultMessage()));
+
+        log.warn("Validation failed. Fields={}", errors.keySet());
+        return ResponseEntity.badRequest()
+                .body(new ValidationErrorResponseDTO("VALIDATION_ERROR", "Some fields are invalid.", errors));
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ErrorResponseDTO> handleAuthentication(AuthenticationException e) {
+        ErrorResponseDTO body = switch (e) {
+            case BadCredentialsException ex -> new ErrorResponseDTO("INVALID_CREDENTIALS", "Wrong email or password.");
+            case DisabledException ex -> new ErrorResponseDTO("ACCOUNT_DISABLED", "This account is deactivated.");
+            default -> new ErrorResponseDTO("AUTHENTICATION_ERROR", "Authentication failed.");
+        };
+        log.warn("Authentication failed: {}", body.code());
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(body);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponseDTO> handleAccessDenied(AccessDeniedException e) {
+        log.warn("Access denied. Message={}", e.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(new ErrorResponseDTO("ACCESS_DENIED", "You are not allowed to access this resource."));
+    }
+
+    @ExceptionHandler(PropertyReferenceException.class)
+    public ResponseEntity<ErrorResponseDTO> handleBadSort(PropertyReferenceException e) {
+        return ResponseEntity.badRequest()
+                .body(new ErrorResponseDTO("INVALID_SORT", "Cannot sort by '" + e.getPropertyName() + "'."));
+    }
+
     @ExceptionHandler(EntityNotFoundException.class)
     public ResponseEntity<ErrorResponseDTO> handleNotFound(EntityNotFoundException e) {
         return respond(HttpStatus.NOT_FOUND, e);
