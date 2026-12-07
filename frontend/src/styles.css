@@ -1,0 +1,8 @@
+:root {
+  --best-primary: #7a1f23; /* μπορντό του ΟΠΑ, όπως το icon του project */
+}
+
+body {
+  font-family: Roboto, 'Helvetica Neue', sans-serif;
+  background: #f6f7f9;
+}

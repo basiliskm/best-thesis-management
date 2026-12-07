@@ -1,0 +1,12 @@
+# Τοπικές ρυθμίσεις με κωδικούς — μόνο το .env.example μπαίνει στο git
+.env
+
+# Αρχεία των Windows και της εκφώνησης
+desktop.ini
+Thumbs.db
+*.pdf
+
+# IDE
+.idea/
+*.iml
+.vscode/
