@@ -14,6 +14,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -43,7 +44,7 @@ public class UserRestController {
     @GetMapping
     public ResponseEntity<PageDTO<UserReadOnlyDTO>> getUsers(
             @RequestParam(required = false) Role role,
-            @PageableDefault(size = 20, sort = { "lastname", "firstname" }, direction = Sort.Direction.ASC)
+            @ParameterObject @PageableDefault(size = 20, sort = { "lastname", "firstname" }, direction = Sort.Direction.ASC)
             Pageable pageable) {
         return ResponseEntity.ok(userService.getUsers(role, pageable));
     }

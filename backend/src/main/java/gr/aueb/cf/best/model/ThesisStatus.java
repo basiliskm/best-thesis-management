@@ -20,6 +20,8 @@ public enum ThesisStatus {
 
     public static final Set<ThesisStatus> ACTIVE = EnumSet.of(REQUESTED, IN_PROGRESS, UNDER_REVIEW);
 
+    public static final Set<ThesisStatus> APPROVED = EnumSet.of(IN_PROGRESS, UNDER_REVIEW, COMPLETED);
+
     public boolean canMoveTo(ThesisStatus next) {
         return ALLOWED.getOrDefault(this, Set.of()).contains(next);
     }

@@ -10,7 +10,7 @@ BeST is a web application that manages BSc theses from start to finish:
 
 It is a rebuild of an earlier Oracle APEX version, done as a Spring Boot REST API with an Angular frontend.
 
-> Status: **in progress**. Done so far: the domain model, the database schema, and authentication (registration, login, JWT, roles). Topics, the thesis workflow and the screens are added week by week (see [docs/01-domain-model.md](docs/01-domain-model.md)).
+> Status: **in progress**. Done so far: the domain model, the database schema, authentication (registration, login, JWT, roles) and the catalogue of thesis topics. The thesis workflow and the screens are added week by week (see [docs/01-domain-model.md](docs/01-domain-model.md)).
 
 ## Architecture
 
@@ -22,6 +22,7 @@ backend/   Spring Boot 4 · Java 21
    api/         REST controllers          (HTTP in, DTOs out)
    service/     use cases, transactions   (cross-aggregate rules)
    repository/  Spring Data JPA
+   specification/ catalogue filters as JPA Specifications
    security/    JWT filter, access rules per route, 401 / 403 responses
    authentication/ login, token issue, first admin
    model/       domain model (DDD)        (business rules live here)
@@ -72,12 +73,27 @@ Access is checked at two levels:
 1. **Per route**, in `SecurityConfiguration`: which role may call which URL.
 2. **In the domain**, for questions no route rule can answer, such as "are you the supervisor of *this* thesis?".
 
+### Thesis topics
+
+| Endpoint | Who |
+| --- | --- |
+| `GET /api/topics` (filters `q`, `departmentId`, `supervisorUuid`, `academicYear`, `status`, `mine`; paging and sorting) | everyone logged in |
+| `GET /api/topics/{uuid}` | everyone logged in |
+| `POST /api/topics`, `PUT /api/topics/{uuid}` | professors, on their own topics |
+| `POST /api/topics/{uuid}/publish`, `/archive` | professors, on their own topics |
+
+- A new topic starts as a **draft** in the professor's own department.
+- Students see published topics only. Professors also see their own drafts and archived topics.
+- A topic that someone may not see returns **404**, not 403, so its existence is not revealed.
+- A topic becomes **ASSIGNED** when its places are full. Its places can never drop below the students already approved.
+
 ### Why these choices
 
 - **Flyway, with Hibernate set to `validate`.** The schema is versioned SQL that a reviewer can read. Hibernate only checks that the entities match the schema, so a typo in an entity fails at start-up instead of silently altering the database.
 - **The token subject is the user's UUID, not the email.** A UUID never changes, and a JWT payload can be read by anyone who holds the token.
 - **The user is reloaded on every request.** A deactivated account is locked out at once, without waiting for its token to expire.
 - **The first admin comes from `.env`, not from a migration.** A seeded password would be public in the repository and identical on every install.
+- **Visibility is added by the server, not chosen by the client.** The filters a user picks are combined with a visibility rule (`TopicSpecification.visibleTo`) that is always applied. A screen that forgot to send a filter could therefore never show someone else's drafts.
 - **Rules inside the entities.** A `Thesis` cannot reach an invalid state from any service, test or future endpoint. The services only add the rules that need more than one aggregate, such as one active thesis per student or topic capacity.
 
 ## Requirements

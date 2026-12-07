@@ -72,7 +72,44 @@ class ThesisTopicTest {
 
         topic.archive(professor, false);
         assertThat(topic.getStatus()).isEqualTo(TopicStatus.ARCHIVED);
-        assertThatThrownBy(() -> topic.update(professor, "New", "D", 1)).isInstanceOf(EntityInvalidStateException.class);
+        assertThatThrownBy(() -> topic.update(professor, "New", "D", 1, 0)).isInstanceOf(EntityInvalidStateException.class);
+    }
+
+    @Test
+    void academicYearIsTwoConsecutiveYears() {
+        assertThatThrownBy(() -> ThesisTopic.create(professor, "T", "D", informatics, "2026-2028", 1))
+                .isInstanceOf(EntityInvalidArgumentException.class);
+        assertThatThrownBy(() -> ThesisTopic.create(professor, "T", "D", informatics, "2026/27", 1))
+                .isInstanceOf(EntityInvalidArgumentException.class);
+    }
+
+    @Test
+    void placesCannotDropBelowTheApprovedStudents() throws Exception {
+        ThesisTopic topic = draft();          // maxStudents = 2
+        topic.publish(professor);
+
+        assertThatThrownBy(() -> topic.update(professor, "T", "D", 1, 2))
+                .isInstanceOf(EntityInvalidArgumentException.class);
+    }
+
+    @Test
+    void updatingThePlacesRefreshesAvailability() throws Exception {
+        ThesisTopic topic = draft();          // maxStudents = 2, 1 εγκεκριμένος
+        topic.publish(professor);
+
+        topic.update(professor, "T", "D", 1, 1);
+        assertThat(topic.getStatus()).isEqualTo(TopicStatus.ASSIGNED);
+
+        topic.update(professor, "T", "D", 3, 1);
+        assertThat(topic.getStatus()).isEqualTo(TopicStatus.OPEN);
+    }
+
+    @Test
+    void onlyTheSupervisorUpdates() throws Exception {
+        ThesisTopic topic = draft();
+
+        assertThatThrownBy(() -> topic.update(otherProfessor, "T", "D", 1, 0))
+                .isInstanceOf(EntityNotAuthorizedException.class);
     }
 
     @Test

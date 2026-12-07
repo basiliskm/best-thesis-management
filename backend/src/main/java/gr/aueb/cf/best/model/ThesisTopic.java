@@ -80,7 +80,7 @@ public class ThesisTopic extends AbstractEntity {
         ThesisTopic topic = new ThesisTopic();
         topic.supervisor = supervisor;
         topic.department = department;
-        topic.academicYear = academicYear;
+        topic.academicYear = requireAcademicYear(academicYear);
         topic.origin = TopicOrigin.CATALOGUE;
         topic.status = TopicStatus.DRAFT;
         topic.applyDetails(title, description, maxStudents);
@@ -96,7 +96,7 @@ public class ThesisTopic extends AbstractEntity {
         topic.supervisor = supervisor;
         topic.proposedBy = student;
         topic.department = department;
-        topic.academicYear = academicYear;
+        topic.academicYear = requireAcademicYear(academicYear);
         topic.origin = TopicOrigin.STUDENT_PROPOSAL;
         topic.status = TopicStatus.OPEN;
         topic.applyDetails(title, description, 1);
@@ -105,13 +105,18 @@ public class ThesisTopic extends AbstractEntity {
 
     // ενέργειες του επιβλέποντα
 
-    public void update(User actor, String title, String description, int maxStudents)
+    public void update(User actor, String title, String description, int maxStudents, long approvedTheses)
             throws EntityNotAuthorizedException, EntityInvalidStateException, EntityInvalidArgumentException {
         requireSupervisor(actor);
         if (status == TopicStatus.ARCHIVED) {
             throw new EntityInvalidStateException(CODE, "An archived topic cannot be changed");
         }
+        if (maxStudents < approvedTheses) {
+            throw new EntityInvalidArgumentException(CODE,
+                    approvedTheses + " students are already approved on this topic; it needs at least that many places");
+        }
         applyDetails(title, description, maxStudents);
+        refreshAvailability(approvedTheses);
     }
 
     public void publish(User actor) throws EntityNotAuthorizedException, EntityInvalidStateException {
@@ -171,6 +176,17 @@ public class ThesisTopic extends AbstractEntity {
         this.title = title.strip();
         this.description = description.strip();
         this.maxStudents = maxStudents;
+    }
+
+    private static String requireAcademicYear(String academicYear) throws EntityInvalidArgumentException {
+        if (academicYear != null && academicYear.matches("\\d{4}-\\d{4}")) {
+            int start = Integer.parseInt(academicYear.substring(0, 4));
+            int end = Integer.parseInt(academicYear.substring(5));
+            if (end == start + 1) {
+                return academicYear;
+            }
+        }
+        throw new EntityInvalidArgumentException(CODE, "Academic year must look like 2026-2027");
     }
 
     private void requireSupervisor(User actor) throws EntityNotAuthorizedException {
