@@ -1,23 +1,27 @@
 :root,
 [data-bs-theme='light'] {
-  --hf-primary: #0f5e66; /* βαθύ πετρόλ: το χρώμα του HireFlow */
-  --hf-primary-dark: #0b474d;
+  --hf-primary: #2c3cb4; /* το μπλε της μπογιάς: το χρώμα του HireFlow */
+  --hf-primary-dark: #222f91;
   --hf-accent: #f59e0b;
 
-  --hf-page-bg: #f6f7f9; /* πίσω από τις κάρτες, που είναι λευκές */
-  --hf-navbar-bg: var(--hf-primary);
-  --hf-text-primary: var(--hf-primary); /* τίτλοι, σύνδεσμοι, αριθμοί σε πετρόλ */
+  --hf-page-bg: #fbfbfd; /* ο λευκός καμβάς, πίσω από τις κάρτες */
+  --hf-navbar-bg: #161c52; /* η σκούρα μπλε ζώνη επάνω */
+  --hf-text-primary: var(--hf-primary); /* τίτλοι, σύνδεσμοι, αριθμοί σε μπλε */
   --hf-text-primary-hover: var(--hf-primary-dark);
   --hf-btn-bg: var(--hf-primary);
   --hf-btn-hover-bg: var(--hf-primary-dark);
-  --hf-primary-soft: #e6f2f3;
+  --hf-primary-soft: #e9ecfb;
   --hf-muted: #5b6470;
   --hf-line: #e3e6ea;
   --hf-line-soft: #eef0f3;
   --hf-surface: #fff; /* κουτάκια μέσα σε κάρτες */
-  --hf-card-hover-shadow: 0 0.4rem 1rem rgb(15 94 102 / 12%);
+  --hf-card-hover-shadow: 0 0.4rem 1rem rgb(44 60 180 / 14%);
   --hf-warn-bg: #fff8eb;
   --hf-warn-border: #f3d9a4;
+
+  --hf-paint: #1b2270;
+  --hf-paint-soft: rgb(48 80 255 / 12%);
+  --hf-glow: transparent;
 
   /* Τόνοι για τα σήματα καταστάσεων: φόντο / κείμενο. */
   --hf-tone-gray-bg: #eef0f3;
@@ -37,20 +41,33 @@
 }
 
 [data-bs-theme='dark'] {
-  --hf-page-bg: #16191d; /* πιο σκούρο από τις κάρτες (#212529), όπως στο φωτεινό */
-  --hf-navbar-bg: #0c4a51;
-  --hf-text-primary: #67c6cd;
-  --hf-text-primary-hover: #8fd6db;
-  --hf-btn-bg: #178089; /* λευκό κείμενο πάνω του: αντίθεση 4,7:1 */
-  --hf-btn-hover-bg: #13707a;
-  --hf-primary-soft: rgb(103 198 205 / 14%);
+  /* Το σκοτεινό: σκούρο μπλε δωμάτιο, πινελιές που λάμπουν σαν το φως LED. */
+  --hf-page-bg: #0c0f1c; /* πιο σκούρο από τις κάρτες (#151a2e), όπως στο φωτεινό */
+  --hf-navbar-bg: #131949;
+  --hf-text-primary: #9fb0ff;
+  --hf-text-primary-hover: #c3ceff;
+  --hf-btn-bg: #4257e8; /* λευκό κείμενο πάνω του: αντίθεση 5,5:1 */
+  --hf-btn-hover-bg: #3647cf;
+  --hf-primary-soft: rgb(159 176 255 / 14%);
   --hf-muted: #a7b0ba;
-  --hf-line: #3a4148;
-  --hf-line-soft: #30363c;
-  --hf-surface: #2b3035;
+  --hf-line: #333b5c;
+  --hf-line-soft: #283050;
+  --hf-surface: #1d2340;
   --hf-card-hover-shadow: 0 0.4rem 1rem rgb(0 0 0 / 45%);
   --hf-warn-bg: #332701;
   --hf-warn-border: #997404;
+
+  --hf-paint: #5b77ff;
+  --hf-paint-soft: rgb(79 107 255 / 16%);
+  --hf-glow: rgb(79 107 255 / 14%);
+
+  --bs-body-bg: #151a2e;
+  --bs-body-bg-rgb: 21, 26, 46;
+  --bs-secondary-bg: #262d4a;
+  --bs-secondary-bg-rgb: 38, 45, 74;
+  --bs-tertiary-bg: #1c2239;
+  --bs-tertiary-bg-rgb: 28, 34, 57;
+  --bs-border-color: #3a4366;
 
   --hf-tone-gray-bg: rgb(148 163 184 / 18%);
   --hf-tone-gray-fg: #cbd5e1;
@@ -103,7 +120,67 @@
 
 body {
   font-family: Roboto, 'Helvetica Neue', sans-serif;
-  background: var(--hf-page-bg);
+  background: linear-gradient(to top, var(--hf-glow), transparent 40vh) fixed, var(--hf-page-bg);
+}
+
+/* ο τοίχος με τις πιτσιλιές */
+
+.hf-wall {
+  --hf-col: 50vw;
+  --hf-splatter: url('/paint-splatter.svg') center top / cover no-repeat;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.hf-wall::before,
+.hf-wall::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.hf-wall::before {
+  background: var(--hf-paint-soft);
+  -webkit-mask: var(--hf-splatter);
+  mask: var(--hf-splatter);
+}
+
+.hf-wall::after {
+  --hf-sides: linear-gradient(
+    90deg,
+    #000 calc(50% - var(--hf-col) - 4rem),
+    transparent calc(50% - var(--hf-col)),
+    transparent calc(50% + var(--hf-col)),
+    #000 calc(50% + var(--hf-col) + 4rem)
+  );
+  background: var(--hf-paint);
+  opacity: 0.8; /* λίγο πιο απαλό από την καθαρή μπογιά */
+  -webkit-mask: var(--hf-splatter), var(--hf-sides);
+  -webkit-mask-composite: source-in;
+  mask: var(--hf-splatter), var(--hf-sides);
+  mask-composite: intersect;
+}
+
+@media (min-width: 576px) {
+  .hf-wall { --hf-col: 270px; }
+}
+
+@media (min-width: 768px) {
+  .hf-wall { --hf-col: 360px; }
+}
+
+@media (min-width: 992px) {
+  .hf-wall { --hf-col: 480px; }
+}
+
+@media (min-width: 1200px) {
+  .hf-wall { --hf-col: 570px; }
+}
+
+@media (min-width: 1400px) {
+  .hf-wall { --hf-col: 660px; }
 }
 
 :root,
