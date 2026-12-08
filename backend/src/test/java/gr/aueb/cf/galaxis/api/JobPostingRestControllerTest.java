@@ -69,7 +69,7 @@ class JobPostingRestControllerTest {
         when(jobPostingService.getJobs(any(), any(), any())).thenReturn(new PageDTO<>(List.of(JAVA), 0, 5, 1, 1));
 
         mockMvc.perform(get("/api/jobs")
-                        .param("q", "java").param("categoryId", "1").param("workMode", "REMOTE")
+                        .param("q", "java").param("categoryId", "1").param("categoryId", "4").param("workMode", "REMOTE")
                         .param("mine", "true").param("page", "0").param("size", "5"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].title").value("Java developer"))
@@ -81,7 +81,7 @@ class JobPostingRestControllerTest {
         ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
         verify(jobPostingService).getJobs(filters.capture(), pageable.capture(), any());
         assertThat(filters.getValue().q()).isEqualTo("java");
-        assertThat(filters.getValue().categoryId()).isEqualTo(1L);
+        assertThat(filters.getValue().categoryId()).containsExactly(1L, 4L);
         assertThat(filters.getValue().workMode()).isEqualTo(WorkMode.REMOTE);
         assertThat(filters.getValue().mine()).isTrue();
         assertThat(pageable.getValue().getPageSize()).isEqualTo(5);

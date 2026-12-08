@@ -13,6 +13,7 @@ import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.util.List;
 import java.util.UUID;
 
 public final class JobSpecification {
@@ -78,7 +79,8 @@ public final class JobSpecification {
         String pattern = "%" + escapeLike(q.strip().toLowerCase()) + "%";
         return (root, query, cb) -> cb.or(
                 cb.like(cb.lower(root.get("title")), pattern, '\\'),
-                cb.like(cb.lower(root.get("description")), pattern, '\\'));
+                cb.like(cb.lower(root.get("description")), pattern, '\\'),
+                cb.like(cb.lower(root.get("company").get("name")), pattern, '\\'));
     }
 
     public static Specification<JobPosting> locationContains(String location) {
@@ -87,9 +89,9 @@ public final class JobSpecification {
         return (root, query, cb) -> cb.like(cb.lower(root.get("location")), pattern, '\\');
     }
 
-    public static Specification<JobPosting> inCategory(Long categoryId) {
-        return categoryId == null ? ANY
-                : (root, query, cb) -> cb.equal(root.get("category").get("id"), categoryId);
+    public static Specification<JobPosting> inCategory(List<Long> categoryIds) {
+        return categoryIds == null || categoryIds.isEmpty() ? ANY
+                : (root, query, cb) -> root.get("category").get("id").in(categoryIds);
     }
 
     public static Specification<JobPosting> ofCompany(Long companyId) {

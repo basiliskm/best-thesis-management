@@ -33,7 +33,7 @@ export interface Job {
 
 export interface JobFilters {
   q?: string;
-  categoryId?: number;
+  categoryId?: number[];
   workMode?: WorkMode;
   employmentType?: EmploymentType;
   location?: string;

@@ -1,56 +1,9 @@
-<section class="hero mb-4">
-  <h1 class="display-6">{{ 'home.title' | t }}</h1>
-  <p class="fs-5 mb-1">{{ 'home.destination' | t }}</p>
-  <p class="text-body-secondary">{{ 'home.lead' | t }}</p>
-  <div class="d-flex flex-wrap gap-2">
-    @if (auth.loggedIn()) {
-      <a class="btn btn-gx" routerLink="/jobs">{{ 'home.browse' | t }}</a>
-    } @else {
-      <a class="btn btn-gx" routerLink="/register">{{ 'home.getStarted' | t }}</a>
-      <a class="btn btn-outline-gx" routerLink="/login">{{ 'nav.login' | t }}</a>
-    }
-  </div>
-</section>
+<app-job-search [categories]="categories()" />
 
 @if (loading()) {
-  <p class="text-body-secondary">{{ 'common.loading' | t }}</p>
+  <p class="text-body-secondary mt-5">{{ 'common.loading' | t }}</p>
 } @else if (backendDown()) {
-  <div class="alert alert-warning">{{ 'home.backendDown' | t }}</div>
+  <div class="alert alert-warning mt-5">{{ 'home.backendDown' | t }}</div>
 } @else {
-  <div class="row g-4">
-    <section class="col-md-7">
-      <div class="card h-100">
-        <div class="card-body">
-          <h2 class="h5 card-title">{{ 'home.categories' | t }}</h2>
-          <div class="d-flex flex-wrap gap-2">
-            @for (category of categories(); track category.id) {
-              <span class="category-chip">{{ category.name }}</span>
-            } @empty {
-              <p class="text-body-secondary mb-0">{{ 'home.noCategories' | t }}</p>
-            }
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="col-md-5">
-      <div class="card h-100">
-        <div class="card-body">
-          <h2 class="h5 card-title">{{ 'home.companies' | t }}</h2>
-          <ul class="list-group list-group-flush">
-            @for (company of companies(); track company.id) {
-              <li class="list-group-item px-0">
-                <strong>{{ company.name }}</strong>
-                @if (company.website) {
-                  <a class="ms-2 small" [href]="company.website" target="_blank" rel="noopener">{{ 'home.website' | t }}</a>
-                }
-              </li>
-            } @empty {
-              <li class="list-group-item px-0 text-body-secondary">{{ 'home.noCompanies' | t }}</li>
-            }
-          </ul>
-        </div>
-      </div>
-    </section>
-  </div>
+  <app-company-orbit [companies]="companies()" />
 }

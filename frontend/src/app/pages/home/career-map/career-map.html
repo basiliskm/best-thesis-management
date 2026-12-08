@@ -1,0 +1,41 @@
+<figure class="map gx-sky" role="group" [attr.aria-label]="'home.mapTitle' | t">
+  <svg class="sky" viewBox="0 0 400 340" aria-hidden="true" focusable="false">
+    @for (star of stars; track $index) {
+      <circle [attr.cx]="star.x" [attr.cy]="star.y" [attr.r]="star.r" [attr.opacity]="star.opacity" fill="#fff" />
+    }
+    <g transform="rotate(-14 211 180)">
+      <ellipse class="orbit" cx="211" cy="180" rx="185" ry="66" />
+      <circle class="comet" r="2.4">
+        <animateMotion dur="16s" repeatCount="indefinite" path="M26 180a185 66 0 1 0 370 0a185 66 0 1 0-370 0" />
+      </circle>
+    </g>
+    <polyline class="lines" [attr.points]="lines" />
+  </svg>
+
+  <p class="map-title" aria-hidden="true">{{ 'home.mapTitle' | t }}</p>
+
+  @for (point of points; track point.id) {
+    <button
+      type="button"
+      class="point"
+      [class.point--remote]="point.id === 'remote'"
+      [style.left.%]="point.x / 4"
+      [style.top.%]="point.y / 3.4"
+      [attr.aria-pressed]="selected() === point.id"
+      (click)="picked.emit(point.id)"
+    >
+      @if (point.id === 'remote') {
+        <svg class="satellite" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <rect x="9" y="9" width="6" height="6" rx="1.2" transform="rotate(45 12 12)" />
+          <rect x="1.5" y="10.2" width="5.5" height="3.6" rx="0.6" transform="rotate(45 12 12)" />
+          <rect x="17" y="10.2" width="5.5" height="3.6" rx="0.6" transform="rotate(45 12 12)" />
+        </svg>
+      } @else {
+        <span class="star" aria-hidden="true"></span>
+      }
+      <span class="label">{{ 'city.' + point.id | t }}</span>
+    </button>
+  }
+
+  <figcaption class="hint">{{ 'home.mapHint' | t }}</figcaption>
+</figure>

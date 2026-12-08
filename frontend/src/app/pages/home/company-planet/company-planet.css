@@ -1,0 +1,85 @@
+:host {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  width: 3.4rem;
+  height: 3.4rem;
+  isolation: isolate;
+  --ring: 2px;
+}
+
+:host::before,
+:host::after {
+  content: '';
+  position: absolute;
+  inset: 36% -24%;
+  border: var(--ring) solid rgb(252 211 77 / 85%);
+  border-radius: 50%;
+  transform: rotate(calc(var(--tilt) + var(--spin, 0deg)));
+  transition: transform 0.35s ease;
+}
+
+:host::after {
+  z-index: 2;
+  border-color: transparent;
+  border-bottom-color: rgb(252 211 77 / 95%);
+}
+
+:host(.xl) {
+  width: 5.5rem;
+  height: 5.5rem;
+  --ring: 3px;
+}
+
+.disk {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 32% 28%,
+    color-mix(in srgb, var(--planet) 55%, #fff) 0,
+    var(--planet) 50%,
+    color-mix(in srgb, var(--planet) 70%, #000) 100%
+  );
+  box-shadow: 0 0.35rem 0.9rem color-mix(in srgb, var(--planet) 40%, transparent);
+  color: #fff;
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+:host(.xl) .disk {
+  font-size: 2.3rem;
+}
+
+.disk--logo {
+  background: radial-gradient(circle at 32% 28%, #fff 0, #fff 55%, #e4e8f4 100%);
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--planet) 45%, #fff),
+    0 0.35rem 0.9rem rgb(22 28 82 / 20%);
+}
+
+.logo {
+  display: none;
+  width: 64%;
+  height: 64%;
+  object-fit: contain;
+}
+
+.disk--logo .logo {
+  display: block;
+}
+
+.disk--logo .initial {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host::before,
+  :host::after {
+    transition: none;
+  }
+}

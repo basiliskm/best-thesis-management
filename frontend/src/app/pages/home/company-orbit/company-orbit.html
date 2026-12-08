@@ -1,0 +1,64 @@
+<section class="orbit" aria-labelledby="orbit-title">
+  <header class="orbit-head">
+    <h2 id="orbit-title" class="orbit-title">{{ 'home.companies' | t }}<span class="gx-dot" aria-hidden="true"></span></h2>
+    @if (companies().length) {
+      <p class="orbit-lead">{{ 'home.companiesLead' | t }}</p>
+    }
+  </header>
+
+  @if (focused(); as current) {
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <article class="spotlight" id="company-spotlight" #spotlight>
+          @for (company of [current]; track company.id) {
+            <div class="spotlight-sky gx-sky" aria-hidden="true">
+              <app-company-planet class="spotlight-planet" size="xl" [company]="company" [color]="color(company)" />
+            </div>
+            <div class="spotlight-body">
+              <p class="eyebrow">{{ 'home.spotlight' | t }}</p>
+              <h3 class="spotlight-name">{{ company.name }}</h3>
+              @if (company.description) {
+                <p class="spotlight-text">{{ company.description }}</p>
+              }
+              @if (company.website) {
+                <a class="spotlight-link" [href]="company.website" target="_blank" rel="noopener">
+                  <span class="visually-hidden">{{ 'home.website' | t }}: </span>{{ host(company.website) }}
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M14 5h5v5m0-5-8 8M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4" />
+                  </svg>
+                </a>
+              }
+              <a class="btn btn-gx spotlight-jobs" routerLink="/jobs" [queryParams]="{ q: company.name }">
+                {{ 'home.companyJobs' | t }}
+              </a>
+            </div>
+          }
+        </article>
+      </div>
+
+      <div class="col-lg-8">
+        <ul class="planets">
+          @for (company of companies(); track company.id) {
+            <li>
+              <button
+                type="button"
+                class="tile"
+                aria-controls="company-spotlight"
+                [attr.aria-pressed]="current.id === company.id"
+                (mouseenter)="hover(company)"
+                (mouseleave)="cancelHover()"
+                (focus)="show(company)"
+                (click)="choose(company)"
+              >
+                <app-company-planet [company]="company" [color]="color(company)" />
+                <span class="tile-name">{{ company.name }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      </div>
+    </div>
+  } @else {
+    <p class="text-body-secondary">{{ 'home.noCompanies' | t }}</p>
+  }
+</section>

@@ -1,0 +1,13 @@
+<span class="disk" [class.disk--logo]="hasLogo()">
+  @if (logoUrl(); as url) {
+    <img
+      class="logo"
+      [src]="url"
+      alt=""
+      referrerpolicy="no-referrer"
+      (load)="logoLoaded($any($event.target))"
+      (error)="hasLogo.set(false)"
+    />
+  }
+  <span class="initial">{{ initial() }}</span>
+</span>

@@ -1,0 +1,100 @@
+<section class="hero">
+  <div class="row align-items-center g-4 g-xl-5">
+    <div class="col-lg-7">
+      <h1 class="title">{{ 'home.title' | t }}<span class="gx-dot" aria-hidden="true"></span></h1>
+      <p class="sub">{{ 'home.destination' | t }}</p>
+
+      <div class="search-shell">
+        <form class="search" role="search" [formGroup]="form" (ngSubmit)="search()">
+          <label class="field field--q">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="m15.5 15.5 5 5" />
+            </svg>
+            <span class="visually-hidden">{{ 'home.searchLabel' | t }}</span>
+            <input
+              class="form-control"
+              type="search"
+              formControlName="q"
+              maxlength="100"
+              autocomplete="off"
+              [placeholder]="'home.searchLabel' | t"
+            />
+          </label>
+
+          <label class="field">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" />
+              <circle cx="12" cy="10" r="2.4" />
+            </svg>
+            <span class="visually-hidden">{{ 'home.whereLabel' | t }}</span>
+            <select class="form-select" formControlName="where">
+              <option value="">{{ 'home.anywhere' | t }}</option>
+              @for (place of places; track place) {
+                <option [value]="place">{{ 'city.' + place | t }}</option>
+              }
+            </select>
+          </label>
+
+          <button class="btn btn-gx go" type="submit">
+            {{ goLabel() | t }}
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13m-5-5 5 5-5 5" /></svg>
+          </button>
+
+          @if (pickedCategories().length) {
+            <div class="tokens">
+              @for (category of pickedCategories(); track category.id) {
+                <button
+                  type="button"
+                  class="token"
+                  [attr.aria-label]="'home.unpick' | t: { name: category.name }"
+                  (click)="unpick(category.id)"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path [attr.d]="icon(category.name)" /></svg>
+                  {{ category.name }}
+                  <svg class="token-x" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7 7 17" /></svg>
+                </button>
+              }
+            </div>
+          }
+        </form>
+      </div>
+
+      <div class="places" role="group" [attr.aria-label]="'home.places' | t">
+        <span class="places-label" aria-hidden="true">{{ 'home.places' | t }}</span>
+        @for (place of places; track place) {
+          <button type="button" class="chip" [attr.aria-pressed]="where() === place" (click)="pick(place)">
+            @if (place === 'remote') {
+              <svg class="chip-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <rect x="4.5" y="5" width="15" height="10" rx="1.5" />
+                <path d="M2.5 19h19" />
+              </svg>
+            } @else {
+              <span class="chip-star" aria-hidden="true"></span>
+            }
+            {{ 'city.' + place | t }}
+          </button>
+        }
+      </div>
+
+      @if (!auth.loggedIn()) {
+        <p class="join">
+          {{ 'home.firstTime' | t }}
+          <a routerLink="/register">{{ 'home.getStarted' | t }}</a>
+          <span class="sep" aria-hidden="true">·</span>
+          <a routerLink="/login">{{ 'nav.login' | t }}</a>
+        </p>
+      }
+    </div>
+
+    <div class="col-lg-5 d-none d-lg-block">
+      <app-career-map [selected]="where()" (picked)="pick($event)" />
+    </div>
+  </div>
+
+  <app-category-picker
+    [categories]="categories()"
+    [place]="where()"
+    [(selected)]="picked"
+  />
+</section>

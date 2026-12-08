@@ -1,0 +1,82 @@
+import { HttpParams, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+
+import { I18nService } from '../../core/i18n/i18n.service';
+import { LookupService } from '../../shared/services/lookup.service';
+import { JobList } from './job-list';
+
+describe('JobList', () => {
+  function render(query: Record<string, string | string[]>) {
+    localStorage.clear();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [JobList],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap(query)) } },
+        {
+          provide: LookupService,
+          useValue: {
+            getCategories: () =>
+              of([
+                { id: 1, name: 'Backend' },
+                { id: 4, name: 'Mobile' },
+                { id: 6, name: 'QA & Testing' },
+              ]),
+          },
+        },
+      ],
+    });
+    TestBed.inject(I18nService).setLang('en');
+    const fixture = TestBed.createComponent(JobList);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    const page = fixture.nativeElement as HTMLElement;
+    const chip = (name: string) =>
+      [...page.querySelectorAll<HTMLButtonElement>('.cat-chip')].find((b) => b.textContent?.includes(name))!;
+    return { fixture, page, http, chip };
+  }
+
+  it('arrives with the categories picked on the home page already chosen, and searches all of them', () => {
+    const { fixture, http, chip } = render({ categoryId: ['1', '4'], location: 'Athens' });
+
+    const request = http.expectOne((r) => r.url.endsWith('/jobs'));
+    expect(request.request.params.getAll('categoryId')).toEqual(['1', '4']);
+    expect(request.request.params.get('location')).toBe('Athens');
+    request.flush({ content: [], page: 0, size: 12, totalElements: 0, totalPages: 0 });
+    fixture.detectChanges();
+
+    expect(chip('Backend').getAttribute('aria-pressed')).toBe('true');
+    expect(chip('Mobile').getAttribute('aria-pressed')).toBe('true');
+    expect(chip('QA & Testing').getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('puts the categories you change into the URL when you search', () => {
+    const { fixture, page, http, chip } = render({ categoryId: '1' });
+    http.expectOne((r) => r.url.endsWith('/jobs')).flush({ content: [], page: 0, size: 12, totalElements: 0, totalPages: 0 });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    chip('Backend').click();
+    chip('QA & Testing').click();
+    chip('Mobile').click();
+    fixture.detectChanges();
+    page.querySelector('form')!.dispatchEvent(new Event('submit'));
+
+    expect(navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: expect.objectContaining({ categoryId: [6, 4] }) }),
+    );
+  });
+
+  it('ignores category ids in the URL that are not numbers', () => {
+    const { http } = render({ categoryId: ['abc', '4', '-2'] });
+
+    const params: HttpParams = http.expectOne((r) => r.url.endsWith('/jobs')).request.params;
+    expect(params.getAll('categoryId')).toEqual(['4']);
+  });
+});

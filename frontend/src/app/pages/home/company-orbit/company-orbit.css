@@ -1,0 +1,215 @@
+.orbit {
+  margin-top: 3.5rem;
+}
+
+.orbit-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.orbit-title {
+  margin: 0;
+  font-size: clamp(1.6rem, 1.3rem + 1vw, 2.1rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--gx-ink);
+}
+
+.orbit-lead {
+  margin: 0;
+  color: var(--gx-muted);
+}
+
+/* οι πλανήτες */
+
+.planets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.25rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.planets li {
+  display: flex;
+}
+
+.tile {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  min-height: 9.25rem;
+  padding: 1.25rem 0.75rem 1rem;
+  border: 1px solid var(--gx-line);
+  border-radius: 1.25rem;
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  text-align: center;
+  transition: all 0.2s ease;
+}
+
+.tile:hover {
+  border-color: var(--gx-text-primary);
+  box-shadow: var(--gx-card-hover-shadow);
+  transform: translateY(-3px);
+}
+
+.tile:hover {
+  --spin: 14deg;
+}
+
+.tile:focus-visible {
+  outline: 3px solid var(--gx-btn-bg);
+  outline-offset: 2px;
+}
+
+.tile[aria-pressed='true'] {
+  border-color: var(--gx-btn-bg);
+  background: linear-gradient(var(--gx-primary-soft), var(--gx-primary-soft)), var(--bs-body-bg);
+  box-shadow:
+    inset 0 0 0 1px var(--gx-btn-bg),
+    var(--gx-card-hover-shadow);
+}
+
+.tile-name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* το επίκεντρο */
+
+.spotlight {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--gx-line);
+  border-radius: 1.5rem;
+  background: var(--bs-body-bg);
+  box-shadow: 0 0.9rem 2.2rem rgb(22 28 82 / 8%);
+  scroll-margin: 1rem;
+}
+
+:host-context([data-bs-theme='dark']) .spotlight {
+  box-shadow: 0 0.9rem 2.2rem rgb(0 0 0 / 35%);
+}
+
+.spotlight-sky {
+  position: relative;
+  flex: none;
+  height: 7rem;
+}
+
+.spotlight-planet {
+  position: absolute;
+  bottom: -2.75rem;
+  left: 1.75rem;
+  animation: land 0.45s ease-out;
+}
+
+.spotlight-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 3.6rem 1.5rem 1.5rem;
+  animation: arrive 0.35s ease-out;
+}
+
+.eyebrow {
+  margin: 0 0 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gx-text-primary);
+}
+
+.spotlight-name {
+  margin: 0 0 0.6rem;
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--gx-ink);
+}
+
+.spotlight-text {
+  display: -webkit-box;
+  margin-bottom: 1rem;
+  overflow: hidden;
+  color: var(--gx-muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+}
+
+.spotlight-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.35rem;
+  margin-bottom: 1.25rem;
+  font-weight: 600;
+  color: var(--gx-text-primary);
+  text-decoration: none;
+}
+
+.spotlight-link:hover {
+  color: var(--gx-text-primary-hover);
+  text-decoration: underline;
+}
+
+.spotlight-link svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.spotlight-jobs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.9rem;
+  margin-top: auto;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.85);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spotlight-planet,
+  .spotlight-body {
+    animation: none;
+  }
+
+  .tile {
+    transition: none;
+  }
+
+  .tile:hover {
+    transform: none;
+  }
+}

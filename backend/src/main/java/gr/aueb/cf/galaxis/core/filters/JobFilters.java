@@ -4,9 +4,11 @@ import gr.aueb.cf.galaxis.model.EmploymentType;
 import gr.aueb.cf.galaxis.model.JobPostingStatus;
 import gr.aueb.cf.galaxis.model.WorkMode;
 
+import java.util.List;
+
 public record JobFilters(
         String q,
-        Long categoryId,
+        List<Long> categoryId,
         Long companyId,
         WorkMode workMode,
         EmploymentType employmentType,

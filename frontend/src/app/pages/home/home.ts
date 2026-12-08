@@ -1,22 +1,20 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
-import { AuthService } from '../../core/auth/auth.service';
 import { TranslatePipe } from '../../core/i18n/i18n.pipes';
 import { Category } from '../../shared/interfaces/category';
 import { Company } from '../../shared/interfaces/company';
 import { LookupService } from '../../shared/services/lookup.service';
+import { CompanyOrbit } from './company-orbit/company-orbit';
+import { JobSearch } from './job-search/job-search';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, TranslatePipe],
+  imports: [TranslatePipe, JobSearch, CompanyOrbit],
   templateUrl: './home.html',
-  styleUrl: './home.css',
 })
 export class Home implements OnInit {
   private readonly lookupService = inject(LookupService);
-  protected readonly auth = inject(AuthService);
 
   readonly categories = signal<Category[]>([]);
   readonly companies = signal<Company[]>([]);

@@ -32,7 +32,7 @@ export class JobList {
 
   readonly form = inject(FormBuilder).nonNullable.group({
     q: '',
-    categoryId: '',
+    categoryIds: [[] as number[]],
     workMode: '',
     employmentType: '',
     location: '',
@@ -70,10 +70,22 @@ export class JobList {
     this.navigate(page);
   }
 
+  isPicked(id: number): boolean {
+    return this.form.controls.categoryIds.value.includes(id);
+  }
+
+  toggleCategory(id: number): void {
+    const ids = this.form.controls.categoryIds.value;
+    this.form.controls.categoryIds.setValue(ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]);
+  }
+
   private readParams(params: ParamMap): void {
     this.form.setValue({
       q: params.get('q') ?? '',
-      categoryId: params.get('categoryId') ?? '',
+      categoryIds: params
+        .getAll('categoryId')
+        .map(Number)
+        .filter((id) => Number.isInteger(id) && id > 0),
       workMode: params.get('workMode') ?? '',
       employmentType: params.get('employmentType') ?? '',
       location: params.get('location') ?? '',
@@ -88,7 +100,7 @@ export class JobList {
       relativeTo: this.route,
       queryParams: {
         q: value.q.trim() || null,
-        categoryId: value.categoryId || null,
+        categoryId: value.categoryIds.length ? value.categoryIds : null,
         workMode: value.workMode || null,
         employmentType: value.employmentType || null,
         location: value.location.trim() || null,
@@ -102,7 +114,7 @@ export class JobList {
     const value = this.form.getRawValue();
     const filters: JobFilters = {
       q: value.q || undefined,
-      categoryId: value.categoryId ? Number(value.categoryId) : undefined,
+      categoryId: value.categoryIds.length ? value.categoryIds : undefined,
       workMode: (value.workMode || undefined) as WorkMode | undefined,
       employmentType: (value.employmentType || undefined) as EmploymentType | undefined,
       location: value.location || undefined,

@@ -14,8 +14,10 @@ export class JobService {
   getJobs(filters: JobFilters, page = 0, size = 12): Observable<Page<Job>> {
     let params = new HttpParams().set('page', page).set('size', size);
     for (const [name, value] of Object.entries(filters)) {
-      if (value !== undefined && value !== null && value !== '' && value !== false) {
-        params = params.set(name, String(value));
+      for (const one of [value].flat()) {
+        if (one !== undefined && one !== null && one !== '' && one !== false) {
+          params = params.append(name, String(one));
+        }
       }
     }
     return this.http.get<Page<Job>>(this.apiUrl, { params });

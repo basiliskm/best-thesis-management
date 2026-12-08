@@ -16,15 +16,6 @@
         <input id="q" class="form-control" formControlName="q" />
       </div>
     </div>
-    <div class="col-md-3">
-      <label class="form-label small" for="category">{{ 'job.category' | t }}</label>
-      <select id="category" class="form-select" formControlName="categoryId">
-        <option value="">{{ 'jobs.allCategories' | t }}</option>
-        @for (category of categories(); track category.id) {
-          <option [value]="category.id">{{ category.name }}</option>
-        }
-      </select>
-    </div>
     <div class="col-md-2">
       <label class="form-label small" for="location">{{ 'jobs.location' | t }}</label>
       <input id="location" class="form-control" formControlName="location" />
@@ -47,6 +38,23 @@
         }
       </select>
     </div>
+    @if (categories().length) {
+      <div class="col-12">
+        <div class="form-label small mb-1" id="categories-label">{{ 'jobs.categories' | t }}</div>
+        <div class="d-flex flex-wrap gap-2" role="group" aria-labelledby="categories-label">
+          @for (category of categories(); track category.id) {
+            <button
+              type="button"
+              class="cat-chip"
+              [attr.aria-pressed]="isPicked(category.id)"
+              (click)="toggleCategory(category.id)"
+            >
+              {{ category.name }}
+            </button>
+          }
+        </div>
+      </div>
+    }
     @if (auth.hasRole('CANDIDATE', 'RECRUITER')) {
       <div class="col-md-5">
         <div class="form-check mt-md-4">

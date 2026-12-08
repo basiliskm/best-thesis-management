@@ -17,3 +17,32 @@
   color: var(--gx-text-primary);
   font-weight: 600;
 }
+
+.cat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.85rem;
+  border: 1.5px solid var(--gx-line);
+  border-radius: 999px;
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.cat-chip:hover {
+  border-color: var(--gx-text-primary);
+  color: var(--gx-text-primary);
+}
+
+.cat-chip[aria-pressed='true'] {
+  border-color: var(--gx-btn-bg);
+  background: var(--gx-btn-bg);
+  color: #fff;
+}
+
+.cat-chip[aria-pressed='true']::before {
+  content: '✓' / '';
+  font-weight: 700;
+}

@@ -1,0 +1,41 @@
+@if (categories().length) {
+  <section class="cats" aria-labelledby="cats-title">
+    <div class="cats-head">
+      <h2 class="cats-title" id="cats-title">
+        {{ 'home.byCategory' | t }}
+        @if (place(); as where) {
+          <span class="cats-where">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" />
+            </svg>
+            {{ 'city.' + where | t }}
+          </span>
+        }
+      </h2>
+      <p class="cats-hint">{{ 'home.byCategoryHint' | t }}</p>
+    </div>
+
+    <ul class="cats-grid">
+      @for (category of categories(); track category.id) {
+        <li>
+          <button type="button" class="cat" [attr.aria-pressed]="isOn(category.id)" (click)="toggle(category.id)">
+            <span class="cat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false"><path [attr.d]="icon(category.name)" /></svg>
+            </span>
+            <span class="cat-name">{{ category.name }}</span>
+            <span class="cat-check" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+
+    <p class="visually-hidden" aria-live="polite">
+      @if (selected().length) {
+        {{ 'home.picked' | t: { count: selected().length } }}: {{ names() }}
+      }
+    </p>
+
+  </section>
+}

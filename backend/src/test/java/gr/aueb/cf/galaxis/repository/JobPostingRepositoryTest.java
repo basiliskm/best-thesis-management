@@ -156,6 +156,34 @@ class JobPostingRepositoryTest {
     }
 
     @Test
+    void severalCategoriesMeanAnyOfThem() throws Exception {
+        Category frontend = categoryRepository.findAll().stream()
+                .filter(category -> category.getName().equals("Frontend")).findFirst().orElseThrow();
+        Category mobile = categoryRepository.findAll().stream()
+                .filter(category -> category.getName().equals("Mobile")).findFirst().orElseThrow();
+        JobPosting angularJob = JobPosting.create(annaProfile, new JobPostingDetails("Angular developer", "Signals",
+                frontend, "Athens", WorkMode.REMOTE, EmploymentType.FULL_TIME, null, null, 1, null));
+        angularJob.publish(annaProfile, TODAY);
+        em.persist(angularJob);
+        em.flush();
+
+        assertThat(titlesVisibleTo(eleni, new JobFilters(null, List.of(backend.getId(), frontend.getId()),
+                null, null, null, null, null, null)))
+                .containsExactlyInAnyOrder("Java developer", "Angular developer");
+        assertThat(titlesVisibleTo(eleni, new JobFilters(null, List.of(frontend.getId(), mobile.getId()),
+                null, null, null, null, null, null)))
+                .containsExactly("Angular developer");
+        assertThat(titlesVisibleTo(eleni, new JobFilters(null, List.of(), null, null, null, null, null, null)))
+                .containsExactlyInAnyOrder("Java developer", "Angular developer");
+    }
+
+    @Test
+    void theTextSearchAlsoMatchesTheCompanyName() {
+        assertThat(titlesVisibleTo(admin, new JobFilters("ACME", null, null, null, null, null, null, null)))
+                .containsExactlyInAnyOrder("Java developer", "Acme draft");
+    }
+
+    @Test
     void thePostingCanBeLoadedWithAForcedVersionIncrement() {
         em.clear();
 
