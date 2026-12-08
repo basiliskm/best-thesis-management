@@ -29,7 +29,7 @@ describe('I18nService', () => {
     expect(i18n.t('nav.jobs')).toBe('Αγγελίες');
     expect(localStorage.getItem(LANG_STORAGE_KEY)).toBe('el');
     expect(document.documentElement.lang).toBe('el');
-    expect(document.title).toBe('HireFlow · Θέσεις εργασίας και προσλήψεις');
+    expect(document.title).toBe('GalAxis · Βρες το επαγγελματικό σου σύμπαν');
   });
 
   it('starts with the saved language', () => {

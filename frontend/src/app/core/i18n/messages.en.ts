@@ -1,5 +1,5 @@
 export const en = {
-  'app.tagline': 'Jobs and hiring',
+  'app.tagline': 'Find Your Career Universe',
 
   'common.loading': 'Loading…',
   'common.cancel': 'Cancel',
@@ -23,7 +23,8 @@ export const en = {
   'role.RECRUITER': 'Recruiter',
   'role.ADMIN': 'Administrator',
 
-  'home.title': 'Find your next job, and know where your application stands',
+  'home.title': 'Find Your Career Universe.',
+  'home.destination': 'Your next career destination starts here.',
   'home.lead':
     'Companies publish openings; you apply with your CV and follow every step, from screening and interviews to the offer.',
   'home.browse': 'Browse jobs',

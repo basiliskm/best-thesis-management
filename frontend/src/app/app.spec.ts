@@ -21,8 +21,8 @@ describe('App', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('shows the HireFlow brand in the navbar', () => {
-    expect(render().querySelector('.navbar-brand')?.textContent).toContain('HireFlow');
+  it('shows the GalAxis brand in the navbar', () => {
+    expect(render().querySelector('.navbar-brand')?.textContent).toContain('GalAxis');
   });
 
   it('offers login to a visitor and switches language from the navbar', () => {

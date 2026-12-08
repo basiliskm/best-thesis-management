@@ -78,7 +78,7 @@ export class I18nService {
 
   private applyToDocument(): void {
     this.document.documentElement.lang = this.lang();
-    this.document.title = `HireFlow · ${this.t('app.tagline')}`;
+    this.document.title = `GalAxis · ${this.t('app.tagline')}`;
   }
 }
 

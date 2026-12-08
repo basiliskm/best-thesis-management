@@ -1,7 +1,7 @@
 import { MessageKey } from './messages.en';
 
 export const el: Record<MessageKey, string> = {
-  'app.tagline': 'Θέσεις εργασίας και προσλήψεις',
+  'app.tagline': 'Βρες το επαγγελματικό σου σύμπαν',
 
   'common.loading': 'Φόρτωση…',
   'common.cancel': 'Ακύρωση',
@@ -25,7 +25,8 @@ export const el: Record<MessageKey, string> = {
   'role.RECRUITER': 'Υπεύθυνος προσλήψεων',
   'role.ADMIN': 'Διαχειριστής',
 
-  'home.title': 'Βρες την επόμενη δουλειά σου και μάθε πού βρίσκεται η αίτησή σου',
+  'home.title': 'Βρες το επαγγελματικό σου σύμπαν.',
+  'home.destination': 'Ο επόμενος επαγγελματικός σου προορισμός ξεκινά εδώ.',
   'home.lead':
     'Οι εταιρείες δημοσιεύουν θέσεις· εσύ κάνεις αίτηση με το βιογραφικό σου και βλέπεις κάθε βήμα, από τον έλεγχο και τις συνεντεύξεις ως την πρόταση.',
   'home.browse': 'Δες τις αγγελίες',

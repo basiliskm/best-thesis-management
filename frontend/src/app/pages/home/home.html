@@ -1,5 +1,6 @@
 <section class="hero mb-4">
-  <h1 class="h3">{{ 'home.title' | t }}</h1>
+  <h1 class="display-6">{{ 'home.title' | t }}</h1>
+  <p class="fs-5 mb-1">{{ 'home.destination' | t }}</p>
   <p class="text-body-secondary">{{ 'home.lead' | t }}</p>
   <div class="d-flex flex-wrap gap-2">
     @if (auth.loggedIn()) {

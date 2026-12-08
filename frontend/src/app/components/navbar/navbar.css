@@ -13,3 +13,21 @@
 :host-context([data-bs-theme='dark']) .hf-navbar {
   box-shadow: inset 0 -1px 0 rgb(110 135 255 / 35%);
 }
+
+.brand-name {
+  font-size: 1.55rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.brand-axis {
+  color: #9fb0ff;
+  font-weight: 700;
+}
+
+.brand-tagline {
+  font-size: 0.95rem;
+  color: rgb(255 255 255 / 80%);
+  padding-left: 0.75rem;
+  border-left: 1px solid rgb(255 255 255 / 30%);
+}
