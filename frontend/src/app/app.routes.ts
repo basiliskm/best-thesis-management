@@ -21,6 +21,17 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/job-list/job-list').then((m) => m.JobList),
   },
   {
+    // Πριν από το jobs/:uuid, αλλιώς το «new» θα διαβαζόταν ως uuid.
+    path: 'jobs/new',
+    canActivate: [roleGuard('RECRUITER')],
+    loadComponent: () => import('./pages/job-form/job-form').then((m) => m.JobFormPage),
+  },
+  {
+    path: 'jobs/:uuid/edit',
+    canActivate: [roleGuard('RECRUITER')],
+    loadComponent: () => import('./pages/job-form/job-form').then((m) => m.JobFormPage),
+  },
+  {
     path: 'jobs/:uuid',
     canActivate: [authGuard],
     loadComponent: () => import('./pages/job-detail/job-detail').then((m) => m.JobDetail),

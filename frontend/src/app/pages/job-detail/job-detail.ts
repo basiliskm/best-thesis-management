@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Observable } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/http/api-error';
@@ -17,6 +18,7 @@ import { Job } from '../../shared/interfaces/job';
 import { Page } from '../../shared/interfaces/page';
 import { ApplicationService } from '../../shared/services/application.service';
 import { JobService } from '../../shared/services/job.service';
+import { todayInGreece } from '../../shared/today';
 
 export const MAX_CV_BYTES = 5 * 1024 * 1024;
 export const MAX_COVER_LETTER = 5000;
@@ -73,10 +75,69 @@ export class JobDetail {
   readonly applications = signal<Page<ApplicationSummary> | null>(null);
   readonly stage = signal<ApplicationStatus | null>(null);
 
+  // διαχείριση (recruiter της εταιρείας)
+  readonly confirming = signal<'close' | 'delete' | null>(null);
+  readonly managing = signal(false);
+  readonly managed = signal<MessageKey | null>(null);
+  private readonly manageError = signal<unknown>(null);
+  readonly manageErrorMessage = computed(() =>
+    this.manageError() ? apiErrorMessage(this.manageError(), this.i18n) : null,
+  );
+  readonly deadlinePassed = computed(() => {
+    const deadline = this.job()?.applicationDeadline;
+    return !!deadline && deadline < todayInGreece();
+  });
+  readonly canClose = computed(() => {
+    const job = this.job();
+    return job?.status === 'OPEN' && (job.managedByYou || this.auth.hasRole('ADMIN'));
+  });
+
   constructor() {
     effect(() => {
       const uuid = this.uuid();
       untracked(() => this.load(uuid));
+    });
+  }
+
+  publish(): void {
+    this.manage(this.jobService.publish(this.uuid()), 'manage.published');
+  }
+
+  close(): void {
+    this.manage(this.jobService.close(this.uuid()), 'manage.closed');
+  }
+
+  remove(): void {
+    this.managing.set(true);
+    this.manageError.set(null);
+    this.jobService.delete(this.uuid()).subscribe({
+      next: () => void this.router.navigate(['/jobs'], { queryParams: { mine: true } }),
+      error: (error: unknown) => {
+        this.manageError.set(error);
+        this.managing.set(false);
+      },
+    });
+  }
+
+  private manage(request: Observable<Job>, done: MessageKey): void {
+    this.managing.set(true);
+    this.managed.set(null);
+    this.manageError.set(null);
+    request.subscribe({
+      next: (job) => {
+        this.job.set(job);
+        this.confirming.set(null);
+        this.managed.set(done);
+        this.managing.set(false);
+        if (job.managedByYou) {
+          this.applicationService.getStats(job.uuid).subscribe((stats) => this.stats.set(stats));
+        }
+      },
+      error: (error: unknown) => {
+        this.manageError.set(error);
+        this.confirming.set(null);
+        this.managing.set(false);
+      },
     });
   }
 

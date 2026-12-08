@@ -11,7 +11,7 @@ HireFlow is a job board with a hiring pipeline:
 
 It is a Spring Boot REST API with an Angular frontend. The full design is in [docs/01-domain-model.md](docs/01-domain-model.md).
 
-> Status: **in progress**. The backend covers the whole hiring flow: accounts and roles, companies, the job catalogue, applications with CVs, screening, interview rounds, offers and the automatic closing of a filled posting. The frontend, in Greek and English, has login, registration, the catalogue, applying, the candidate's applications and the pipeline of a posting for its recruiters. Still to come: creating and editing postings from the screens, the admin screens and a Postman collection (see §10 of the domain model).
+> Status: **in progress**. The backend covers the whole hiring flow: accounts and roles, companies, the job catalogue, applications with CVs, screening, interview rounds, offers and the automatic closing of a filled posting. The frontend, in Greek and English, has login, registration, the catalogue, applying, the candidate's applications, and for recruiters the whole life of a posting: create, edit, publish, close, and its pipeline. Still to come: the admin screens and a Postman collection (see §10 of the domain model).
 
 ## Architecture
 
@@ -152,7 +152,8 @@ A posting or application that someone may not see returns **404**, not 403, so i
 | `/` | everyone | categories and companies hiring |
 | `/login`, `/register` | visitors | log in, sign up as a candidate |
 | `/jobs` | logged in | the catalogue: search, filters and paging, kept in the URL so a search can be shared |
-| `/jobs/:uuid` | logged in | the posting. A candidate applies with a PDF or sees their application. A recruiter of the company sees its statistics and its applications per stage |
+| `/jobs/:uuid` | logged in | the posting. A candidate applies with a PDF or sees their application. A recruiter of the company publishes, closes or deletes it, and sees its statistics and its applications per stage |
+| `/jobs/new`, `/jobs/:uuid/edit` | recruiter | the posting form. A new posting is a draft until it is published; the openings cannot drop below the hires and open offers |
 | `/applications/mine` | candidate | my applications and where each one stands |
 | `/applications/:uuid` | candidate, recruiter | the application: history, interviews, CV, and only the actions the server says are allowed now |
 

@@ -46,6 +46,16 @@ describe('I18nService', () => {
     expect(i18n.t('no.such.key')).toBe('no.such.key');
   });
 
+  it('uses the singular for exactly one', () => {
+    const i18n = create();
+    i18n.setLang('el');
+
+    expect(i18n.t('jobs.count', { count: 1 })).toBe('1 αγγελία');
+    expect(i18n.t('jobs.count', { count: 0 })).toBe('0 αγγελίες');
+    // Χωρίς ενικό στο λεξικό μένει το κανονικό κείμενο.
+    expect(i18n.t('stats.total')).toBe(i18n.t('stats.total', { count: 1 }));
+  });
+
   it('formats money and dates in the language of the user', () => {
     const i18n = create();
     i18n.setLang('el');

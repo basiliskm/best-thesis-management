@@ -96,6 +96,83 @@
       </aside>
     }
 
+    <!-- διαχείριση (recruiter ή admin) -->
+    @if (job.managedByYou || canClose()) {
+      <aside class="col-lg-4">
+        <div class="card manage-card">
+          <div class="card-body">
+            <h2 class="h5">{{ 'manage.title' | t }}</h2>
+            @if (managed(); as message) {
+              <div class="alert alert-success py-2" role="status">{{ message | t }}</div>
+            }
+            @if (manageErrorMessage(); as message) {
+              <div class="alert alert-danger py-2" role="alert">{{ message }}</div>
+            }
+
+            @if (job.status === 'DRAFT') {
+              <p class="small text-secondary">{{ 'manage.draftHint' | t }}</p>
+              @if (deadlinePassed()) {
+                <p class="small text-danger">{{ 'manage.deadlinePassed' | t }}</p>
+              }
+            } @else if (job.status === 'FILLED' || job.status === 'CLOSED') {
+              <p class="small text-secondary mb-0">{{ 'manage.finished' | t }}</p>
+            }
+
+            @switch (confirming()) {
+              @case ('close') {
+                <div class="confirm-box">
+                  <p class="small mb-2">{{ 'manage.closeConfirm' | t }}</p>
+                  <div class="d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="confirming.set(null)">
+                      {{ 'common.cancel' | t }}
+                    </button>
+                    <button type="button" class="btn btn-sm btn-danger" [disabled]="managing()" (click)="close()">
+                      {{ 'manage.close' | t }}
+                    </button>
+                  </div>
+                </div>
+              }
+              @case ('delete') {
+                <div class="confirm-box">
+                  <p class="small mb-2">{{ 'manage.deleteConfirm' | t }}</p>
+                  <div class="d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="confirming.set(null)">
+                      {{ 'common.cancel' | t }}
+                    </button>
+                    <button type="button" class="btn btn-sm btn-danger" [disabled]="managing()" (click)="remove()">
+                      {{ 'manage.delete' | t }}
+                    </button>
+                  </div>
+                </div>
+              }
+              @default {
+                <div class="d-flex flex-wrap gap-2">
+                  @if (job.status === 'DRAFT') {
+                    <button type="button" class="btn btn-hf" [disabled]="managing() || deadlinePassed()" (click)="publish()">
+                      {{ 'manage.publish' | t }}
+                    </button>
+                  }
+                  @if (job.managedByYou && (job.status === 'DRAFT' || job.status === 'OPEN')) {
+                    <a class="btn btn-outline-hf" [routerLink]="['/jobs', job.uuid, 'edit']">{{ 'manage.edit' | t }}</a>
+                  }
+                  @if (canClose()) {
+                    <button type="button" class="btn btn-outline-danger" (click)="confirming.set('close')">
+                      {{ 'manage.close' | t }}
+                    </button>
+                  }
+                  @if (job.status === 'DRAFT') {
+                    <button type="button" class="btn btn-outline-danger" (click)="confirming.set('delete')">
+                      {{ 'manage.delete' | t }}
+                    </button>
+                  }
+                </div>
+              }
+            }
+          </div>
+        </div>
+      </aside>
+    }
+
     <!-- αιτήσεις (recruiter της εταιρείας) -->
     @if (job.managedByYou) {
       <section class="col-12">

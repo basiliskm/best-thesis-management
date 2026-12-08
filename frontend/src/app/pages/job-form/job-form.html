@@ -1,0 +1,168 @@
+<a class="hf-back" [routerLink]="editing() ? ['/jobs', uuid()] : ['/jobs']">
+  <span class="material-symbols-outlined">arrow_back</span>{{ (editing() ? 'jobForm.backToJob' : 'job.back') | t }}
+</a>
+
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="card">
+      <div class="card-body p-4">
+        <h1 class="h4 mb-1">{{ (editing() ? 'jobForm.editTitle' : 'jobForm.newTitle') | t }}</h1>
+        <p class="text-secondary small mb-4">
+          {{ (editing() ? 'jobForm.editLead' : 'jobForm.newLead') | t }}
+        </p>
+
+        @if (loading()) {
+          <p class="text-secondary">{{ 'common.loading' | t }}</p>
+        } @else {
+          @if (notYours()) {
+            <div class="alert alert-warning py-2">{{ 'error.JobPostingNotAuthorized' | t }}</div>
+          } @else if (finished()) {
+            <div class="alert alert-info py-2">{{ 'jobForm.locked' | t }}</div>
+          }
+          @if (errorMessage(); as message) {
+            <div class="alert alert-danger py-2" role="alert">{{ message }}</div>
+          }
+
+          <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+            <div class="row g-3">
+              <div class="col-md-8">
+                <label class="form-label" for="title">{{ 'jobForm.title' | t }}</label>
+                <input id="title" class="form-control" formControlName="title" [class.is-invalid]="invalid('title')" />
+                @if (invalid('title')) {
+                  <div class="invalid-feedback">
+                    @if (form.controls.title.hasError('maxlength')) {
+                      {{ 'validation.maxLength' | t: { max: limits.title } }}
+                    } @else {
+                      {{ 'validation.required' | t }}
+                    }
+                  </div>
+                }
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label" for="categoryId">{{ 'job.category' | t }}</label>
+                <select id="categoryId" class="form-select" formControlName="categoryId"
+                        [class.is-invalid]="invalid('categoryId')">
+                  <option [ngValue]="null" disabled>{{ 'jobForm.chooseCategory' | t }}</option>
+                  @for (category of categories(); track category.id) {
+                    <option [ngValue]="category.id">{{ category.name }}</option>
+                  }
+                </select>
+                @if (invalid('categoryId')) {
+                  <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
+                }
+              </div>
+
+              <div class="col-12">
+                <label class="form-label" for="description">{{ 'job.description' | t }}</label>
+                <textarea id="description" class="form-control" rows="8" formControlName="description"
+                          [class.is-invalid]="invalid('description')"></textarea>
+                @if (invalid('description')) {
+                  <div class="invalid-feedback">
+                    @if (form.controls.description.hasError('maxlength')) {
+                      {{ 'validation.maxLength' | t: { max: limits.description } }}
+                    } @else {
+                      {{ 'validation.required' | t }}
+                    }
+                  </div>
+                }
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label" for="location">
+                  {{ 'job.location' | t }} <span class="text-secondary small">({{ 'common.optional' | t }})</span>
+                </label>
+                <input id="location" class="form-control" formControlName="location"
+                       [class.is-invalid]="invalid('location')" />
+                @if (invalid('location')) {
+                  <div class="invalid-feedback">{{ 'validation.maxLength' | t: { max: limits.location } }}</div>
+                }
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label" for="workMode">{{ 'job.workMode' | t }}</label>
+                <select id="workMode" class="form-select" formControlName="workMode">
+                  @for (mode of workModes; track mode) {
+                    <option [ngValue]="mode">{{ 'workMode.' + mode | t }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label" for="employmentType">{{ 'job.employment' | t }}</label>
+                <select id="employmentType" class="form-select" formControlName="employmentType">
+                  @for (type of employmentTypes; track type) {
+                    <option [ngValue]="type">{{ 'employment.' + type | t }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label" for="salaryMin">
+                  {{ 'jobForm.salaryMin' | t }} <span class="text-secondary small">({{ 'common.optional' | t }})</span>
+                </label>
+                <div class="input-group has-validation">
+                  <input id="salaryMin" type="number" min="0" step="1000" class="form-control" formControlName="salaryMin"
+                         [class.is-invalid]="invalid('salaryMin') || (form.hasError('salaryRange') && form.controls.salaryMax.touched)" />
+                  <span class="input-group-text">€</span>
+                  @if (invalid('salaryMin')) {
+                    <div class="invalid-feedback">{{ 'validation.min' | t: { min: 0 } }}</div>
+                  }
+                </div>
+                <div class="form-text">{{ 'jobForm.salaryHint' | t }}</div>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label" for="salaryMax">
+                  {{ 'jobForm.salaryMax' | t }} <span class="text-secondary small">({{ 'common.optional' | t }})</span>
+                </label>
+                <div class="input-group has-validation">
+                  <input id="salaryMax" type="number" min="0" step="1000" class="form-control" formControlName="salaryMax"
+                         [class.is-invalid]="invalid('salaryMax') || (form.hasError('salaryRange') && form.controls.salaryMax.touched)" />
+                  <span class="input-group-text">€</span>
+                  @if (invalid('salaryMax')) {
+                    <div class="invalid-feedback">{{ 'validation.min' | t: { min: 0 } }}</div>
+                  } @else if (form.hasError('salaryRange') && form.controls.salaryMax.touched) {
+                    <div class="invalid-feedback">{{ 'jobForm.salaryRange' | t }}</div>
+                  }
+                </div>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label" for="openings">{{ 'job.openings' | t }}</label>
+                <input id="openings" type="number" class="form-control" formControlName="openings"
+                       [min]="minOpenings()" [max]="limits.maxOpenings" [class.is-invalid]="invalid('openings')" />
+                @if (invalid('openings')) {
+                  <div class="invalid-feedback">
+                    {{ 'validation.range' | t: { min: minOpenings(), max: limits.maxOpenings } }}
+                  </div>
+                }
+                <div class="form-text">
+                  {{ taken() > 0 ? ('jobForm.openingsTaken' | t: { count: taken() }) : ('jobForm.openingsHint' | t) }}
+                </div>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label" for="applicationDeadline">
+                  {{ 'job.deadline' | t }} <span class="text-secondary small">({{ 'common.optional' | t }})</span>
+                </label>
+                <input id="applicationDeadline" type="date" class="form-control" formControlName="applicationDeadline"
+                       [min]="today" [class.is-invalid]="invalid('applicationDeadline')" />
+                <div class="form-text">{{ 'jobForm.deadlineHint' | t }}</div>
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+              <a class="btn btn-outline-secondary" [routerLink]="editing() ? ['/jobs', uuid()] : ['/jobs']">
+                {{ 'common.cancel' | t }}
+              </a>
+              <button type="submit" class="btn btn-hf" [disabled]="saving() || locked()">
+                {{ (editing() ? 'jobForm.save' : 'jobForm.create') | t }}
+              </button>
+            </div>
+          </form>
+        }
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,4 +1,11 @@
-<h1 class="h3 mb-3">{{ 'jobs.title' | t }}</h1>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">{{ 'jobs.title' | t }}</h1>
+  @if (auth.hasRole('RECRUITER')) {
+    <a class="btn btn-hf d-flex align-items-center gap-1" routerLink="/jobs/new">
+      <span class="material-symbols-outlined">add</span>{{ 'jobs.new' | t }}
+    </a>
+  }
+</div>
 
 <form class="card card-body mb-4 filters" [formGroup]="form" (ngSubmit)="search()">
   <div class="row g-2 align-items-end">

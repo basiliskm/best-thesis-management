@@ -32,7 +32,9 @@ export class I18nService {
   }
 
   t(key: MessageKey | string, params?: Record<string, string | number>): string {
-    const text = (DICTIONARIES[this.lang()] as Record<string, string>)[key] ?? key;
+    const dictionary = DICTIONARIES[this.lang()] as Record<string, string>;
+    const singular = params?.['count'] === 1 ? dictionary[`${key}.one`] : undefined;
+    const text = singular ?? dictionary[key] ?? key;
     if (!params) {
       return text;
     }
