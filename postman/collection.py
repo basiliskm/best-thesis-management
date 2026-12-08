@@ -1,0 +1,289 @@
+import datetime, io, json, pathlib, re, sys, uuid
+import urllib.error, urllib.request
+
+REPO = pathlib.Path(__file__).resolve().parent.parent
+MODE = sys.argv[1] if len(sys.argv) > 1 else 'write'
+OUT = REPO / 'postman'
+NUMERIC = {'companyId', 'categoryId'}
+
+CANDIDATE, RECRUITER, ADMIN = 'candidateToken', 'recruiterToken', 'adminToken'
+
+def step(name, method, path, *, auth=None, body=None, form=None, expect=200, save=None, check=None,
+         code=None, pre=None, description=None, binary=False):
+    return dict(name=name, method=method, path=path, auth=auth, body=body, form=form, expect=expect,
+                save=save or {}, check=check or {}, code=code, pre=pre, description=description, binary=binary)
+
+INTERVIEW_AT = "pm.collectionVariables.set('interviewAt', new Date(Date.now() + 7 * 86400000).toISOString());"
+
+FOLDERS = [
+    ('1. Setup (admin)', 'The administrator creates a company and a recruiter for it. Set adminEmail and adminPassword in the environment first (the values of ADMIN_EMAIL and ADMIN_PASSWORD in .env).', [
+        step('Log in as admin', 'POST', '/api/auth/login',
+             body={'email': '{{adminEmail}}', 'password': '{{adminPassword}}'},
+             save={ADMIN: 'token'}, check={'user.role': 'ADMIN'},
+             pre="// A new suffix for every run, so that emails and names never collide.\n"
+                 "pm.collectionVariables.set('run', Date.now().toString(36));",
+             description='Every run of the collection starts here: it picks a new {{run}} suffix for emails and names.'),
+        step('Categories (public)', 'GET', '/api/categories', save={'categoryId': '0.id'}),
+        step('Create a company', 'POST', '/api/companies', auth=ADMIN, expect=201,
+             body={'name': 'Postman Co {{run}}', 'website': 'https://postman.example',
+                   'description': 'Created by the Postman collection'},
+             save={'companyId': 'id'}),
+        step('Create a recruiter for the company', 'POST', '/api/users/recruiters', auth=ADMIN, expect=201,
+             body={'email': 'recruiter.{{run}}@example.com', 'password': '{{password}}', 'firstname': 'Anna',
+                   'lastname': 'Recruiter', 'companyId': '{{companyId}}'},
+             check={'role': 'RECRUITER', 'active': True}),
+        step('Recruiter accounts', 'GET', '/api/users?role=RECRUITER&page=0&size=20', auth=ADMIN),
+    ]),
+    ('2. Accounts', 'A candidate signs up; the candidate and the recruiter log in.', [
+        step('Register as a candidate', 'POST', '/api/auth/register', expect=201,
+             body={'email': 'maria.{{run}}@example.com', 'password': '{{password}}', 'firstname': 'Maria',
+                   'lastname': 'Candidate'},
+             check={'role': 'CANDIDATE'}),
+        step('Log in as the candidate', 'POST', '/api/auth/login',
+             body={'email': 'maria.{{run}}@example.com', 'password': '{{password}}'}, save={CANDIDATE: 'token'}),
+        step('Log in as the recruiter', 'POST', '/api/auth/login',
+             body={'email': 'recruiter.{{run}}@example.com', 'password': '{{password}}'}, save={RECRUITER: 'token'}),
+        step('Who am I', 'GET', '/api/auth/me', auth=CANDIDATE, check={'email': 'maria.{{run}}@example.com'}),
+        step('Wrong password', 'POST', '/api/auth/login', expect=401, code='INVALID_CREDENTIALS',
+             body={'email': 'maria.{{run}}@example.com', 'password': 'Not-the-password1!'}),
+    ]),
+    ('3. Job postings', "The recruiter writes a draft and publishes it. A draft is visible only to the company's recruiters.", [
+        step('Create a draft', 'POST', '/api/jobs', auth=RECRUITER, expect=201,
+             body={'title': 'Java Developer {{run}}', 'description': 'Spring Boot, JPA, MySQL.',
+                   'categoryId': '{{categoryId}}', 'location': 'Athens', 'workMode': 'HYBRID',
+                   'employmentType': 'FULL_TIME', 'salaryMin': 30000, 'salaryMax': 42000, 'openings': 1},
+             save={'jobUuid': 'uuid'}, check={'status': 'DRAFT', 'managedByYou': True}),
+        step('A candidate cannot see the draft', 'GET', '/api/jobs/{{jobUuid}}', auth=CANDIDATE, expect=404),
+        step('Publish', 'POST', '/api/jobs/{{jobUuid}}/publish', auth=RECRUITER, check={'status': 'OPEN'}),
+        step('Search the catalogue', 'GET', '/api/jobs?q=Java&page=0&size=10', auth=CANDIDATE),
+        step('One job, as the candidate', 'GET', '/api/jobs/{{jobUuid}}', auth=CANDIDATE,
+             check={'acceptingApplications': True, 'managedByYou': False}),
+    ]),
+    ('4. Hiring', 'From the application to the hire. The job has one opening, so accepting the offer fills it. '
+                  'The CV is postman/sample-cv.pdf: if Postman cannot find it, pick it again in the Body tab.', [
+        step('Apply with a CV', 'POST', '/api/jobs/{{jobUuid}}/applications', auth=CANDIDATE, expect=201,
+             form={'cv': 'sample-cv.pdf', 'coverLetter': 'I would love to join your team.'},
+             save={'applicationUuid': 'uuid'}, check={'status': 'SUBMITTED'}),
+        step('Apply twice', 'POST', '/api/jobs/{{jobUuid}}/applications', auth=CANDIDATE, expect=409,
+             form={'cv': 'sample-cv.pdf'}, code='ApplicationAlreadyExists'),
+        step('My applications', 'GET', '/api/applications/mine', auth=CANDIDATE),
+        step('Applications of the job', 'GET', '/api/jobs/{{jobUuid}}/applications', auth=RECRUITER),
+        step('Screen', 'POST', '/api/applications/{{applicationUuid}}/screen', auth=RECRUITER,
+             body={'comment': 'Good CV'}, check={'status': 'SCREENING'}),
+        step('Schedule an interview', 'POST', '/api/applications/{{applicationUuid}}/interviews', auth=RECRUITER,
+             expect=201, pre=INTERVIEW_AT,
+             body={'scheduledAt': '{{interviewAt}}', 'location': 'Athens office', 'notes': 'Bring your portfolio'},
+             check={'status': 'INTERVIEW'}),
+        step('Make an offer', 'POST', '/api/applications/{{applicationUuid}}/offer', auth=RECRUITER,
+             body={'comment': 'Welcome aboard'}, check={'status': 'OFFERED'}),
+        step('Statistics', 'GET', '/api/jobs/{{jobUuid}}/stats', auth=RECRUITER,
+             check={'openOffers': 1, 'remainingOpenings': 0}),
+        step('Accept the offer', 'POST', '/api/applications/{{applicationUuid}}/accept-offer', auth=CANDIDATE,
+             body={'comment': 'Thank you!'}, check={'status': 'HIRED'}),
+        step('The job is now filled', 'GET', '/api/jobs/{{jobUuid}}', auth=RECRUITER, check={'status': 'FILLED'}),
+        step('The application with its history', 'GET', '/api/applications/{{applicationUuid}}', auth=CANDIDATE,
+             check={'status': 'HIRED'}),
+        step('Download the CV', 'GET', '/api/applications/{{applicationUuid}}/cv', auth=RECRUITER, binary=True),
+    ]),
+    ('5. Access rules', 'What each role may not do. Hidden things answer 404, forbidden actions 403, no token 401.', [
+        step('No token', 'GET', '/api/jobs', expect=401),
+        step('A candidate cannot create jobs', 'POST', '/api/jobs', auth=CANDIDATE, expect=403,
+             body={'title': 'x', 'description': 'x', 'categoryId': '{{categoryId}}', 'workMode': 'REMOTE',
+                   'employmentType': 'FULL_TIME', 'openings': 1}),
+        step('Admins do not see applications', 'GET', '/api/applications/{{applicationUuid}}', auth=ADMIN, expect=403),
+        step('Only admins list users', 'GET', '/api/users', auth=RECRUITER, expect=403),
+    ]),
+]
+
+# Postman
+
+def raw_body(body):
+    text = json.dumps(body, indent=2, ensure_ascii=False)
+    for name in NUMERIC:
+        text = text.replace(f'"{{{{{name}}}}}"', f'{{{{{name}}}}}')
+    return text
+
+def js_path(path):
+    out = 'body'
+    for part in path.split('.'):
+        out += f'[{part}]' if part.isdigit() else f'.{part}'
+    return out
+
+def tests(s):
+    lines = [f'pm.test("Status {s["expect"]}", () => pm.response.to.have.status({s["expect"]}));']
+    if s['binary']:
+        lines.append('pm.test("A PDF attachment", () => pm.expect(pm.response.headers.get("Content-Disposition")).to.include("attachment"));')
+        return lines
+    if s['save'] or s['check'] or s['code']:
+        lines.append('const body = pm.response.json();')
+    for var, path in s['save'].items():
+        lines.append(f'pm.collectionVariables.set("{var}", {js_path(path)});')
+    for path, value in s['check'].items():
+        if isinstance(value, str) and '{{' in value:
+            expected = 'pm.variables.replaceIn(' + json.dumps(value) + ')'
+        else:
+            expected = json.dumps(value)
+        lines.append(f'pm.test("{path} is {value}", () => pm.expect({js_path(path)}).to.eql({expected}));')
+    if s['code']:
+        lines.append(f'pm.test("Error code {s["code"]}", () => pm.expect(body.code).to.eql("{s["code"]}"));')
+    return lines
+
+def postman_item(s):
+    path, _, query = s['path'].partition('?')
+    url = {'raw': '{{baseUrl}}' + s['path'], 'host': ['{{baseUrl}}'], 'path': [p for p in path.split('/') if p]}
+    if query:
+        url['query'] = [dict(zip(('key', 'value'), q.split('=', 1))) for q in query.split('&')]
+    request = {'method': s['method'], 'url': url, 'header': []}
+    if s['auth']:
+        request['auth'] = {'type': 'bearer', 'bearer': [{'key': 'token', 'value': '{{' + s['auth'] + '}}', 'type': 'string'}]}
+    else:
+        request['auth'] = {'type': 'noauth'}
+    if s['body'] is not None:
+        request['header'].append({'key': 'Content-Type', 'value': 'application/json'})
+        request['body'] = {'mode': 'raw', 'raw': raw_body(s['body']), 'options': {'raw': {'language': 'json'}}}
+    if s['form'] is not None:
+        fields = []
+        for key, value in s['form'].items():
+            if key == 'cv':
+                fields.append({'key': 'cv', 'type': 'file', 'src': value})
+            else:
+                fields.append({'key': key, 'value': value, 'type': 'text'})
+        request['body'] = {'mode': 'formdata', 'formdata': fields}
+    if s['description']:
+        request['description'] = s['description']
+    events = [{'listen': 'test', 'script': {'type': 'text/javascript', 'exec': tests(s)}}]
+    if s['pre']:
+        events.insert(0, {'listen': 'prerequest', 'script': {'type': 'text/javascript', 'exec': s['pre'].split('\n')}})
+    return {'name': s['name'], 'event': events, 'request': request}
+
+def write():
+    OUT.mkdir(exist_ok=True)
+    collection = {
+        'info': {
+            '_postman_id': str(uuid.uuid5(uuid.NAMESPACE_URL, 'hireflow-postman')),
+            'name': 'HireFlow',
+            'description': 'The HireFlow API from start to finish: setup, accounts, job postings, the hiring '
+                           'pipeline and the access rules. Run the folders in order (Run collection). '
+                           'Choose the "HireFlow local" environment and fill in adminEmail and adminPassword.',
+            'schema': 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
+        },
+        'item': [{'name': name, 'description': description, 'item': [postman_item(s) for s in steps]}
+                 for name, description, steps in FOLDERS],
+        'variable': [{'key': key, 'value': ''} for key in
+                     ('run', ADMIN, RECRUITER, CANDIDATE, 'categoryId', 'companyId', 'jobUuid', 'applicationUuid', 'interviewAt')],
+    }
+    environment = {
+        'id': str(uuid.uuid5(uuid.NAMESPACE_URL, 'hireflow-postman-local')),
+        'name': 'HireFlow local',
+        'values': [
+            {'key': 'baseUrl', 'value': 'http://localhost:8080', 'type': 'default', 'enabled': True},
+            {'key': 'adminEmail', 'value': '', 'type': 'default', 'enabled': True},
+            {'key': 'adminPassword', 'value': '', 'type': 'secret', 'enabled': True},
+            {'key': 'password', 'value': 'Postman#2027', 'type': 'default', 'enabled': True},
+        ],
+    }
+    (OUT / 'HireFlow.postman_collection.json').write_text(json.dumps(collection, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    (OUT / 'HireFlow.local.postman_environment.json').write_text(json.dumps(environment, indent=2) + '\n', encoding='utf-8')
+    (OUT / 'sample-cv.pdf').write_bytes(sample_pdf())
+    print('written', sum(len(s) for _, _, s in FOLDERS), 'requests')
+
+def sample_pdf():
+    """Ένα μικρό αλλά έγκυρο PDF μίας σελίδας («Sample CV»)."""
+    stream = b'BT /F1 24 Tf 72 720 Td (Sample CV - HireFlow) Tj ET'
+    objects = [
+        b'<< /Type /Catalog /Pages 2 0 R >>',
+        b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+        b'<< /Length %d >>\nstream\n' % len(stream) + stream + b'\nendstream',
+        b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    ]
+    out = bytearray(b'%PDF-1.4\n')
+    offsets = []
+    for number, obj in enumerate(objects, 1):
+        offsets.append(len(out))
+        out += b'%d 0 obj\n' % number + obj + b'\nendobj\n'
+    xref = len(out)
+    out += b'xref\n0 %d\n0000000000 65535 f \n' % (len(objects) + 1)
+    for offset in offsets:
+        out += b'%010d 00000 n \n' % offset
+    out += b'trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' % (len(objects) + 1, xref)
+    return bytes(out)
+
+# έλεγχος στο localhost
+
+def verify(env_path):
+    env = dict(line.split('=', 1) for line in pathlib.Path(env_path).read_text(encoding='utf-8').splitlines()
+               if '=' in line and not line.startswith('#'))
+    variables = {'baseUrl': 'http://localhost:8080', 'adminEmail': env['ADMIN_EMAIL'].strip(),
+                 'adminPassword': env['ADMIN_PASSWORD'].strip(), 'password': 'Postman#2027'}
+    secret = variables['adminPassword']
+
+    def fill(text):
+        return re.sub(r'\{\{(\w+)\}\}', lambda m: str(variables[m.group(1)]), text)
+
+    def get(body, path):
+        for part in path.split('.'):
+            body = body[int(part)] if part.isdigit() else body[part]
+        return body
+
+    failures = 0
+    for folder, _, steps in FOLDERS:
+        print('--', folder)
+        for s in steps:
+            if s['pre'] and 'run' in s['pre']:
+                variables['run'] = format(int(datetime.datetime.now().timestamp() * 1000), 'x')
+            if s['pre'] and 'interviewAt' in s['pre']:
+                variables['interviewAt'] = (datetime.datetime.now(datetime.timezone.utc)
+                                            + datetime.timedelta(days=7)).isoformat().replace('+00:00', 'Z')
+            headers = {}
+            data = None
+            if s['auth']:
+                headers['Authorization'] = 'Bearer ' + variables[s['auth']]
+            if s['body'] is not None:
+                data = fill(raw_body(s['body'])).encode()
+                headers['Content-Type'] = 'application/json'
+            if s['form'] is not None:
+                boundary = 'hfpostman' + uuid.uuid4().hex
+                parts = []
+                for key, value in s['form'].items():
+                    if key == 'cv':
+                        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="cv"; filename="{value}"\r\n'
+                                     'Content-Type: application/pdf\r\n\r\n'.encode() + (OUT / value).read_bytes() + b'\r\n')
+                    else:
+                        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode())
+                parts.append(f'--{boundary}--\r\n'.encode())
+                data = b''.join(parts)
+                headers['Content-Type'] = 'multipart/form-data; boundary=' + boundary
+            request = urllib.request.Request(fill('{{baseUrl}}' + s['path']), data=data, method=s['method'], headers=headers)
+            try:
+                with urllib.request.urlopen(request) as response:
+                    status, raw, response_headers = response.status, response.read(), response.headers
+            except urllib.error.HTTPError as error:
+                status, raw, response_headers = error.code, error.read(), error.headers
+            problems = []
+            if status != s['expect']:
+                problems.append(f'status {status}, expected {s["expect"]}')
+            body = None
+            if not s['binary'] and raw and 'json' in (response_headers.get('Content-Type') or ''):
+                body = json.loads(raw)
+            if s['binary'] and 'attachment' not in (response_headers.get('Content-Disposition') or ''):
+                problems.append('no attachment')
+            if not problems:
+                for var, path in s['save'].items():
+                    variables[var] = get(body, path)
+                for path, value in s['check'].items():
+                    expected = fill(value) if isinstance(value, str) else value
+                    if get(body, path) != expected:
+                        problems.append(f'{path} = {get(body, path)!r}, expected {expected!r}')
+                if s['code'] and (body or {}).get('code') != s['code']:
+                    problems.append(f'code {(body or {}).get("code")}, expected {s["code"]}')
+            report = ('PASS ' if not problems else 'FAIL ') + s['name'] + ('' if not problems else '  ' + '; '.join(problems))
+            print(report.replace(secret, '***'))
+            failures += bool(problems)
+    print('failures:', failures)
+    sys.exit(1 if failures else 0)
+
+if MODE == 'write':
+    write()
+elif MODE == 'verify':
+    verify(sys.argv[2] if len(sys.argv) > 2 else REPO / '.env')

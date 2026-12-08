@@ -5,6 +5,8 @@
 desktop.ini
 Thumbs.db
 *.pdf
+# ...εκτός από το δείγμα βιογραφικού της συλλογής Postman
+!postman/sample-cv.pdf
 
 # IDE
 .idea/
