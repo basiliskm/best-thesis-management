@@ -21,6 +21,12 @@ public record JobPostingReadOnlyDTO(
         String status,
         boolean acceptingApplications,
         UserSummaryDTO createdBy,
-        Instant createdAt
+        Instant createdAt,
+        ApplicationRefDTO myApplication
 ) {
+    public JobPostingReadOnlyDTO withMyApplication(ApplicationRefDTO application) {
+        return new JobPostingReadOnlyDTO(uuid, title, description, companyId, companyName, categoryId, categoryName,
+                location, workMode, employmentType, salaryMin, salaryMax, openings, applicationDeadline, status,
+                acceptingApplications, createdBy, createdAt, application);
+    }
 }

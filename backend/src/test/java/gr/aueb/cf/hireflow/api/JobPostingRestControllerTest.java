@@ -56,7 +56,7 @@ class JobPostingRestControllerTest {
             JOB.toString(), "Java developer", "Spring Boot and MySQL", 1L, "Acme", 1L, "Backend", "Athens",
             "HYBRID", "FULL_TIME", 30_000, 40_000, 2, LocalDate.of(2027, 1, 31), "OPEN", true,
             new UserSummaryDTO("8f6c1c1e-0000-4000-8000-000000000001", "Anna Recruiter"),
-            Instant.parse("2026-12-08T10:00:00Z"));
+            Instant.parse("2026-12-08T10:00:00Z"), null);
 
     private static final String VALID_JOB = """
             {"title": "Java developer", "description": "Spring Boot and MySQL", "categoryId": 1,

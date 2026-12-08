@@ -1,13 +1,23 @@
 package gr.aueb.cf.hireflow.mapper;
 
+import gr.aueb.cf.hireflow.dto.ApplicationReadOnlyDTO;
+import gr.aueb.cf.hireflow.dto.ApplicationRefDTO;
+import gr.aueb.cf.hireflow.dto.ApplicationSummaryDTO;
 import gr.aueb.cf.hireflow.dto.CategoryReadOnlyDTO;
 import gr.aueb.cf.hireflow.dto.CompanyReadOnlyDTO;
+import gr.aueb.cf.hireflow.dto.InterviewReadOnlyDTO;
 import gr.aueb.cf.hireflow.dto.JobPostingReadOnlyDTO;
+import gr.aueb.cf.hireflow.dto.StatusChangeDTO;
 import gr.aueb.cf.hireflow.dto.UserReadOnlyDTO;
 import gr.aueb.cf.hireflow.dto.UserSummaryDTO;
+import gr.aueb.cf.hireflow.model.Application;
+import gr.aueb.cf.hireflow.model.ApplicationAction;
+import gr.aueb.cf.hireflow.model.ApplicationStatusChange;
 import gr.aueb.cf.hireflow.model.Category;
 import gr.aueb.cf.hireflow.model.Company;
+import gr.aueb.cf.hireflow.model.Interview;
 import gr.aueb.cf.hireflow.model.JobPosting;
+import gr.aueb.cf.hireflow.model.StoredFile;
 import gr.aueb.cf.hireflow.model.User;
 import org.springframework.stereotype.Component;
 
@@ -56,6 +66,64 @@ public class Mapper {
                 posting.getStatus().name(),
                 posting.isAcceptingApplications(today),
                 mapToUserSummaryDTO(posting.getCreatedBy()),
-                posting.getCreatedAt());
+                posting.getCreatedAt(),
+                null);
+    }
+
+    public ApplicationRefDTO mapToApplicationRefDTO(Application application) {
+        return new ApplicationRefDTO(application.getUuid().toString(), application.getStatus().name());
+    }
+
+    public ApplicationSummaryDTO mapToApplicationSummaryDTO(Application application) {
+        return new ApplicationSummaryDTO(
+                application.getUuid().toString(),
+                application.getPosting().getUuid().toString(),
+                application.getPosting().getTitle(),
+                application.getCompany().getName(),
+                mapToUserSummaryDTO(application.getCandidate()),
+                application.getStatus().name(),
+                application.getCreatedAt(),
+                application.getUpdatedAt());
+    }
+
+    public ApplicationReadOnlyDTO mapToApplicationReadOnlyDTO(Application application,
+                                                              ApplicationAction.Side viewerSide) {
+        JobPosting posting = application.getPosting();
+        StoredFile cv = application.getCv();
+        return new ApplicationReadOnlyDTO(
+                application.getUuid().toString(),
+                posting.getUuid().toString(),
+                posting.getTitle(),
+                posting.getStatus().name(),
+                application.getCompany().getId(),
+                application.getCompany().getName(),
+                mapToUserSummaryDTO(application.getCandidate()),
+                application.getCandidate().getEmail(),
+                application.getStatus().name(),
+                application.getCoverLetter(),
+                cv.fileName(),
+                cv.sizeBytes(),
+                application.getStatusChanges().stream().map(this::mapToStatusChangeDTO).toList(),
+                application.getInterviews().stream().map(this::mapToInterviewReadOnlyDTO).toList(),
+                ApplicationAction.availableFor(application.getStatus(), viewerSide).stream().map(Enum::name).toList(),
+                application.getCreatedAt());
+    }
+
+    public StatusChangeDTO mapToStatusChangeDTO(ApplicationStatusChange change) {
+        return new StatusChangeDTO(
+                change.getFromStatus() == null ? null : change.getFromStatus().name(),
+                change.getToStatus().name(),
+                mapToUserSummaryDTO(change.getChangedBy()),
+                change.getChangedAt(),
+                change.getComment());
+    }
+
+    public InterviewReadOnlyDTO mapToInterviewReadOnlyDTO(Interview interview) {
+        return new InterviewReadOnlyDTO(
+                interview.getRoundNumber(),
+                interview.getScheduledAt(),
+                interview.getLocation(),
+                interview.getNotes(),
+                mapToUserSummaryDTO(interview.getScheduledBy()));
     }
 }

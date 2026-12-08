@@ -13,6 +13,8 @@ import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.util.UUID;
+
 public final class JobSpecification {
     private static final Specification<JobPosting> ANY = (root, query, cb) -> cb.conjunction();
 
@@ -43,6 +45,10 @@ public final class JobSpecification {
         return viewer.hasRole(Role.RECRUITER)
                 ? open.or(companyIs(viewerCompany))
                 : open.or(appliedBy(viewer));
+    }
+
+    public static Specification<JobPosting> hasUuid(UUID uuid) {
+        return (root, query, cb) -> cb.equal(root.get("uuid"), uuid);
     }
 
     public static Specification<JobPosting> mine(User viewer, Company viewerCompany) {

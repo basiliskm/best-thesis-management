@@ -20,6 +20,9 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long>, J
     @Lock(LockModeType.OPTIMISTIC_FORCE_INCREMENT)
     Optional<JobPosting> findLockedByUuid(UUID uuid);
 
+    @Lock(LockModeType.OPTIMISTIC_FORCE_INCREMENT)
+    Optional<JobPosting> findLockedById(Long id);
+
     @Override
     @EntityGraph(attributePaths = { "company", "category", "createdBy" })
     Page<JobPosting> findAll(Specification<JobPosting> spec, Pageable pageable);

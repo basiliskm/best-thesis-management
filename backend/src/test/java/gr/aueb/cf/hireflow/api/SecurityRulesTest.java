@@ -11,6 +11,7 @@ import gr.aueb.cf.hireflow.model.User;
 import gr.aueb.cf.hireflow.security.CustomAccessDeniedHandler;
 import gr.aueb.cf.hireflow.security.CustomAuthenticationEntryPoint;
 import gr.aueb.cf.hireflow.security.SecurityConfiguration;
+import gr.aueb.cf.hireflow.service.IApplicationService;
 import gr.aueb.cf.hireflow.service.IJobPostingService;
 import gr.aueb.cf.hireflow.service.ILookupService;
 import gr.aueb.cf.hireflow.service.IUserService;
@@ -20,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -31,12 +33,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = { UserRestController.class, LookupRestController.class, AuthRestController.class,
-        JobPostingRestController.class })
+        JobPostingRestController.class, ApplicationRestController.class })
 @Import({ SecurityConfiguration.class, CustomAuthenticationEntryPoint.class, CustomAccessDeniedHandler.class,
         JwtService.class, Mapper.class })
 @TestPropertySource(properties = {
@@ -53,6 +56,7 @@ class SecurityRulesTest {
     @MockitoBean private ILookupService lookupService;
     @MockitoBean private AuthenticationService authenticationService;
     @MockitoBean private IJobPostingService jobPostingService;
+    @MockitoBean private IApplicationService applicationService;
 
     private final User admin = new User("admin@hireflow.local", "x", "System", "Administrator", Role.ADMIN);
     private final User candidate = new User("maria@example.com", "x", "Maria", "Papadopoulou", Role.CANDIDATE);
@@ -195,5 +199,70 @@ class SecurityRulesTest {
                 .andExpect(status().isOk());
         mockMvc.perform(post("/api/jobs/{uuid}/close", job).header("Authorization", bearer(recruiter)))
                 .andExpect(status().isOk());
+    }
+
+    // αιτήσεις
+
+    private static final MockMultipartFile CV = new MockMultipartFile("cv", "cv.pdf", "application/pdf", "%PDF-".getBytes());
+
+    @Test
+    void onlyACandidateApplies() throws Exception {
+        UUID job = UUID.randomUUID();
+        mockMvc.perform(multipart("/api/jobs/{uuid}/applications", job).file(CV).header("Authorization", bearer(candidate)))
+                .andExpect(status().isCreated());
+        mockMvc.perform(multipart("/api/jobs/{uuid}/applications", job).file(CV).header("Authorization", bearer(recruiter)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(multipart("/api/jobs/{uuid}/applications", job).file(CV).header("Authorization", bearer(admin)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void aPostingsApplicationsAndStatsAreForRecruiters() throws Exception {
+        UUID job = UUID.randomUUID();
+        for (String path : List.of("/api/jobs/{uuid}/applications", "/api/jobs/{uuid}/stats")) {
+            mockMvc.perform(get(path, job).header("Authorization", bearer(candidate))).andExpect(status().isForbidden());
+            mockMvc.perform(get(path, job).header("Authorization", bearer(admin))).andExpect(status().isForbidden());
+            mockMvc.perform(get(path, job).header("Authorization", bearer(recruiter))).andExpect(status().isOk());
+        }
+    }
+
+    @Test
+    void myApplicationsAreACandidateList() throws Exception {
+        mockMvc.perform(get("/api/applications/mine").header("Authorization", bearer(candidate)))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/applications/mine").header("Authorization", bearer(recruiter)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void theAdminSeesNoApplicationsAndNoCvs() throws Exception {
+        UUID application = UUID.randomUUID();
+        mockMvc.perform(get("/api/applications/{uuid}", application).header("Authorization", bearer(admin)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/applications/{uuid}/cv", application).header("Authorization", bearer(admin)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/applications/{uuid}", application).header("Authorization", bearer(candidate)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void eachSideHasItsOwnActions() throws Exception {
+        UUID application = UUID.randomUUID();
+        for (String action : List.of("screen", "offer", "reject")) {
+            mockMvc.perform(post("/api/applications/{uuid}/" + action, application)
+                            .header("Authorization", bearer(candidate)))
+                    .andExpect(status().isForbidden());
+            mockMvc.perform(post("/api/applications/{uuid}/" + action, application)
+                            .header("Authorization", bearer(recruiter)))
+                    .andExpect(status().isOk());
+        }
+        for (String action : List.of("withdraw", "accept-offer", "decline-offer")) {
+            mockMvc.perform(post("/api/applications/{uuid}/" + action, application)
+                            .header("Authorization", bearer(recruiter)))
+                    .andExpect(status().isForbidden());
+            mockMvc.perform(post("/api/applications/{uuid}/" + action, application)
+                            .header("Authorization", bearer(candidate)))
+                    .andExpect(status().isOk());
+        }
     }
 }

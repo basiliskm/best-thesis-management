@@ -98,6 +98,15 @@ class ApplicationTest {
     // η εταιρεία
 
     @Test
+    void theCoverLetterHasALimit() throws Exception {
+        String longest = "x".repeat(Application.MAX_COVER_LETTER_LENGTH);
+        assertThat(Application.apply(maria, openPosting(1), CV, longest, TODAY).getCoverLetter()).hasSize(5000);
+        assertThatThrownBy(() -> Application.apply(maria, openPosting(1), CV, longest + "x", TODAY))
+                .isInstanceOf(EntityInvalidArgumentException.class)
+                .hasMessageContaining("5000");
+    }
+
+    @Test
     void onlyTheHiringCompanyMovesTheApplication() throws Exception {
         Application application = submitted();
 

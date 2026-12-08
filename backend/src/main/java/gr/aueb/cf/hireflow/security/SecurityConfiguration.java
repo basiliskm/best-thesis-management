@@ -55,6 +55,17 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.PUT, "/api/jobs/*").hasRole("RECRUITER")
                         .requestMatchers(HttpMethod.DELETE, "/api/jobs/*").hasRole("RECRUITER")
                         .requestMatchers(HttpMethod.POST, "/api/jobs/*/close").hasAnyRole("RECRUITER", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/jobs/*/applications").hasRole("CANDIDATE")
+                        .requestMatchers(HttpMethod.GET, "/api/jobs/*/applications", "/api/jobs/*/stats")
+                                .hasRole("RECRUITER")
+                        .requestMatchers(HttpMethod.GET, "/api/applications/mine").hasRole("CANDIDATE")
+                        .requestMatchers(HttpMethod.POST, "/api/applications/*/screen", "/api/applications/*/interviews",
+                                "/api/applications/*/offer", "/api/applications/*/reject").hasRole("RECRUITER")
+                        .requestMatchers(HttpMethod.POST, "/api/applications/*/withdraw",
+                                "/api/applications/*/accept-offer", "/api/applications/*/decline-offer")
+                                .hasRole("CANDIDATE")
+                        // Ο ADMIN δεν βλέπει αιτήσεις ούτε βιογραφικά.
+                        .requestMatchers("/api/applications/**").hasAnyRole("CANDIDATE", "RECRUITER")
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(STATELESS))

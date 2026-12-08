@@ -38,6 +38,7 @@ public class Application extends AbstractEntity {
     private static final String CODE = "Application";
     public static final String CV_CONTENT_TYPE = "application/pdf";
     public static final long MAX_CV_BYTES = 5L * 1024 * 1024;
+    public static final int MAX_COVER_LETTER_LENGTH = 5000;
     public static final String POSITION_FILLED = "Η θέση καλύφθηκε";
 
     @Id
@@ -105,6 +106,10 @@ public class Application extends AbstractEntity {
             throw new EntityInvalidStateException(CODE, "This job posting is not accepting applications");
         }
         requireValidCv(cv);
+        if (coverLetter != null && coverLetter.strip().length() > MAX_COVER_LETTER_LENGTH) {
+            throw new EntityInvalidArgumentException(CODE, "The cover letter must be at most "
+                    + MAX_COVER_LETTER_LENGTH + " characters");
+        }
 
         Application application = new Application();
         application.candidate = candidate;

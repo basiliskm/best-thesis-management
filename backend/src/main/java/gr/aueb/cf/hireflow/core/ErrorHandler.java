@@ -21,6 +21,8 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -44,6 +46,25 @@ public class ErrorHandler extends ResponseEntityExceptionHandler {
         log.warn("Validation failed. Fields={}", errors.keySet());
         return ResponseEntity.badRequest()
                 .body(new ValidationErrorResponseDTO("VALIDATION_ERROR", "Some fields are invalid.", errors));
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException e,
+                                                                          HttpHeaders headers,
+                                                                          HttpStatusCode status,
+                                                                          WebRequest request) {
+        log.warn("Upload too large. Message={}", e.getMessage());
+        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
+                .body(new ErrorResponseDTO("FILE_TOO_LARGE", "The file must be at most 5 MB."));
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMissingServletRequestPart(MissingServletRequestPartException e,
+                                                                     HttpHeaders headers,
+                                                                     HttpStatusCode status,
+                                                                     WebRequest request) {
+        return ResponseEntity.badRequest()
+                .body(new ErrorResponseDTO("MISSING_FILE", "The request has no '" + e.getRequestPartName() + "' file."));
     }
 
     @ExceptionHandler(AuthenticationException.class)

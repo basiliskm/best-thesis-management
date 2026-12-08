@@ -59,9 +59,15 @@ public class JobPostingService implements IJobPostingService {
     @Transactional(readOnly = true)
     public JobPostingReadOnlyDTO getJob(UUID uuid, User viewer) throws EntityNotFoundException {
         JobPosting posting = postingRepository.findOne(JobSpecification.visibleTo(viewer, companyOf(viewer))
-                        .and((root, query, cb) -> cb.equal(root.get("uuid"), uuid)))
+                        .and(JobSpecification.hasUuid(uuid)))
                 .orElseThrow(() -> notFound(uuid));
-        return mapper.mapToJobPostingReadOnlyDTO(posting, today());
+        JobPostingReadOnlyDTO dto = mapper.mapToJobPostingReadOnlyDTO(posting, today());
+        if (!viewer.hasRole(Role.CANDIDATE)) {
+            return dto;
+        }
+        return applicationRepository.findByPostingAndCandidate(posting, viewer)
+                .map(application -> dto.withMyApplication(mapper.mapToApplicationRefDTO(application)))
+                .orElse(dto);
     }
 
     @Override

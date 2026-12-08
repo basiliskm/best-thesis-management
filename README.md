@@ -89,10 +89,28 @@ Access is checked at two levels:
 | `POST /api/categories`, `POST /api/companies` | admins |
 | `GET /api/users`, `POST /api/users/recruiters`, `PUT /api/users/{uuid}/activate`, `/deactivate` | admins |
 | `GET /api/jobs` (filters `q`, `categoryId`, `companyId`, `workMode`, `employmentType`, `location`, `status`, `mine`; paging and sorting) | everyone logged in |
-| `GET /api/jobs/{uuid}` | everyone logged in |
+| `GET /api/jobs/{uuid}` (for a candidate, with their own application if there is one) | everyone logged in |
 | `POST /api/jobs`, `PUT /api/jobs/{uuid}`, `DELETE /api/jobs/{uuid}` (drafts only) | recruiters, on their company's postings |
 | `POST /api/jobs/{uuid}/publish` | recruiters, on their company's postings |
 | `POST /api/jobs/{uuid}/close` | recruiters of the company, or admins |
+| `POST /api/jobs/{uuid}/applications` (multipart: `cv` PDF up to 5 MB, optional `coverLetter`) | candidates |
+| `GET /api/applications/mine` | candidates |
+| `GET /api/jobs/{uuid}/applications` (filter `status`), `GET /api/jobs/{uuid}/stats` | recruiters of the company |
+| `GET /api/applications/{uuid}` (history, interviews, the actions available to you), `GET /api/applications/{uuid}/cv` | the candidate, or recruiters of the company |
+| `POST /api/applications/{uuid}/screen`, `/interviews`, `/offer`, `/reject` | recruiters of the company |
+| `POST /api/applications/{uuid}/withdraw`, `/accept-offer`, `/decline-offer` | the candidate of the application |
+
+The action endpoints take an optional JSON body `{"comment": "..."}`, which goes into the application's history. A rejection needs a comment, because the candidate sees it.
+
+The hiring pipeline:
+
+```
+SUBMITTED ──► SCREENING ──► INTERVIEW (one or more rounds) ──► OFFERED ──► HIRED
+    │             │              │                               │
+    └─────────────┴──────────────┴──► REJECTED / WITHDRAWN        └──► DECLINED / REJECTED
+```
+
+When the last opening is filled, the posting becomes `FILLED` and every other active application is rejected by the system with a reason, in the same transaction.
 
 Who sees which postings:
 
@@ -102,7 +120,15 @@ Who sees which postings:
 | Recruiter | open postings, and every posting of their company, drafts included |
 | Admin | everything |
 
-A posting that someone may not see returns **404**, not 403, so its existence is not revealed.
+Who sees which applications and CVs:
+
+| Role | Sees |
+| --- | --- |
+| Candidate | only their own |
+| Recruiter | only the applications to their company's postings |
+| Admin | none: admins manage accounts, not hiring |
+
+A posting or application that someone may not see returns **404**, not 403, so its existence is not revealed.
 
 ### Why these choices
 
@@ -113,6 +139,7 @@ A posting that someone may not see returns **404**, not 403, so its existence is
 - **Visibility is added by the server, not chosen by the client.** The filters a user picks are combined with a visibility rule (`JobSpecification.visibleTo`) that is always applied. A screen that forgot to send a filter could therefore never show another company's drafts.
 - **Rules inside the entities.** An `Application` cannot reach an invalid state from any service, test or future endpoint. The services only add the rules that need more than one aggregate, such as the number of free openings.
 - **Optimistic locking on the posting.** Two recruiters making an offer for the last opening at the same moment: the posting is loaded with `OPTIMISTIC_FORCE_INCREMENT`, so the second transaction fails with 409 instead of creating two offers for one opening.
+- **CVs on disk, never as static files.** A CV is written under `UPLOAD_DIR` with a random name, so the name a user typed never becomes a path. It is accepted only if its bytes start with `%PDF-`, whatever the browser claims, and it is downloaded only through a controller that checks who is asking. If the application is not committed, the file is deleted.
 - **"Today" is the date in Greece.** Deadlines are dates without a time. The `Clock` bean uses `Europe/Athens`, so at 01:00 Greek time a deadline of yesterday has passed, even though UTC still says yesterday.
 
 ## Requirements
@@ -129,6 +156,7 @@ A posting that someone may not see returns **404**, not 403, so its existence is
    - The two MySQL passwords.
    - `JWT_SECRET_KEY`: for example `openssl rand -base64 48`. The backend does not start without it.
    - `ADMIN_PASSWORD`: the password of the first admin.
+   - `UPLOAD_DIR` (optional): where CVs are stored. The default is `backend/uploads`, which git ignores.
 
 2. **Database:**
 
