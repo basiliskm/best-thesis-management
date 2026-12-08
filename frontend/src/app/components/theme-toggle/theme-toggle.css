@@ -1,0 +1,70 @@
+.theme-toggle {
+  position: relative;
+  width: 2.25rem;
+  height: 2rem;
+  padding: 0;
+  overflow: hidden;
+}
+
+.icon {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 1.15rem;
+  height: 1.15rem;
+  transition:
+    transform 0.4s ease,
+    opacity 0.3s ease;
+}
+
+.sun circle {
+  fill: #fcd34d;
+}
+
+.sun .rays path {
+  stroke: #fcd34d;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.moon path {
+  fill: #e5e7eb;
+}
+
+/* Φωτεινό: ο ήλιος μένει, το φεγγάρι περιμένει γυρισμένο και μικρό. */
+.moon {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.4);
+}
+
+/* Σκοτεινό: ο ήλιος γυρίζει και σβήνει, το φεγγάρι έρχεται στη θέση του. */
+.is-dark .sun {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.4);
+}
+
+.is-dark .moon {
+  opacity: 1;
+  transform: none;
+}
+
+.theme-toggle:hover .sun circle,
+.theme-toggle:focus-visible .sun circle {
+  fill: #d97706;
+}
+
+.theme-toggle:hover .sun .rays path,
+.theme-toggle:focus-visible .sun .rays path {
+  stroke: #d97706;
+}
+
+.theme-toggle:hover .moon path,
+.theme-toggle:focus-visible .moon path {
+  fill: #334155;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon {
+    transition: none;
+  }
+}

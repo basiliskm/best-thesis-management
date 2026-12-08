@@ -1,43 +1,153 @@
-:root {
+:root,
+[data-bs-theme='light'] {
   --hf-primary: #0f5e66; /* βαθύ πετρόλ: το χρώμα του HireFlow */
   --hf-primary-dark: #0b474d;
-  --hf-primary-soft: #e6f2f3;
   --hf-accent: #f59e0b;
+
+  --hf-page-bg: #f6f7f9; /* πίσω από τις κάρτες, που είναι λευκές */
+  --hf-navbar-bg: var(--hf-primary);
+  --hf-text-primary: var(--hf-primary); /* τίτλοι, σύνδεσμοι, αριθμοί σε πετρόλ */
+  --hf-text-primary-hover: var(--hf-primary-dark);
+  --hf-btn-bg: var(--hf-primary);
+  --hf-btn-hover-bg: var(--hf-primary-dark);
+  --hf-primary-soft: #e6f2f3;
+  --hf-muted: #5b6470;
+  --hf-line: #e3e6ea;
+  --hf-line-soft: #eef0f3;
+  --hf-surface: #fff; /* κουτάκια μέσα σε κάρτες */
+  --hf-card-hover-shadow: 0 0.4rem 1rem rgb(15 94 102 / 12%);
+  --hf-warn-bg: #fff8eb;
+  --hf-warn-border: #f3d9a4;
+
+  /* Τόνοι για τα σήματα καταστάσεων: φόντο / κείμενο. */
+  --hf-tone-gray-bg: #eef0f3;
+  --hf-tone-gray-fg: #4b5563;
+  --hf-tone-blue-bg: #e8f0fe;
+  --hf-tone-blue-fg: #1d4ed8;
+  --hf-tone-cyan-bg: #e0f7fa;
+  --hf-tone-cyan-fg: #0e7490;
+  --hf-tone-violet-bg: #f3e8ff;
+  --hf-tone-violet-fg: #6d28d9;
+  --hf-tone-amber-bg: #fff4e5;
+  --hf-tone-amber-fg: #b45309;
+  --hf-tone-green-bg: #e3f8ee;
+  --hf-tone-green-fg: #047857;
+  --hf-tone-red-bg: #fdecec;
+  --hf-tone-red-fg: #b91c1c;
+}
+
+[data-bs-theme='dark'] {
+  --hf-page-bg: #16191d; /* πιο σκούρο από τις κάρτες (#212529), όπως στο φωτεινό */
+  --hf-navbar-bg: #0c4a51;
+  --hf-text-primary: #67c6cd;
+  --hf-text-primary-hover: #8fd6db;
+  --hf-btn-bg: #178089; /* λευκό κείμενο πάνω του: αντίθεση 4,7:1 */
+  --hf-btn-hover-bg: #13707a;
+  --hf-primary-soft: rgb(103 198 205 / 14%);
+  --hf-muted: #a7b0ba;
+  --hf-line: #3a4148;
+  --hf-line-soft: #30363c;
+  --hf-surface: #2b3035;
+  --hf-card-hover-shadow: 0 0.4rem 1rem rgb(0 0 0 / 45%);
+  --hf-warn-bg: #332701;
+  --hf-warn-border: #997404;
+
+  --hf-tone-gray-bg: rgb(148 163 184 / 18%);
+  --hf-tone-gray-fg: #cbd5e1;
+  --hf-tone-blue-bg: rgb(59 130 246 / 20%);
+  --hf-tone-blue-fg: #93c5fd;
+  --hf-tone-cyan-bg: rgb(6 182 212 / 18%);
+  --hf-tone-cyan-fg: #67e8f9;
+  --hf-tone-violet-bg: rgb(139 92 246 / 22%);
+  --hf-tone-violet-fg: #c4b5fd;
+  --hf-tone-amber-bg: rgb(245 158 11 / 18%);
+  --hf-tone-amber-fg: #fcd34d;
+  --hf-tone-green-bg: rgb(16 185 129 / 18%);
+  --hf-tone-green-fg: #6ee7b7;
+  --hf-tone-red-bg: rgb(239 68 68 / 18%);
+  --hf-tone-red-fg: #fca5a5;
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: #565e64;
+}
+
+[data-bs-theme='dark'] .btn-outline-secondary {
+  --bs-btn-color: #ced4da;
+  --bs-btn-border-color: #6c757d;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #5c636a;
+  --bs-btn-hover-border-color: #6c757d;
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: #5c636a;
+  --bs-btn-active-border-color: #6c757d;
+  --bs-btn-disabled-color: #adb5bd;
+}
+
+[data-bs-theme='dark'] .btn-outline-danger {
+  --bs-btn-color: #ea868f;
+  --bs-btn-border-color: #dc3545;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #dc3545;
+  --bs-btn-hover-border-color: #dc3545;
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: #b02a37;
+  --bs-btn-active-border-color: #b02a37;
+  --bs-btn-disabled-color: #ea868f;
+  --bs-btn-disabled-border-color: #dc3545;
+}
+
+[data-bs-theme='dark'] body {
+  color-scheme: dark;
 }
 
 body {
   font-family: Roboto, 'Helvetica Neue', sans-serif;
-  background: #f6f7f9;
+  background: var(--hf-page-bg);
+}
+
+:root,
+[data-bs-theme] {
+  --bs-link-color: var(--hf-text-primary);
+  --bs-link-hover-color: var(--hf-text-primary-hover);
 }
 
 a {
-  color: var(--hf-primary);
+  color: var(--hf-text-primary);
+}
+
+a:hover {
+  color: var(--hf-text-primary-hover);
 }
 
 /* κουμπιά */
 
 .btn-hf {
   --bs-btn-color: #fff;
-  --bs-btn-bg: var(--hf-primary);
-  --bs-btn-border-color: var(--hf-primary);
+  --bs-btn-bg: var(--hf-btn-bg);
+  --bs-btn-border-color: var(--hf-btn-bg);
   --bs-btn-hover-color: #fff;
-  --bs-btn-hover-bg: var(--hf-primary-dark);
-  --bs-btn-hover-border-color: var(--hf-primary-dark);
+  --bs-btn-hover-bg: var(--hf-btn-hover-bg);
+  --bs-btn-hover-border-color: var(--hf-btn-hover-bg);
   --bs-btn-active-color: #fff;
-  --bs-btn-active-bg: var(--hf-primary-dark);
+  --bs-btn-active-bg: var(--hf-btn-hover-bg);
+  --bs-btn-active-border-color: var(--hf-btn-hover-bg);
   --bs-btn-disabled-color: #fff;
-  --bs-btn-disabled-bg: var(--hf-primary);
-  --bs-btn-disabled-border-color: var(--hf-primary);
+  --bs-btn-disabled-bg: var(--hf-btn-bg);
+  --bs-btn-disabled-border-color: var(--hf-btn-bg);
 }
 
 .btn-outline-hf {
-  --bs-btn-color: var(--hf-primary);
-  --bs-btn-border-color: var(--hf-primary);
+  --bs-btn-color: var(--hf-text-primary);
+  --bs-btn-border-color: var(--hf-text-primary);
   --bs-btn-hover-color: #fff;
-  --bs-btn-hover-bg: var(--hf-primary);
-  --bs-btn-hover-border-color: var(--hf-primary);
+  --bs-btn-hover-bg: var(--hf-btn-bg);
+  --bs-btn-hover-border-color: var(--hf-btn-bg);
   --bs-btn-active-color: #fff;
-  --bs-btn-active-bg: var(--hf-primary-dark);
+  --bs-btn-active-bg: var(--hf-btn-hover-bg);
+  --bs-btn-active-border-color: var(--hf-btn-hover-bg);
+  --bs-btn-disabled-color: var(--hf-text-primary);
+  --bs-btn-disabled-border-color: var(--hf-text-primary);
 }
 
 .material-symbols-outlined {
@@ -56,24 +166,24 @@ a {
   font-size: 0.8rem;
   font-weight: 500;
   white-space: nowrap;
-  background: #eef0f3;
-  color: #4b5563;
+  background: var(--hf-tone-gray-bg);
+  color: var(--hf-tone-gray-fg);
 }
 
-.hf-status-SUBMITTED { background: #e8f0fe; color: #1d4ed8; }
-.hf-status-SCREENING { background: #e0f7fa; color: #0e7490; }
-.hf-status-INTERVIEW { background: #f3e8ff; color: #6d28d9; }
-.hf-status-OFFERED { background: #fff4e5; color: #b45309; }
-.hf-status-HIRED { background: #e3f8ee; color: #047857; }
-.hf-status-REJECTED { background: #fdecec; color: #b91c1c; }
+.hf-status-SUBMITTED { background: var(--hf-tone-blue-bg); color: var(--hf-tone-blue-fg); }
+.hf-status-SCREENING { background: var(--hf-tone-cyan-bg); color: var(--hf-tone-cyan-fg); }
+.hf-status-INTERVIEW { background: var(--hf-tone-violet-bg); color: var(--hf-tone-violet-fg); }
+.hf-status-OFFERED { background: var(--hf-tone-amber-bg); color: var(--hf-tone-amber-fg); }
+.hf-status-HIRED { background: var(--hf-tone-green-bg); color: var(--hf-tone-green-fg); }
+.hf-status-REJECTED { background: var(--hf-tone-red-bg); color: var(--hf-tone-red-fg); }
 .hf-status-WITHDRAWN,
-.hf-status-DECLINED { background: #eef0f3; color: #4b5563; }
+.hf-status-DECLINED { background: var(--hf-tone-gray-bg); color: var(--hf-tone-gray-fg); }
 
 /* Η αγγελία */
-.hf-job-DRAFT { background: #eef0f3; color: #4b5563; }
-.hf-job-OPEN { background: #e3f8ee; color: #047857; }
-.hf-job-FILLED { background: #e8f0fe; color: #1d4ed8; }
-.hf-job-CLOSED { background: #fdecec; color: #b91c1c; }
+.hf-job-DRAFT { background: var(--hf-tone-gray-bg); color: var(--hf-tone-gray-fg); }
+.hf-job-OPEN { background: var(--hf-tone-green-bg); color: var(--hf-tone-green-fg); }
+.hf-job-FILLED { background: var(--hf-tone-blue-bg); color: var(--hf-tone-blue-fg); }
+.hf-job-CLOSED { background: var(--hf-tone-red-bg); color: var(--hf-tone-red-fg); }
 
 /* κοινά */
 
@@ -81,7 +191,7 @@ a {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem 1rem;
-  color: #5b6470;
+  color: var(--hf-muted);
   font-size: 0.9rem;
 }
 
@@ -103,13 +213,21 @@ a {
   white-space: pre-line;
 }
 
+.hf-text-success {
+  color: var(--hf-tone-green-fg);
+}
+
+.hf-text-danger {
+  color: var(--hf-tone-red-fg);
+}
+
 /* κατηγορίες (αρχική, διαχείριση) */
 
 .category-chip {
   display: inline-block;
   padding: 0.35rem 0.8rem;
   border-radius: 999px;
-  background: #e6f2f3;
-  color: var(--hf-primary);
+  background: var(--hf-primary-soft);
+  color: var(--hf-text-primary);
   font-weight: 500;
 }

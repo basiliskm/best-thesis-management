@@ -1,6 +1,6 @@
 <section class="hero mb-4">
   <h1 class="h3">{{ 'home.title' | t }}</h1>
-  <p class="text-secondary">{{ 'home.lead' | t }}</p>
+  <p class="text-body-secondary">{{ 'home.lead' | t }}</p>
   <div class="d-flex flex-wrap gap-2">
     @if (auth.loggedIn()) {
       <a class="btn btn-hf" routerLink="/jobs">{{ 'home.browse' | t }}</a>
@@ -12,7 +12,7 @@
 </section>
 
 @if (loading()) {
-  <p class="text-secondary">{{ 'common.loading' | t }}</p>
+  <p class="text-body-secondary">{{ 'common.loading' | t }}</p>
 } @else if (backendDown()) {
   <div class="alert alert-warning">{{ 'home.backendDown' | t }}</div>
 } @else {
@@ -25,7 +25,7 @@
             @for (category of categories(); track category.id) {
               <span class="category-chip">{{ category.name }}</span>
             } @empty {
-              <p class="text-secondary mb-0">{{ 'home.noCategories' | t }}</p>
+              <p class="text-body-secondary mb-0">{{ 'home.noCategories' | t }}</p>
             }
           </div>
         </div>
@@ -45,7 +45,7 @@
                 }
               </li>
             } @empty {
-              <li class="list-group-item px-0 text-secondary">{{ 'home.noCompanies' | t }}</li>
+              <li class="list-group-item px-0 text-body-secondary">{{ 'home.noCompanies' | t }}</li>
             }
           </ul>
         </div>

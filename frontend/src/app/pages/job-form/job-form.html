@@ -7,12 +7,12 @@
     <div class="card">
       <div class="card-body p-4">
         <h1 class="h4 mb-1">{{ (editing() ? 'jobForm.editTitle' : 'jobForm.newTitle') | t }}</h1>
-        <p class="text-secondary small mb-4">
+        <p class="text-body-secondary small mb-4">
           {{ (editing() ? 'jobForm.editLead' : 'jobForm.newLead') | t }}
         </p>
 
         @if (loading()) {
-          <p class="text-secondary">{{ 'common.loading' | t }}</p>
+          <p class="text-body-secondary">{{ 'common.loading' | t }}</p>
         } @else {
           @if (notYours()) {
             <div class="alert alert-warning py-2">{{ 'error.JobPostingNotAuthorized' | t }}</div>
@@ -70,7 +70,7 @@
 
               <div class="col-md-4">
                 <label class="form-label" for="location">
-                  {{ 'job.location' | t }} <span class="text-secondary small">({{ 'common.optional' | t }})</span>
+                  {{ 'job.location' | t }} <span class="text-body-secondary small">({{ 'common.optional' | t }})</span>
                 </label>
                 <input id="location" class="form-control" formControlName="location"
                        [class.is-invalid]="invalid('location')" />
@@ -99,7 +99,7 @@
 
               <div class="col-md-4">
                 <label class="form-label" for="salaryMin">
-                  {{ 'jobForm.salaryMin' | t }} <span class="text-secondary small">({{ 'common.optional' | t }})</span>
+                  {{ 'jobForm.salaryMin' | t }} <span class="text-body-secondary small">({{ 'common.optional' | t }})</span>
                 </label>
                 <div class="input-group has-validation">
                   <input id="salaryMin" type="number" min="0" step="1000" class="form-control" formControlName="salaryMin"
@@ -114,7 +114,7 @@
 
               <div class="col-md-4">
                 <label class="form-label" for="salaryMax">
-                  {{ 'jobForm.salaryMax' | t }} <span class="text-secondary small">({{ 'common.optional' | t }})</span>
+                  {{ 'jobForm.salaryMax' | t }} <span class="text-body-secondary small">({{ 'common.optional' | t }})</span>
                 </label>
                 <div class="input-group has-validation">
                   <input id="salaryMax" type="number" min="0" step="1000" class="form-control" formControlName="salaryMax"
@@ -144,7 +144,7 @@
 
               <div class="col-md-4">
                 <label class="form-label" for="applicationDeadline">
-                  {{ 'job.deadline' | t }} <span class="text-secondary small">({{ 'common.optional' | t }})</span>
+                  {{ 'job.deadline' | t }} <span class="text-body-secondary small">({{ 'common.optional' | t }})</span>
                 </label>
                 <input id="applicationDeadline" type="date" class="form-control" formControlName="applicationDeadline"
                        [min]="today" [class.is-invalid]="invalid('applicationDeadline')" />

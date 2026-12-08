@@ -1,5 +1,5 @@
 .actions-card {
-  border-top: 3px solid var(--hf-primary);
+  border-top: 3px solid var(--hf-btn-bg);
 }
 
 .timeline {
@@ -14,7 +14,7 @@
   top: 0.4rem;
   bottom: 0.4rem;
   width: 2px;
-  background: #e3e6ea;
+  background: var(--hf-line);
 }
 
 .timeline-item {
@@ -33,12 +33,13 @@
   width: 0.85rem;
   height: 0.85rem;
   border-radius: 50%;
-  border: 2px solid #fff;
+  background: currentColor;
+  border: 2px solid var(--bs-body-bg);
   box-shadow: 0 0 0 1px currentColor;
 }
 
 .interview + .interview {
-  border-top: 1px solid #eef0f3;
+  border-top: 1px solid var(--hf-line-soft);
   margin-top: 0.75rem;
   padding-top: 0.75rem;
 }

@@ -17,12 +17,12 @@
         <h1 class="h4 mb-1">
           <a class="text-reset" [routerLink]="['/jobs', app.postingUuid]">{{ app.postingTitle }}</a>
         </h1>
-        <div class="text-secondary">{{ app.companyName }}</div>
+        <div class="text-body-secondary">{{ app.companyName }}</div>
         <div class="mt-2">
           <strong>{{ app.candidate.fullName }}</strong>
-          <span class="text-secondary"> · {{ app.candidateEmail }}</span>
+          <span class="text-body-secondary"> · {{ app.candidateEmail }}</span>
         </div>
-        <div class="text-secondary small">{{ 'application.submitted' | t: { date: (app.submittedAt | hfDate: true) } }}</div>
+        <div class="text-body-secondary small">{{ 'application.submitted' | t: { date: (app.submittedAt | hfDate: true) } }}</div>
       </div>
       <span class="hf-badge hf-status-{{ app.status }} fs-6">{{ 'appStatus.' + app.status | t }}</span>
     </div>
@@ -45,7 +45,7 @@
           }
 
           @if (selected(); as action) {
-            <div class="border rounded p-3 bg-light">
+            <div class="border rounded p-3 bg-body-tertiary">
               <h3 class="h6">{{ 'action.' + action | t }}</h3>
               @if (action === 'SCHEDULE_INTERVIEW') {
                 <form [formGroup]="interviewForm" (ngSubmit)="confirm()" novalidate>
@@ -102,7 +102,7 @@
                   {{ 'action.' + action | t }}
                 </button>
               } @empty {
-                <p class="text-secondary mb-0">{{ 'application.noActions' | t }}</p>
+                <p class="text-body-secondary mb-0">{{ 'application.noActions' | t }}</p>
               }
             </div>
           }
@@ -119,7 +119,7 @@
                 <span class="timeline-dot hf-status-{{ change.toStatus }}"></span>
                 <div class="d-flex flex-wrap align-items-center gap-2">
                   <span class="hf-badge hf-status-{{ change.toStatus }}">{{ 'appStatus.' + change.toStatus | t }}</span>
-                  <span class="small text-secondary">
+                  <span class="small text-body-secondary">
                     {{ change.changedAt | hfDate: true }} ·
                     {{ change.changedBy ? ('application.by' | t: { name: change.changedBy.fullName }) : ('application.bySystem' | t) }}
                   </span>
@@ -156,7 +156,7 @@
               }
             </div>
           } @empty {
-            <p class="text-secondary mb-0">{{ 'application.noInterviews' | t }}</p>
+            <p class="text-body-secondary mb-0">{{ 'application.noInterviews' | t }}</p>
           }
         </div>
       </section>
@@ -168,18 +168,18 @@
           <button type="button" class="btn btn-outline-hf d-flex align-items-center gap-2 mb-3" (click)="downloadCv()">
             <span class="material-symbols-outlined">download</span>
             {{ 'application.download' | t }}
-            <span class="small text-secondary">({{ app.cvFileName }})</span>
+            <span class="small text-body-secondary">({{ app.cvFileName }})</span>
           </button>
           <h2 class="h5">{{ 'application.coverLetter' | t }}</h2>
           @if (app.coverLetter) {
             <p class="hf-prewrap mb-0">{{ app.coverLetter }}</p>
           } @else {
-            <p class="text-secondary mb-0">{{ 'application.noCoverLetter' | t }}</p>
+            <p class="text-body-secondary mb-0">{{ 'application.noCoverLetter' | t }}</p>
           }
         </div>
       </section>
     </div>
   </div>
 } @else {
-  <p class="text-secondary">{{ 'common.loading' | t }}</p>
+  <p class="text-body-secondary">{{ 'common.loading' | t }}</p>
 }

@@ -18,6 +18,8 @@ export const el: Record<MessageKey, string> = {
   'nav.register': 'Εγγραφή',
   'nav.logout': 'Αποσύνδεση',
   'nav.language': 'Γλώσσα',
+  'theme.toDark': 'Σκοτεινό θέμα',
+  'theme.toLight': 'Φωτεινό θέμα',
 
   'role.CANDIDATE': 'Υποψήφιος',
   'role.RECRUITER': 'Υπεύθυνος προσλήψεων',

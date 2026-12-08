@@ -1,5 +1,5 @@
 <h1 class="h3 mb-1">{{ 'admin.title' | t }}</h1>
-<p class="text-secondary">{{ 'admin.lead' | t }}</p>
+<p class="text-body-secondary">{{ 'admin.lead' | t }}</p>
 
 <ul class="nav nav-tabs mb-3" role="tablist">
   <li class="nav-item" role="presentation">
@@ -62,7 +62,7 @@
                 </thead>
                 <tbody>
                   @for (user of page.content; track user.uuid) {
-                    <tr [class.text-secondary]="!user.active">
+                    <tr [class.inactive-row]="!user.active">
                       <td>{{ user.firstname }} {{ user.lastname }}</td>
                       <td>{{ user.email }}</td>
                       <td>{{ 'role.' + user.role | t }}</td>
@@ -73,7 +73,7 @@
                       </td>
                       <td class="text-end">
                         @if (isMe(user)) {
-                          <span class="small text-secondary">{{ 'admin.you' | t }}</span>
+                          <span class="small text-body-secondary">{{ 'admin.you' | t }}</span>
                         } @else if (user.active) {
                           <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="working()"
                                   (click)="setActive(user, false)">
@@ -98,7 +98,7 @@
                         (click)="loadUsers(page.page - 1)">
                   {{ 'common.previous' | t }}
                 </button>
-                <span class="small text-secondary">
+                <span class="small text-body-secondary">
                   {{ 'common.pageOf' | t: { page: page.page + 1, pages: page.totalPages } }}
                 </span>
                 <button type="button" class="btn btn-sm btn-outline-hf" [disabled]="page.page + 1 >= page.totalPages"
@@ -108,10 +108,10 @@
               </nav>
             }
           } @else {
-            <p class="text-secondary mb-0">{{ 'admin.noUsers' | t }}</p>
+            <p class="text-body-secondary mb-0">{{ 'admin.noUsers' | t }}</p>
           }
         } @else {
-          <p class="text-secondary mb-0">{{ 'common.loading' | t }}</p>
+          <p class="text-body-secondary mb-0">{{ 'common.loading' | t }}</p>
         }
       </div>
     </div>
@@ -121,7 +121,7 @@
     <!-- νέος recruiter -->
     <div class="card admin-form">
       <div class="card-body">
-        <p class="small text-secondary">{{ 'admin.recruiterLead' | t }}</p>
+        <p class="small text-body-secondary">{{ 'admin.recruiterLead' | t }}</p>
         <form [formGroup]="recruiterForm" (ngSubmit)="createRecruiter()" novalidate>
           <div class="row g-3">
             <div class="col-sm-6">
@@ -191,7 +191,7 @@
                 </div>
                 <div class="col-sm-6">
                   <label class="form-label small" for="c-website">
-                    {{ 'admin.website' | t }} <span class="text-secondary">({{ 'common.optional' | t }})</span>
+                    {{ 'admin.website' | t }} <span class="text-body-secondary">({{ 'common.optional' | t }})</span>
                   </label>
                   <input id="c-website" class="form-control" formControlName="website" placeholder="https://"
                          [class.is-invalid]="companyForm.controls.website.touched && companyForm.controls.website.invalid" />
@@ -199,7 +199,7 @@
                 </div>
                 <div class="col-12">
                   <label class="form-label small" for="c-description">
-                    {{ 'admin.description' | t }} <span class="text-secondary">({{ 'common.optional' | t }})</span>
+                    {{ 'admin.description' | t }} <span class="text-body-secondary">({{ 'common.optional' | t }})</span>
                   </label>
                   <textarea id="c-description" class="form-control" rows="2" formControlName="description"></textarea>
                 </div>

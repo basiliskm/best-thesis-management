@@ -3,7 +3,7 @@
     <div class="card shadow-sm">
       <div class="card-body p-4">
         <h1 class="h4 mb-1">{{ 'register.title' | t }}</h1>
-        <p class="text-secondary small">{{ 'register.lead' | t }}</p>
+        <p class="text-body-secondary small">{{ 'register.lead' | t }}</p>
 
         @if (errorMessage(); as message) {
           <div class="alert alert-danger py-2" role="alert">{{ message }}</div>
@@ -76,7 +76,7 @@
           <button type="submit" class="btn btn-hf w-100" [disabled]="submitting()">{{ 'register.submit' | t }}</button>
         </form>
 
-        <p class="text-secondary small mt-3 mb-0">
+        <p class="text-body-secondary small mt-3 mb-0">
           {{ 'register.haveAccount' | t }} <a routerLink="/login">{{ 'register.login' | t }}</a>
         </p>
       </div>

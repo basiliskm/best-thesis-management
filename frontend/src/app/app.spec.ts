@@ -32,12 +32,13 @@ describe('App', () => {
     const page = fixture.nativeElement as HTMLElement;
     expect(page.querySelector('nav')?.textContent).toContain('Log in');
 
-    const greek = Array.from(page.querySelectorAll<HTMLButtonElement>('nav button')).find(
-      (button) => button.textContent?.trim() === 'ΕΛ',
+    page.querySelector<HTMLButtonElement>('.lang-toggle')?.click();
+    fixture.detectChanges();
+    const greek = Array.from(page.querySelectorAll<HTMLButtonElement>('.lang-list button')).find(
+      (button) => button.textContent?.trim() === 'Ελληνικά',
     );
     greek?.click();
     fixture.detectChanges();
-
     expect(page.querySelector('nav')?.textContent).toContain('Σύνδεση');
   });
 });

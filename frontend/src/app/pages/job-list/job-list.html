@@ -67,9 +67,9 @@
 @if (errorMessage(); as message) {
   <div class="alert alert-danger">{{ message }}</div>
 } @else if (loading() && !results()) {
-  <p class="text-secondary">{{ 'common.loading' | t }}</p>
+  <p class="text-body-secondary">{{ 'common.loading' | t }}</p>
 } @else if (results(); as page) {
-  <p class="text-secondary small mb-2">{{ 'jobs.count' | t: { count: page.totalElements } }}</p>
+  <p class="text-body-secondary small mb-2">{{ 'jobs.count' | t: { count: page.totalElements } }}</p>
 
   <div class="row g-3" [class.opacity-50]="loading()">
     @for (job of page.content; track job.uuid) {
@@ -82,7 +82,7 @@
                 <span class="hf-badge hf-job-{{ job.status }}">{{ 'jobStatus.' + job.status | t }}</span>
               }
             </div>
-            <div class="text-secondary small mb-2">{{ job.companyName }} · {{ job.categoryName }}</div>
+            <div class="text-body-secondary small mb-2">{{ job.companyName }} · {{ job.categoryName }}</div>
             <div class="hf-meta mb-2">
               @if (job.location) {
                 <span><span class="material-symbols-outlined">location_on</span>{{ job.location }}</span>
@@ -93,7 +93,7 @@
             @if (i18n.salary(job.salaryMin, job.salaryMax); as salary) {
               <div class="fw-medium mb-2">{{ salary }}</div>
             }
-            <div class="mt-auto d-flex justify-content-between small text-secondary">
+            <div class="mt-auto d-flex justify-content-between small text-body-secondary">
               <span>{{ 'jobs.openings' | t: { count: job.openings } }}</span>
               @if (job.applicationDeadline) {
                 <span>{{ 'jobs.deadline' | t: { date: (job.applicationDeadline | hfDate) } }}</span>
@@ -104,7 +104,7 @@
       </div>
     } @empty {
       <div class="col-12">
-        <div class="card card-body text-center text-secondary py-5">{{ 'jobs.none' | t }}</div>
+        <div class="card card-body text-center text-body-secondary py-5">{{ 'jobs.none' | t }}</div>
       </div>
     }
   </div>
@@ -114,7 +114,7 @@
       <button type="button" class="btn btn-sm btn-outline-hf" [disabled]="page.page === 0" (click)="goTo(page.page - 1)">
         {{ 'common.previous' | t }}
       </button>
-      <span class="small text-secondary">{{ 'common.pageOf' | t: { page: page.page + 1, pages: page.totalPages } }}</span>
+      <span class="small text-body-secondary">{{ 'common.pageOf' | t: { page: page.page + 1, pages: page.totalPages } }}</span>
       <button type="button" class="btn btn-sm btn-outline-hf" [disabled]="page.page + 1 >= page.totalPages"
               (click)="goTo(page.page + 1)">
         {{ 'common.next' | t }}

@@ -1,0 +1,65 @@
+.language-menu {
+  position: relative;
+}
+
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2rem;
+  font-weight: 500;
+}
+
+.flag {
+  width: 21px;
+  height: 14px;
+  object-fit: cover;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 15%);
+  flex-shrink: 0;
+}
+
+.caret {
+  width: 0.7rem;
+  height: 0.7rem;
+  transition: transform 0.2s ease;
+}
+
+.caret path,
+.check path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.caret.up {
+  transform: rotate(180deg);
+}
+
+.lang-list {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  left: auto;
+  min-width: 10.5rem;
+  z-index: 1050;
+}
+
+.check {
+  width: 1rem;
+  height: 1rem;
+}
+
+.lang-list .dropdown-item.active,
+.lang-list .dropdown-item:active {
+  background: var(--hf-btn-bg);
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caret {
+    transition: none;
+  }
+}

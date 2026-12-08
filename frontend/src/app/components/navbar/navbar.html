@@ -26,18 +26,9 @@
     }
 
     <div class="d-flex align-items-center gap-3 ms-auto">
-      <div class="btn-group btn-group-sm" role="group" [attr.aria-label]="'nav.language' | t">
-        @for (language of languages; track language.code) {
-          <button
-            type="button"
-            class="btn btn-outline-light lang-btn"
-            [class.active]="i18n.lang() === language.code"
-            [attr.aria-pressed]="i18n.lang() === language.code"
-            (click)="i18n.setLang(language.code)"
-          >
-            {{ language.label }}
-          </button>
-        }
+      <div class="d-flex align-items-center gap-2">
+        <app-language-menu />
+        <app-theme-toggle />
       </div>
 
       @if (auth.user(); as user) {

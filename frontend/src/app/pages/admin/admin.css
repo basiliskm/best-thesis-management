@@ -1,22 +1,26 @@
 .nav-tabs .nav-link {
-  color: #5b6470;
+  color: var(--hf-muted);
 }
 
 .nav-tabs .nav-link.active {
-  color: var(--hf-primary);
+  color: var(--hf-text-primary);
   font-weight: 500;
 }
 
 .account-active {
-  background: #e3f4e8;
-  color: #1e7a3c;
+  background: var(--hf-tone-green-bg);
+  color: var(--hf-tone-green-fg);
 }
 
 .account-inactive {
-  background: #eceef1;
-  color: #5b6470;
+  background: var(--hf-tone-gray-bg);
+  color: var(--hf-tone-gray-fg);
 }
 
 .admin-form {
   max-width: 48rem;
+}
+
+.inactive-row > td {
+  --bs-table-color-state: var(--bs-secondary-color);
 }

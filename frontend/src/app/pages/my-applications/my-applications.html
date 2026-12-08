@@ -36,7 +36,7 @@
         <button type="button" class="btn btn-sm btn-outline-hf" [disabled]="page.page === 0" (click)="goTo(page.page - 1)">
           {{ 'common.previous' | t }}
         </button>
-        <span class="small text-secondary">{{ 'common.pageOf' | t: { page: page.page + 1, pages: page.totalPages } }}</span>
+        <span class="small text-body-secondary">{{ 'common.pageOf' | t: { page: page.page + 1, pages: page.totalPages } }}</span>
         <button type="button" class="btn btn-sm btn-outline-hf" [disabled]="page.page + 1 >= page.totalPages"
                 (click)="goTo(page.page + 1)">
           {{ 'common.next' | t }}
@@ -45,10 +45,10 @@
     }
   } @else {
     <div class="card card-body text-center py-5">
-      <p class="text-secondary">{{ 'myApps.none' | t }}</p>
+      <p class="text-body-secondary">{{ 'myApps.none' | t }}</p>
       <div><a class="btn btn-hf" routerLink="/jobs">{{ 'myApps.browse' | t }}</a></div>
     </div>
   }
 } @else {
-  <p class="text-secondary">{{ 'common.loading' | t }}</p>
+  <p class="text-body-secondary">{{ 'common.loading' | t }}</p>
 }

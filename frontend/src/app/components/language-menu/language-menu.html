@@ -1,0 +1,46 @@
+<div class="language-menu">
+  <button
+    #button
+    type="button"
+    class="btn btn-sm btn-outline-light lang-toggle"
+    aria-haspopup="menu"
+    [attr.aria-expanded]="open()"
+    aria-controls="language-list"
+    [attr.aria-label]="('nav.language' | t) + ': ' + current().name"
+    [attr.title]="'nav.language' | t"
+    (click)="toggle()"
+    (keydown)="onButtonKey($event)"
+  >
+    <img class="flag" [src]="current().flag" alt="" width="21" height="14" />
+    <span>{{ current().short }}</span>
+    <svg class="caret" [class.up]="open()" viewBox="0 0 12 12" aria-hidden="true">
+      <path d="M2.5 4.5 6 8l3.5-3.5" />
+    </svg>
+  </button>
+
+  @if (open()) {
+    <ul id="language-list" class="dropdown-menu show lang-list" role="menu" [attr.aria-label]="'nav.language' | t">
+      @for (language of languages; track language.code; let index = $index) {
+        <li role="none">
+          <button
+            #item
+            type="button"
+            class="dropdown-item d-flex align-items-center gap-2"
+            role="menuitemradio"
+            [class.active]="language.code === current().code"
+            [attr.aria-checked]="language.code === current().code"
+            [attr.lang]="language.code"
+            (click)="choose(language)"
+            (keydown)="onItemKey($event, index)"
+          >
+            <img class="flag" [src]="language.flag" alt="" width="21" height="14" />
+            <span class="flex-grow-1">{{ language.name }}</span>
+            @if (language.code === current().code) {
+              <svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" /></svg>
+            }
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</div>

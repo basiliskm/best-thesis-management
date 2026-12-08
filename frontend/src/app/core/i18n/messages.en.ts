@@ -16,6 +16,8 @@ export const en = {
   'nav.register': 'Sign up',
   'nav.logout': 'Log out',
   'nav.language': 'Language',
+  'theme.toDark': 'Switch to dark mode',
+  'theme.toLight': 'Switch to light mode',
 
   'role.CANDIDATE': 'Candidate',
   'role.RECRUITER': 'Recruiter',
