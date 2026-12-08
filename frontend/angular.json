@@ -6,7 +6,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "best-frontend": {
+    "hireflow-frontend": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -67,10 +67,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "best-frontend:build:production"
+              "buildTarget": "hireflow-frontend:build:production"
             },
             "development": {
-              "buildTarget": "best-frontend:build:development"
+              "buildTarget": "hireflow-frontend:build:development"
             }
           },
           "defaultConfiguration": "development"

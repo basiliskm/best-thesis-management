@@ -4,25 +4,6 @@
 -- Το Hibernate τρέχει με ddl-auto=validate: αν entity και πίνακας διαφωνούν, η εφαρμογή δεν ξεκινά.
 
 -- =========================
--- Δεδομένα αναφοράς
--- =========================
-CREATE TABLE universities (
-    id   BIGINT       NOT NULL AUTO_INCREMENT,
-    name VARCHAR(150) NOT NULL,
-    CONSTRAINT pk_universities PRIMARY KEY (id),
-    CONSTRAINT uk_universities_name UNIQUE (name)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
-CREATE TABLE departments (
-    id            BIGINT       NOT NULL AUTO_INCREMENT,
-    name          VARCHAR(150) NOT NULL,
-    university_id BIGINT       NOT NULL,
-    CONSTRAINT pk_departments PRIMARY KEY (id),
-    CONSTRAINT uk_departments_university_name UNIQUE (university_id, name),
-    CONSTRAINT fk_departments_university FOREIGN KEY (university_id) REFERENCES universities (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
--- =========================
 -- Identity & Access
 -- =========================
 CREATE TABLE users (
@@ -33,125 +14,151 @@ CREATE TABLE users (
     firstname  VARCHAR(100) NOT NULL,
     lastname   VARCHAR(100) NOT NULL,
     role       VARCHAR(20)  NOT NULL,
-    active     TINYINT(1)   NOT NULL DEFAULT 1,
+    active     BOOLEAN      NOT NULL DEFAULT TRUE,
     created_at DATETIME     NOT NULL,
     updated_at DATETIME     NOT NULL,
     CONSTRAINT pk_users PRIMARY KEY (id),
     CONSTRAINT uk_users_uuid UNIQUE (uuid),
     CONSTRAINT uk_users_email UNIQUE (email),
-    CONSTRAINT ck_users_role CHECK (role IN ('STUDENT', 'PROFESSOR', 'ADMIN'))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
-CREATE TABLE student_profiles (
-    id                  BIGINT      NOT NULL AUTO_INCREMENT,
-    user_id             BIGINT      NOT NULL,
-    registration_number VARCHAR(20) NOT NULL,
-    department_id       BIGINT      NOT NULL,
-    created_at          DATETIME    NOT NULL,
-    updated_at          DATETIME    NOT NULL,
-    CONSTRAINT pk_student_profiles PRIMARY KEY (id),
-    CONSTRAINT uk_student_profiles_user UNIQUE (user_id),
-    CONSTRAINT uk_student_profiles_registration_number UNIQUE (registration_number),
-    CONSTRAINT fk_student_profiles_user FOREIGN KEY (user_id) REFERENCES users (id),
-    CONSTRAINT fk_student_profiles_department FOREIGN KEY (department_id) REFERENCES departments (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
-CREATE TABLE professor_profiles (
-    id            BIGINT      NOT NULL AUTO_INCREMENT,
-    user_id       BIGINT      NOT NULL,
-    academic_rank VARCHAR(30) NOT NULL,
-    department_id BIGINT      NOT NULL,
-    created_at    DATETIME    NOT NULL,
-    updated_at    DATETIME    NOT NULL,
-    CONSTRAINT pk_professor_profiles PRIMARY KEY (id),
-    CONSTRAINT uk_professor_profiles_user UNIQUE (user_id),
-    CONSTRAINT fk_professor_profiles_user FOREIGN KEY (user_id) REFERENCES users (id),
-    CONSTRAINT fk_professor_profiles_department FOREIGN KEY (department_id) REFERENCES departments (id)
+    CONSTRAINT ck_users_role CHECK (role IN ('CANDIDATE', 'RECRUITER', 'ADMIN'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- =========================
--- Topics
+-- Catalogue: δεδομένα αναφοράς
 -- =========================
-CREATE TABLE thesis_topics (
-    id             BIGINT       NOT NULL AUTO_INCREMENT,
-    uuid           BINARY(16)   NOT NULL,
-    title          VARCHAR(200) NOT NULL,
-    description    TEXT         NOT NULL,
-    supervisor_id  BIGINT       NOT NULL,
-    proposed_by_id BIGINT       NULL,
-    department_id  BIGINT       NOT NULL,
-    academic_year  VARCHAR(9)   NOT NULL,
-    max_students   INT          NOT NULL,
-    origin         VARCHAR(20)  NOT NULL,
-    status         VARCHAR(20)  NOT NULL,
-    created_at     DATETIME     NOT NULL,
-    updated_at     DATETIME     NOT NULL,
-    CONSTRAINT pk_thesis_topics PRIMARY KEY (id),
-    CONSTRAINT uk_thesis_topics_uuid UNIQUE (uuid),
-    CONSTRAINT fk_thesis_topics_supervisor FOREIGN KEY (supervisor_id) REFERENCES users (id),
-    CONSTRAINT fk_thesis_topics_proposed_by FOREIGN KEY (proposed_by_id) REFERENCES users (id),
-    CONSTRAINT fk_thesis_topics_department FOREIGN KEY (department_id) REFERENCES departments (id),
-    CONSTRAINT ck_thesis_topics_max_students CHECK (max_students >= 1),
-    CONSTRAINT ck_thesis_topics_origin CHECK (origin IN ('CATALOGUE', 'STUDENT_PROPOSAL')),
-    CONSTRAINT ck_thesis_topics_status CHECK (status IN ('DRAFT', 'OPEN', 'ASSIGNED', 'ARCHIVED')),
-    -- ο κατάλογος ψάχνεται πάντα ανά κατάσταση και τμήμα
-    INDEX idx_thesis_topics_status_department (status, department_id)
+CREATE TABLE companies (
+    id          BIGINT       NOT NULL AUTO_INCREMENT,
+    name        VARCHAR(150) NOT NULL,
+    description TEXT         NULL,
+    website     VARCHAR(255) NULL,
+    created_at  DATETIME     NOT NULL,
+    updated_at  DATETIME     NOT NULL,
+    CONSTRAINT pk_companies PRIMARY KEY (id),
+    CONSTRAINT uk_companies_name UNIQUE (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE categories (
+    id   BIGINT       NOT NULL AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    CONSTRAINT pk_categories PRIMARY KEY (id),
+    CONSTRAINT uk_categories_name UNIQUE (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Ένας recruiter, μία εταιρεία (§3.1)
+CREATE TABLE recruiter_profiles (
+    id         BIGINT   NOT NULL AUTO_INCREMENT,
+    user_id    BIGINT   NOT NULL,
+    company_id BIGINT   NOT NULL,
+    created_at DATETIME NOT NULL,
+    updated_at DATETIME NOT NULL,
+    CONSTRAINT pk_recruiter_profiles PRIMARY KEY (id),
+    CONSTRAINT uk_recruiter_profiles_user UNIQUE (user_id),
+    CONSTRAINT fk_recruiter_profiles_user FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_recruiter_profiles_company FOREIGN KEY (company_id) REFERENCES companies (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- =========================
--- Supervision (το aggregate Thesis)
+-- Catalogue: αγγελίες (το aggregate JobPosting)
 -- =========================
-CREATE TABLE theses (
+CREATE TABLE job_postings (
+    id                   BIGINT       NOT NULL AUTO_INCREMENT,
+    uuid                 BINARY(16)   NOT NULL,
+    -- optimistic locking: δύο ταυτόχρονες προτάσεις για την τελευταία θέση (§3.6)
+    version              BIGINT       NOT NULL DEFAULT 0,
+    title                VARCHAR(200) NOT NULL,
+    description          TEXT         NOT NULL,
+    company_id           BIGINT       NOT NULL,
+    category_id          BIGINT       NOT NULL,
+    created_by_id        BIGINT       NOT NULL,
+    location             VARCHAR(100) NULL,
+    work_mode            VARCHAR(20)  NOT NULL,
+    employment_type      VARCHAR(20)  NOT NULL,
+    salary_min           INT          NULL,
+    salary_max           INT          NULL,
+    openings             INT          NOT NULL,
+    application_deadline DATE         NULL,
+    status               VARCHAR(20)  NOT NULL,
+    created_at           DATETIME     NOT NULL,
+    updated_at           DATETIME     NOT NULL,
+    CONSTRAINT pk_job_postings PRIMARY KEY (id),
+    CONSTRAINT uk_job_postings_uuid UNIQUE (uuid),
+    CONSTRAINT fk_job_postings_company FOREIGN KEY (company_id) REFERENCES companies (id),
+    CONSTRAINT fk_job_postings_category FOREIGN KEY (category_id) REFERENCES categories (id),
+    CONSTRAINT fk_job_postings_created_by FOREIGN KEY (created_by_id) REFERENCES users (id),
+    CONSTRAINT ck_job_postings_openings CHECK (openings >= 1),
+    CONSTRAINT ck_job_postings_salary CHECK (
+        (salary_min IS NULL OR salary_min >= 0)
+        AND (salary_max IS NULL OR salary_max >= 0)
+        AND (salary_min IS NULL OR salary_max IS NULL OR salary_min <= salary_max)),
+    CONSTRAINT ck_job_postings_work_mode CHECK (work_mode IN ('ON_SITE', 'HYBRID', 'REMOTE')),
+    CONSTRAINT ck_job_postings_employment_type CHECK (employment_type IN ('FULL_TIME', 'PART_TIME', 'INTERNSHIP')),
+    CONSTRAINT ck_job_postings_status CHECK (status IN ('DRAFT', 'OPEN', 'FILLED', 'CLOSED')),
+    -- ο κατάλογος ψάχνεται πάντα ανά κατάσταση και κατηγορία· ο recruiter ανά εταιρεία
+    INDEX idx_job_postings_status_category (status, category_id),
+    INDEX idx_job_postings_company_status (company_id, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- =========================
+-- Hiring (το aggregate Application)
+-- =========================
+CREATE TABLE applications (
+    id              BIGINT       NOT NULL AUTO_INCREMENT,
+    uuid            BINARY(16)   NOT NULL,
+    posting_id      BIGINT       NOT NULL,
+    candidate_id    BIGINT       NOT NULL,
+    -- αντίγραφο της εταιρείας της αγγελίας: «οι αιτήσεις της εταιρείας μου» χωρίς join
+    company_id      BIGINT       NOT NULL,
+    status          VARCHAR(20)  NOT NULL,
+    cover_letter    TEXT         NULL,
+    -- το βιογραφικό (StoredFile): ένα ανά αίτηση, άρα στήλες και όχι πίνακας
+    cv_file_name    VARCHAR(255) NOT NULL,
+    cv_content_type VARCHAR(100) NULL,
+    cv_size_bytes   BIGINT       NOT NULL,
+    cv_storage_path VARCHAR(500) NOT NULL,
+    created_at      DATETIME     NOT NULL,
+    updated_at      DATETIME     NOT NULL,
+    CONSTRAINT pk_applications PRIMARY KEY (id),
+    CONSTRAINT uk_applications_uuid UNIQUE (uuid),
+    -- μία αίτηση ανά αγγελία, για πάντα (§3.5)
+    CONSTRAINT uk_applications_posting_candidate UNIQUE (posting_id, candidate_id),
+    CONSTRAINT fk_applications_posting FOREIGN KEY (posting_id) REFERENCES job_postings (id),
+    CONSTRAINT fk_applications_candidate FOREIGN KEY (candidate_id) REFERENCES users (id),
+    CONSTRAINT fk_applications_company FOREIGN KEY (company_id) REFERENCES companies (id),
+    CONSTRAINT ck_applications_status CHECK (status IN
+        ('SUBMITTED', 'SCREENING', 'INTERVIEW', 'OFFERED', 'HIRED', 'DECLINED', 'REJECTED', 'WITHDRAWN')),
+    -- προσλήψεις και ανοιχτές προτάσεις ανά αγγελία / pipeline / «οι αιτήσεις μου»
+    INDEX idx_applications_posting_status (posting_id, status),
+    INDEX idx_applications_candidate_status (candidate_id, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE application_status_changes (
+    id             BIGINT        NOT NULL AUTO_INCREMENT,
+    application_id BIGINT        NOT NULL,
+    from_status    VARCHAR(20)   NULL,
+    to_status      VARCHAR(20)   NOT NULL,
+    -- κενό στις αυτόματες αλλαγές («από το σύστημα»)
+    changed_by_id  BIGINT        NULL,
+    changed_at     DATETIME(6)   NOT NULL,
+    comment        VARCHAR(1000) NULL,
+    CONSTRAINT pk_application_status_changes PRIMARY KEY (id),
+    CONSTRAINT fk_application_status_changes_application
+        FOREIGN KEY (application_id) REFERENCES applications (id) ON DELETE CASCADE,
+    CONSTRAINT fk_application_status_changes_changed_by FOREIGN KEY (changed_by_id) REFERENCES users (id),
+    INDEX idx_application_status_changes_application (application_id, changed_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE interviews (
     id              BIGINT        NOT NULL AUTO_INCREMENT,
-    uuid            BINARY(16)    NOT NULL,
-    student_id      BIGINT        NOT NULL,
-    supervisor_id   BIGINT        NOT NULL,
-    topic_id        BIGINT        NOT NULL,
-    status          VARCHAR(20)   NOT NULL,
-    request_message VARCHAR(1000) NULL,
-    grade           DECIMAL(4, 2) NULL,
-    created_at      DATETIME      NOT NULL,
-    updated_at      DATETIME      NOT NULL,
-    CONSTRAINT pk_theses PRIMARY KEY (id),
-    CONSTRAINT uk_theses_uuid UNIQUE (uuid),
-    CONSTRAINT fk_theses_student FOREIGN KEY (student_id) REFERENCES users (id),
-    CONSTRAINT fk_theses_supervisor FOREIGN KEY (supervisor_id) REFERENCES users (id),
-    CONSTRAINT fk_theses_topic FOREIGN KEY (topic_id) REFERENCES thesis_topics (id),
-    CONSTRAINT ck_theses_status CHECK (status IN
-        ('REQUESTED', 'IN_PROGRESS', 'UNDER_REVIEW', 'COMPLETED', 'REJECTED', 'WITHDRAWN')),
-    CONSTRAINT ck_theses_grade CHECK (grade IS NULL OR (grade >= 5 AND grade <= 10)),
-    -- «έχει ο φοιτητής ενεργή πτυχιακή;» / «πόσες θέσεις έμειναν στο θέμα;» / «τι επιβλέπω;»
-    INDEX idx_theses_student_status (student_id, status),
-    INDEX idx_theses_topic_status (topic_id, status),
-    INDEX idx_theses_supervisor_status (supervisor_id, status)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
-CREATE TABLE thesis_status_changes (
-    id            BIGINT        NOT NULL AUTO_INCREMENT,
-    thesis_id     BIGINT        NOT NULL,
-    from_status   VARCHAR(20)   NULL,
-    to_status     VARCHAR(20)   NOT NULL,
-    changed_by_id BIGINT        NOT NULL,
-    changed_at    DATETIME(6)   NOT NULL,
-    comment       VARCHAR(1000) NULL,
-    CONSTRAINT pk_thesis_status_changes PRIMARY KEY (id),
-    CONSTRAINT fk_thesis_status_changes_thesis FOREIGN KEY (thesis_id) REFERENCES theses (id) ON DELETE CASCADE,
-    CONSTRAINT fk_thesis_status_changes_changed_by FOREIGN KEY (changed_by_id) REFERENCES users (id),
-    INDEX idx_thesis_status_changes_thesis (thesis_id, changed_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
-CREATE TABLE thesis_submissions (
-    id              BIGINT        NOT NULL AUTO_INCREMENT,
-    thesis_id       BIGINT        NOT NULL,
-    version         INT           NOT NULL,
-    file_name       VARCHAR(255)  NOT NULL,
-    content_type    VARCHAR(100)  NULL,
-    size_bytes      BIGINT        NOT NULL,
-    storage_path    VARCHAR(500)  NOT NULL,
-    student_comment VARCHAR(1000) NULL,
-    submitted_at    DATETIME(6)   NOT NULL,
-    review_comment  VARCHAR(2000) NULL,
-    CONSTRAINT pk_thesis_submissions PRIMARY KEY (id),
-    CONSTRAINT uk_thesis_submissions_version UNIQUE (thesis_id, version),
-    CONSTRAINT fk_thesis_submissions_thesis FOREIGN KEY (thesis_id) REFERENCES theses (id) ON DELETE CASCADE
+    application_id  BIGINT        NOT NULL,
+    round_number    INT           NOT NULL,
+    scheduled_at    DATETIME(6)   NOT NULL,
+    -- αίθουσα, διεύθυνση ή link βιντεοκλήσης
+    location        VARCHAR(255)  NULL,
+    notes           VARCHAR(2000) NULL,
+    scheduled_by_id BIGINT        NOT NULL,
+    CONSTRAINT pk_interviews PRIMARY KEY (id),
+    CONSTRAINT uk_interviews_round UNIQUE (application_id, round_number),
+    CONSTRAINT fk_interviews_application FOREIGN KEY (application_id) REFERENCES applications (id) ON DELETE CASCADE,
+    CONSTRAINT fk_interviews_scheduled_by FOREIGN KEY (scheduled_by_id) REFERENCES users (id),
+    CONSTRAINT ck_interviews_round CHECK (round_number >= 1)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

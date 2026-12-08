@@ -1,6 +1,8 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { forkJoin } from 'rxjs';
 
-import { Department } from '../../shared/interfaces/department';
+import { Category } from '../../shared/interfaces/category';
+import { Company } from '../../shared/interfaces/company';
 import { LookupService } from '../../shared/services/lookup.service';
 
 @Component({
@@ -11,14 +13,19 @@ import { LookupService } from '../../shared/services/lookup.service';
 export class Home implements OnInit {
   private readonly lookupService = inject(LookupService);
 
-  readonly departments = signal<Department[]>([]);
+  readonly categories = signal<Category[]>([]);
+  readonly companies = signal<Company[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
 
   ngOnInit(): void {
-    this.lookupService.getDepartments().subscribe({
-      next: (departments) => {
-        this.departments.set(departments);
+    forkJoin({
+      categories: this.lookupService.getCategories(),
+      companies: this.lookupService.getCompanies(),
+    }).subscribe({
+      next: ({ categories, companies }) => {
+        this.categories.set(categories);
+        this.companies.set(companies);
         this.loading.set(false);
       },
       error: () => {

@@ -6,7 +6,7 @@ plugins {
 
 group = 'gr.aueb.cf'
 version = '0.0.1-SNAPSHOT'
-description = 'BeST - Thesis Management REST API'
+description = 'HireFlow - Job board and hiring pipeline REST API'
 
 java {
     toolchain {

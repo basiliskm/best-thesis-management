@@ -15,18 +15,23 @@ describe('Home', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('lists the departments from the backend', () => {
+  it('lists the categories and companies from the backend', () => {
     const page = render({
-      getDepartments: () =>
-        of([{ id: 1, name: 'Informatics', universityId: 1, universityName: 'AUEB' }]),
+      getCategories: () => of([{ id: 1, name: 'Backend' }]),
+      getCompanies: () =>
+        of([{ id: 1, name: 'Acme', description: null, website: 'https://acme.example' }]),
     });
 
-    expect(page.textContent).toContain('Informatics');
-    expect(page.textContent).toContain('AUEB');
+    expect(page.textContent).toContain('Backend');
+    expect(page.textContent).toContain('Acme');
+    expect(page.querySelector('a[href="https://acme.example"]')).toBeTruthy();
   });
 
   it('shows a warning when the backend is down', () => {
-    const page = render({ getDepartments: () => throwError(() => new Error('down')) });
+    const page = render({
+      getCategories: () => throwError(() => new Error('down')),
+      getCompanies: () => of([]),
+    });
 
     expect(page.querySelector('.alert-warning')).toBeTruthy();
   });

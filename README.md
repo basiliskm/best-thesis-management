@@ -1,16 +1,17 @@
-# BeST · Thesis Management
+# HireFlow · Jobs and hiring
 
 Final project for **Coding Factory 10** (AUEB).
 
-BeST is a web application that manages BSc theses from start to finish:
+HireFlow is a job board with a hiring pipeline:
 
-- professors publish thesis topics;
-- students apply for a topic or propose their own;
-- the supervisor approves the request, reviews the submitted versions and gives the grade.
+- companies publish job postings;
+- candidates apply with their CV;
+- every application moves through screening, interview rounds and an offer, with a full history the candidate can follow;
+- when the openings are filled, the posting closes and the remaining candidates are told automatically.
 
-It is a rebuild of an earlier Oracle APEX version, done as a Spring Boot REST API with an Angular frontend.
+It is a Spring Boot REST API with an Angular frontend. The full design is in [docs/01-domain-model.md](docs/01-domain-model.md).
 
-> Status: **in progress**. Done so far: the domain model, the database schema, authentication (registration, login, JWT, roles) and the catalogue of thesis topics. The thesis workflow and the screens are added week by week (see [docs/01-domain-model.md](docs/01-domain-model.md)).
+> Status: **in progress**. Done so far: the domain model, the database schema, authentication (registration, login, JWT, roles), companies and categories, the catalogue of job postings, and the `Application` aggregate with its rules. The application endpoints and the screens are added week by week (see §10 of the domain model).
 
 ## Architecture
 
@@ -19,14 +20,14 @@ frontend/  Angular 22 (standalone components, Angular Material, Bootstrap)
    │  HTTP / JSON
    ▼
 backend/   Spring Boot 4 · Java 21
-   api/         REST controllers          (HTTP in, DTOs out)
-   service/     use cases, transactions   (cross-aggregate rules)
-   repository/  Spring Data JPA
-   specification/ catalogue filters as JPA Specifications
-   security/    JWT filter, access rules per route, 401 / 403 responses
+   api/            REST controllers          (HTTP in, DTOs out)
+   service/        use cases, transactions   (rules across aggregates)
+   repository/     Spring Data JPA
+   specification/  catalogue filters as JPA Specifications
+   security/       JWT filter, access rules per route, 401 / 403 responses
    authentication/ login, token issue, first admin
-   model/       domain model (DDD)        (business rules live here)
-   core/        errors, OpenAPI, auditing
+   model/          domain model (DDD)        (business rules live here)
+   core/           errors, OpenAPI, auditing, clock
    │  JPA / Hibernate
    ▼
 MySQL 8    schema owned by Flyway (db/migration), validated by Hibernate
@@ -34,19 +35,26 @@ MySQL 8    schema owned by Flyway (db/migration), validated by Hibernate
 
 ### Domain model
 
-- **Thesis** is the main aggregate. It holds its status history and its submitted versions.
-  - Every status change goes through a method of `Thesis` (`approve`, `reject`, `submit`, `requestChanges`, `complete`, `withdraw`).
-  - That method checks two things: that the move is allowed by `ThesisStatus`, and that the actor is the right person (the student or the supervisor).
-- **ThesisTopic** is the second aggregate: a topic from the catalogue, or a student proposal.
-- **User** belongs to exactly one role: `STUDENT`, `PROFESSOR` or `ADMIN`. Each role has its own profile table.
+- **JobPosting** belongs to a **company**, not to the recruiter who wrote it. Every recruiter of the company can manage it, and the company keeps its postings when someone leaves.
+  - States: `DRAFT → OPEN → FILLED` (automatic) or `CLOSED`.
+  - Its openings can never drop below the hires plus the open offers.
+- **Application** is the main aggregate. It holds its status history and its interview rounds.
+  - Every status change goes through a method of `Application` (`screen`, `scheduleInterview`, `makeOffer`, `acceptOffer`, `declineOffer`, `reject`, `withdraw`).
+  - That method checks two things: that the move is allowed by `ApplicationStatus`, and that the actor is the right person (the candidate, or a recruiter of the hiring company).
+  - One application per posting and candidate, for ever. The database enforces it too, with a unique key.
+- **User** has exactly one role: `CANDIDATE`, `RECRUITER` or `ADMIN`. A recruiter is linked to one company through `RecruiterProfile`.
 
-Thesis states:
+Application states:
 
 ```
-REQUESTED ──approve──▶ IN_PROGRESS ──submit──▶ UNDER_REVIEW ──complete──▶ COMPLETED
-    │                       ▲                       │
-    ├──reject──▶ REJECTED   └────request changes────┘
-    └──withdraw─▶ WITHDRAWN
+            screen           scheduleInterview        makeOffer           acceptOffer
+SUBMITTED ────────► SCREENING ────────────────► INTERVIEW ────────► OFFERED ────────► HIRED
+    │                                ▲           │   ▲                  │
+    └──── scheduleInterview ─────────┘           └───┘                  │ declineOffer
+                                              next round                ▼
+                                                                     DECLINED
+SUBMITTED / SCREENING / INTERVIEW / OFFERED ── reject   (company)   ──► REJECTED
+SUBMITTED / SCREENING / INTERVIEW           ── withdraw (candidate) ──► WITHDRAWN
 ```
 
 Errors map to HTTP status codes in `core/ErrorHandler`:
@@ -55,37 +63,46 @@ Errors map to HTTP status codes in `core/ErrorHandler`:
 | --- | --- |
 | 400 | invalid argument; for invalid fields, `errors` lists a message per field |
 | 401 | not logged in, wrong password, expired or invalid token, deactivated account |
-| 403 | wrong role for the route, or wrong actor |
-| 404 | not found |
-| 409 | conflict or invalid state |
+| 403 | wrong role for the route, or wrong actor (for example a recruiter of another company) |
+| 404 | not found, or not visible to you |
+| 409 | conflict or invalid state, including two people changing the same posting at once |
 
 ### Authentication
 
-- `POST /api/auth/register` creates a **student** account; public registration cannot create any other role.
+- `POST /api/auth/register` creates a **candidate** account; public registration cannot create any other role.
 - `POST /api/auth/login` returns a JWT, valid for 3 hours.
   - Send it as `Authorization: Bearer <token>`.
   - In Swagger, use the **Authorize** button.
-- Professors are created by an admin with `POST /api/users/professors`.
+- An admin creates companies (`POST /api/companies`) and then recruiters for them (`POST /api/users/recruiters`).
 - The first admin is created at start-up from `ADMIN_EMAIL` / `ADMIN_PASSWORD`, only if no admin exists yet.
 
 Access is checked at two levels:
 
 1. **Per route**, in `SecurityConfiguration`: which role may call which URL.
-2. **In the domain**, for questions no route rule can answer, such as "are you the supervisor of *this* thesis?".
+2. **In the domain**, for questions no route rule can answer, such as "do you belong to the company of *this* posting?".
 
-### Thesis topics
+### Endpoints
 
 | Endpoint | Who |
 | --- | --- |
-| `GET /api/topics` (filters `q`, `departmentId`, `supervisorUuid`, `academicYear`, `status`, `mine`; paging and sorting) | everyone logged in |
-| `GET /api/topics/{uuid}` | everyone logged in |
-| `POST /api/topics`, `PUT /api/topics/{uuid}` | professors, on their own topics |
-| `POST /api/topics/{uuid}/publish`, `/archive` | professors, on their own topics |
+| `GET /api/categories`, `GET /api/companies` | everyone, without login |
+| `POST /api/categories`, `POST /api/companies` | admins |
+| `GET /api/users`, `POST /api/users/recruiters`, `PUT /api/users/{uuid}/activate`, `/deactivate` | admins |
+| `GET /api/jobs` (filters `q`, `categoryId`, `companyId`, `workMode`, `employmentType`, `location`, `status`, `mine`; paging and sorting) | everyone logged in |
+| `GET /api/jobs/{uuid}` | everyone logged in |
+| `POST /api/jobs`, `PUT /api/jobs/{uuid}`, `DELETE /api/jobs/{uuid}` (drafts only) | recruiters, on their company's postings |
+| `POST /api/jobs/{uuid}/publish` | recruiters, on their company's postings |
+| `POST /api/jobs/{uuid}/close` | recruiters of the company, or admins |
 
-- A new topic starts as a **draft** in the professor's own department.
-- Students see published topics only. Professors also see their own drafts and archived topics.
-- A topic that someone may not see returns **404**, not 403, so its existence is not revealed.
-- A topic becomes **ASSIGNED** when its places are full. Its places can never drop below the students already approved.
+Who sees which postings:
+
+| Role | Sees |
+| --- | --- |
+| Candidate | open postings, and the ones they applied to |
+| Recruiter | open postings, and every posting of their company, drafts included |
+| Admin | everything |
+
+A posting that someone may not see returns **404**, not 403, so its existence is not revealed.
 
 ### Why these choices
 
@@ -93,8 +110,10 @@ Access is checked at two levels:
 - **The token subject is the user's UUID, not the email.** A UUID never changes, and a JWT payload can be read by anyone who holds the token.
 - **The user is reloaded on every request.** A deactivated account is locked out at once, without waiting for its token to expire.
 - **The first admin comes from `.env`, not from a migration.** A seeded password would be public in the repository and identical on every install.
-- **Visibility is added by the server, not chosen by the client.** The filters a user picks are combined with a visibility rule (`TopicSpecification.visibleTo`) that is always applied. A screen that forgot to send a filter could therefore never show someone else's drafts.
-- **Rules inside the entities.** A `Thesis` cannot reach an invalid state from any service, test or future endpoint. The services only add the rules that need more than one aggregate, such as one active thesis per student or topic capacity.
+- **Visibility is added by the server, not chosen by the client.** The filters a user picks are combined with a visibility rule (`JobSpecification.visibleTo`) that is always applied. A screen that forgot to send a filter could therefore never show another company's drafts.
+- **Rules inside the entities.** An `Application` cannot reach an invalid state from any service, test or future endpoint. The services only add the rules that need more than one aggregate, such as the number of free openings.
+- **Optimistic locking on the posting.** Two recruiters making an offer for the last opening at the same moment: the posting is loaded with `OPTIMISTIC_FORCE_INCREMENT`, so the second transaction fails with 409 instead of creating two offers for one opening.
+- **"Today" is the date in Greece.** Deadlines are dates without a time. The `Clock` bean uses `Europe/Athens`, so at 01:00 Greek time a deadline of yesterday has passed, even though UTC still says yesterday.
 
 ## Requirements
 
@@ -149,8 +168,8 @@ The repository tests start a real MySQL with Testcontainers. Without Docker they
 ## Build for deployment
 
 ```bash
-cd backend && ./gradlew bootJar            # backend/build/libs/best-*.jar
-cd frontend && npx ng build                # frontend/dist/best-frontend/browser
+cd backend && ./gradlew bootJar            # backend/build/libs/hireflow-*.jar
+cd frontend && npx ng build                # frontend/dist/hireflow-frontend/browser
 ```
 
 - Run the jar with `java -jar`, using the same variables as `.env`.

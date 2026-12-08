@@ -1,0 +1,171 @@
+package gr.aueb.cf.hireflow.service;
+
+import gr.aueb.cf.hireflow.core.exceptions.AppGenericException;
+import gr.aueb.cf.hireflow.core.exceptions.EntityInvalidArgumentException;
+import gr.aueb.cf.hireflow.core.exceptions.EntityInvalidStateException;
+import gr.aueb.cf.hireflow.core.exceptions.EntityNotAuthorizedException;
+import gr.aueb.cf.hireflow.core.exceptions.EntityNotFoundException;
+import gr.aueb.cf.hireflow.core.filters.JobFilters;
+import gr.aueb.cf.hireflow.dto.JobPostingInsertDTO;
+import gr.aueb.cf.hireflow.dto.JobPostingReadOnlyDTO;
+import gr.aueb.cf.hireflow.dto.PageDTO;
+import gr.aueb.cf.hireflow.mapper.Mapper;
+import gr.aueb.cf.hireflow.model.Application;
+import gr.aueb.cf.hireflow.model.ApplicationStatus;
+import gr.aueb.cf.hireflow.model.Category;
+import gr.aueb.cf.hireflow.model.Company;
+import gr.aueb.cf.hireflow.model.JobPosting;
+import gr.aueb.cf.hireflow.model.JobPostingDetails;
+import gr.aueb.cf.hireflow.model.JobPostingStatus;
+import gr.aueb.cf.hireflow.model.RecruiterProfile;
+import gr.aueb.cf.hireflow.model.Role;
+import gr.aueb.cf.hireflow.model.User;
+import gr.aueb.cf.hireflow.repository.ApplicationRepository;
+import gr.aueb.cf.hireflow.repository.CategoryRepository;
+import gr.aueb.cf.hireflow.repository.JobPostingRepository;
+import gr.aueb.cf.hireflow.repository.RecruiterProfileRepository;
+import gr.aueb.cf.hireflow.specification.JobSpecification;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class JobPostingService implements IJobPostingService {
+    private final JobPostingRepository postingRepository;
+    private final ApplicationRepository applicationRepository;
+    private final RecruiterProfileRepository recruiterProfileRepository;
+    private final CategoryRepository categoryRepository;
+    private final Mapper mapper;
+    private final Clock clock;
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageDTO<JobPostingReadOnlyDTO> getJobs(JobFilters filters, Pageable pageable, User viewer) {
+        LocalDate today = today();
+        return PageDTO.of(postingRepository
+                .findAll(JobSpecification.build(filters, viewer, companyOf(viewer)), pageable)
+                .map(posting -> mapper.mapToJobPostingReadOnlyDTO(posting, today)));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public JobPostingReadOnlyDTO getJob(UUID uuid, User viewer) throws EntityNotFoundException {
+        JobPosting posting = postingRepository.findOne(JobSpecification.visibleTo(viewer, companyOf(viewer))
+                        .and((root, query, cb) -> cb.equal(root.get("uuid"), uuid)))
+                .orElseThrow(() -> notFound(uuid));
+        return mapper.mapToJobPostingReadOnlyDTO(posting, today());
+    }
+
+    @Override
+    @Transactional(rollbackFor = AppGenericException.class)
+    public JobPostingReadOnlyDTO createJob(JobPostingInsertDTO dto, User recruiter)
+            throws EntityNotAuthorizedException, EntityInvalidArgumentException, EntityInvalidStateException {
+        JobPosting posting = JobPosting.create(requireProfile(recruiter), toDetails(dto));
+        postingRepository.save(posting);
+
+        log.info("Job posting created uuid={} by recruiter uuid={}", posting.getUuid(), recruiter.getUuid());
+        return mapper.mapToJobPostingReadOnlyDTO(posting, today());
+    }
+
+    @Override
+    @Transactional(rollbackFor = AppGenericException.class)
+    public JobPostingReadOnlyDTO updateJob(UUID uuid, JobPostingInsertDTO dto, User actor)
+            throws EntityNotFoundException, EntityNotAuthorizedException, EntityInvalidStateException,
+            EntityInvalidArgumentException {
+        RecruiterProfile profile = requireProfile(actor);
+        JobPosting posting = postingRepository.findLockedByUuid(uuid).orElseThrow(() -> notFound(uuid));
+        long hired = applicationRepository.countByPostingAndStatus(posting, ApplicationStatus.HIRED);
+        long openOffers = applicationRepository.countByPostingAndStatus(posting, ApplicationStatus.OFFERED);
+
+        posting.update(profile, toDetails(dto), hired, openOffers);
+        if (posting.getStatus() == JobPostingStatus.FILLED) {
+            rejectRemainingApplications(posting);
+        }
+
+        log.info("Job posting updated uuid={}", uuid);
+        return mapper.mapToJobPostingReadOnlyDTO(posting, today());
+    }
+
+    @Override
+    @Transactional(rollbackFor = AppGenericException.class)
+    public JobPostingReadOnlyDTO publishJob(UUID uuid, User actor)
+            throws EntityNotFoundException, EntityNotAuthorizedException, EntityInvalidStateException,
+            EntityInvalidArgumentException {
+        JobPosting posting = findPosting(uuid);
+        posting.publish(requireProfile(actor), today());
+
+        log.info("Job posting published uuid={}", uuid);
+        return mapper.mapToJobPostingReadOnlyDTO(posting, today());
+    }
+
+    @Override
+    @Transactional(rollbackFor = AppGenericException.class)
+    public JobPostingReadOnlyDTO closeJob(UUID uuid, User actor)
+            throws EntityNotFoundException, EntityNotAuthorizedException, EntityInvalidStateException {
+        JobPosting posting = findPosting(uuid);
+        posting.close(actor, recruiterProfileRepository.findByUser(actor).orElse(null));
+
+        log.info("Job posting closed uuid={} by user uuid={}", uuid, actor.getUuid());
+        return mapper.mapToJobPostingReadOnlyDTO(posting, today());
+    }
+
+    @Override
+    @Transactional(rollbackFor = AppGenericException.class)
+    public void deleteJob(UUID uuid, User actor)
+            throws EntityNotFoundException, EntityNotAuthorizedException, EntityInvalidStateException {
+        JobPosting posting = findPosting(uuid);
+        posting.ensureCanBeDeleted(requireProfile(actor));
+        postingRepository.delete(posting);
+
+        log.info("Job posting deleted uuid={}", uuid);
+    }
+
+    // βοηθητικά
+
+    private void rejectRemainingApplications(JobPosting posting) {
+        applicationRepository.findAllByPostingAndStatusIn(posting, ApplicationStatus.ACTIVE)
+                .forEach(Application::rejectBecausePositionFilled);
+        log.info("Job posting uuid={} is filled; remaining applications rejected", posting.getUuid());
+    }
+
+    private JobPosting findPosting(UUID uuid) throws EntityNotFoundException {
+        return postingRepository.findByUuid(uuid).orElseThrow(() -> notFound(uuid));
+    }
+
+    private RecruiterProfile requireProfile(User user) throws EntityInvalidStateException {
+        return recruiterProfileRepository.findByUser(user)
+                .orElseThrow(() -> new EntityInvalidStateException("RecruiterProfile",
+                        "Your account is not linked to a company; ask an administrator"));
+    }
+
+    private Company companyOf(User user) {
+        if (!user.hasRole(Role.RECRUITER)) {
+            return null;
+        }
+        return recruiterProfileRepository.findByUser(user).map(RecruiterProfile::getCompany).orElse(null);
+    }
+
+    private JobPostingDetails toDetails(JobPostingInsertDTO dto) throws EntityInvalidArgumentException {
+        Category category = categoryRepository.findById(dto.categoryId())
+                .orElseThrow(() -> new EntityInvalidArgumentException("Category",
+                        "Category " + dto.categoryId() + " does not exist"));
+        return new JobPostingDetails(dto.title(), dto.description(), category, dto.location(), dto.workMode(),
+                dto.employmentType(), dto.salaryMin(), dto.salaryMax(), dto.openings(), dto.applicationDeadline());
+    }
+
+    private LocalDate today() {
+        return LocalDate.now(clock);
+    }
+
+    private static EntityNotFoundException notFound(UUID uuid) {
+        return new EntityNotFoundException("JobPosting", "Job posting " + uuid + " not found");
+    }
+}

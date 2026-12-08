@@ -1,5 +1,6 @@
 :root {
-  --best-primary: #7a1f23; /* μπορντό του ΟΠΑ, όπως το icon του project */
+  --hf-primary: #0f5e66; /* βαθύ πετρόλ: το χρώμα του HireFlow */
+  --hf-accent: #f59e0b;
 }
 
 body {

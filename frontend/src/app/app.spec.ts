@@ -11,11 +11,11 @@ describe('App', () => {
     });
   });
 
-  it('shows the BeST brand in the navbar', () => {
+  it('shows the HireFlow brand in the navbar', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
 
     const brand = (fixture.nativeElement as HTMLElement).querySelector('.navbar-brand');
-    expect(brand?.textContent).toContain('BeST');
+    expect(brand?.textContent).toContain('HireFlow');
   });
 });

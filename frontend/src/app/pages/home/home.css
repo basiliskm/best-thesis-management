@@ -1,0 +1,12 @@
+.hero h1 {
+  color: var(--hf-primary);
+}
+
+.category-chip {
+  display: inline-block;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  background: #e6f2f3;
+  color: var(--hf-primary);
+  font-weight: 500;
+}
