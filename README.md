@@ -11,12 +11,15 @@ HireFlow is a job board with a hiring pipeline:
 
 It is a Spring Boot REST API with an Angular frontend. The full design is in [docs/01-domain-model.md](docs/01-domain-model.md).
 
-> Status: **in progress**. Done so far: the domain model, the database schema, authentication (registration, login, JWT, roles), companies and categories, the catalogue of job postings, and the `Application` aggregate with its rules. The application endpoints and the screens are added week by week (see §10 of the domain model).
+> Status: **in progress**. The backend covers the whole hiring flow: accounts and roles, companies, the job catalogue, applications with CVs, screening, interview rounds, offers and the automatic closing of a filled posting. The frontend, in Greek and English, has login, registration, the catalogue, applying, the candidate's applications and the pipeline of a posting for its recruiters. Still to come: creating and editing postings from the screens, the admin screens and a Postman collection (see §10 of the domain model).
 
 ## Architecture
 
 ```
-frontend/  Angular 22 (standalone components, Angular Material, Bootstrap)
+frontend/  Angular 22 (standalone components, signals, Bootstrap)
+   core/           auth (JWT, guards, interceptor), i18n, API errors
+   pages/          one lazy-loaded route per screen
+   shared/         interfaces and HTTP services
    │  HTTP / JSON
    ▼
 backend/   Spring Boot 4 · Java 21
@@ -142,6 +145,28 @@ A posting or application that someone may not see returns **404**, not 403, so i
 - **CVs on disk, never as static files.** A CV is written under `UPLOAD_DIR` with a random name, so the name a user typed never becomes a path. It is accepted only if its bytes start with `%PDF-`, whatever the browser claims, and it is downloaded only through a controller that checks who is asking. If the application is not committed, the file is deleted.
 - **"Today" is the date in Greece.** Deadlines are dates without a time. The `Clock` bean uses `Europe/Athens`, so at 01:00 Greek time a deadline of yesterday has passed, even though UTC still says yesterday.
 
+## Screens
+
+| Route | Who | What |
+| --- | --- | --- |
+| `/` | everyone | categories and companies hiring |
+| `/login`, `/register` | visitors | log in, sign up as a candidate |
+| `/jobs` | logged in | the catalogue: search, filters and paging, kept in the URL so a search can be shared |
+| `/jobs/:uuid` | logged in | the posting. A candidate applies with a PDF or sees their application. A recruiter of the company sees its statistics and its applications per stage |
+| `/applications/mine` | candidate | my applications and where each one stands |
+| `/applications/:uuid` | candidate, recruiter | the application: history, interviews, CV, and only the actions the server says are allowed now |
+
+- **The buttons come from the server.** Every application carries `availableActions` for the side asking. The screen never repeats the state machine, so it cannot offer a move the backend would refuse.
+- **The token stays on our API.** The interceptor adds it only to requests for `/api`. A `401` with a token means the session ended: the user is logged out and sent to the login page, then back to the page where they were.
+- **The guards are for convenience, not security.** They hide screens a role cannot use; the server checks every request anyway.
+
+### Greek and English
+
+The language is switched from the navbar, at once and without a reload, and the choice is remembered. Dates and amounts follow the language (`31 Ιαν 2027`, `30.000 €`), always in the Greek time zone.
+
+- **The backend does not translate.** Every error has a stable code (`ApplicationAlreadyExists`, `INVALID_CREDENTIALS`) and the frontend shows the text for that code. A code without a translation falls back to the backend's description, so no information is lost.
+- **A small service instead of a library.** The texts are two TypeScript objects. The Greek one must have every key of the English one, so a missing translation fails the build, not the screen. The language is a signal, so a switch re-renders every text in place. A library such as Transloco would add runtime loading of JSON files that this app does not need.
+
 ## Requirements
 
 | Tool | Version |
@@ -188,7 +213,7 @@ A posting or application that someone may not see returns **404**, not 403, so i
 
 ```bash
 cd backend && ./gradlew test      # domain unit tests, web slice tests, MySQL tests via Testcontainers
-cd frontend && npx ng test        # component tests (Vitest)
+cd frontend && npx ng test --watch=false   # unit and component tests (Vitest)
 ```
 
 The repository tests start a real MySQL with Testcontainers. Without Docker they are skipped, not failed.

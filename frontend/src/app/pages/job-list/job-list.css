@@ -1,0 +1,19 @@
+.job-card {
+  border-color: #e3e6ea;
+  transition:
+    box-shadow 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.job-card:hover,
+.job-card:focus-visible {
+  border-color: var(--hf-primary);
+  box-shadow: 0 0.4rem 1rem rgb(15 94 102 / 12%);
+  transform: translateY(-1px);
+}
+
+.job-title {
+  color: var(--hf-primary);
+  font-weight: 600;
+}

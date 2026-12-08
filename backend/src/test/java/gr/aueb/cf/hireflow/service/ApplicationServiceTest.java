@@ -332,7 +332,7 @@ class ApplicationServiceTest {
         assertThat(eleni1.getStatus()).isEqualTo(ApplicationStatus.REJECTED);
         ApplicationStatusChange last = eleni1.getStatusChanges().getLast();
         assertThat(last.getChangedBy()).isNull();
-        assertThat(last.getComment()).isEqualTo(Application.POSITION_FILLED);
+        assertThat(last.getComment()).isNull();
     }
 
     @Test

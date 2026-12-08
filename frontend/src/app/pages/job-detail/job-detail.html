@@ -1,0 +1,173 @@
+<a class="hf-back" routerLink="/jobs">
+  <span class="material-symbols-outlined">arrow_back</span>{{ 'job.back' | t }}
+</a>
+
+@if (loading()) {
+  <p class="text-secondary">{{ 'common.loading' | t }}</p>
+} @else if (errorMessage(); as message) {
+  <div class="alert alert-warning">{{ message }}</div>
+} @else if (job(); as job) {
+  <div class="row g-4">
+    <!-- η αγγελία -->
+    <article class="col-lg-8">
+      <div class="card">
+        <div class="card-body p-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+            <div>
+              <h1 class="h3 mb-1">{{ job.title }}</h1>
+              <div class="text-secondary">{{ job.companyName }} · {{ job.categoryName }}</div>
+            </div>
+            <span class="hf-badge hf-job-{{ job.status }}">{{ 'jobStatus.' + job.status | t }}</span>
+          </div>
+
+          <dl class="row facts mt-4 mb-0">
+            <dt class="col-sm-4">{{ 'job.location' | t }}</dt>
+            <dd class="col-sm-8">{{ job.location || '—' }}</dd>
+            <dt class="col-sm-4">{{ 'job.workMode' | t }}</dt>
+            <dd class="col-sm-8">{{ 'workMode.' + job.workMode | t }}</dd>
+            <dt class="col-sm-4">{{ 'job.employment' | t }}</dt>
+            <dd class="col-sm-8">{{ 'employment.' + job.employmentType | t }}</dd>
+            @if (i18n.salary(job.salaryMin, job.salaryMax); as salary) {
+              <dt class="col-sm-4">{{ 'job.salary' | t }}</dt>
+              <dd class="col-sm-8">{{ salary }}</dd>
+            }
+            <dt class="col-sm-4">{{ 'job.openings' | t }}</dt>
+            <dd class="col-sm-8">{{ job.openings }}</dd>
+            <dt class="col-sm-4">{{ 'job.deadline' | t }}</dt>
+            <dd class="col-sm-8">{{ job.applicationDeadline ? (job.applicationDeadline | hfDate) : ('job.noDeadline' | t) }}</dd>
+          </dl>
+
+          <h2 class="h5 mt-4">{{ 'job.description' | t }}</h2>
+          <p class="hf-prewrap mb-3">{{ job.description }}</p>
+
+          <p class="text-secondary small mb-0">
+            {{ 'job.posted' | t: { date: (job.createdAt | hfDate), name: job.createdBy?.fullName ?? '—' } }}
+          </p>
+        </div>
+      </div>
+    </article>
+
+    <!-- αίτηση (υποψήφιος) -->
+    @if (auth.hasRole('CANDIDATE')) {
+      <aside class="col-lg-4">
+        <div class="card apply-card">
+          <div class="card-body">
+            @if (job.myApplication; as mine) {
+              <h2 class="h5 d-flex align-items-center gap-2">
+                <span class="material-symbols-outlined text-success">task_alt</span>{{ 'apply.alreadyApplied' | t }}
+              </h2>
+              <p class="mb-3">
+                {{ 'apply.stage' | t }}
+                <span class="hf-badge hf-status-{{ mine.status }}">{{ 'appStatus.' + mine.status | t }}</span>
+              </p>
+              <a class="btn btn-outline-hf w-100" [routerLink]="['/applications', mine.uuid]">{{ 'apply.view' | t }}</a>
+            } @else if (canApply()) {
+              <h2 class="h5">{{ 'apply.title' | t }}</h2>
+              @if (applyErrorMessage(); as message) {
+                <div class="alert alert-danger py-2" role="alert">{{ message }}</div>
+              }
+              <div class="mb-3">
+                <label class="form-label" for="cv">{{ 'apply.cv' | t }}</label>
+                <input id="cv" type="file" class="form-control" accept="application/pdf,.pdf"
+                       [class.is-invalid]="cvError()" (change)="onFileSelected($event)" />
+                @if (cvError(); as problem) {
+                  <div class="invalid-feedback">{{ problem | t }}</div>
+                }
+              </div>
+              <div class="mb-3">
+                <label class="form-label" for="coverLetter">
+                  {{ 'apply.coverLetter' | t }} <span class="text-secondary small">({{ 'common.optional' | t }})</span>
+                </label>
+                <textarea id="coverLetter" class="form-control" rows="6" [formControl]="coverLetter"
+                          [class.is-invalid]="coverLetter.invalid"></textarea>
+                <div class="form-text text-end">{{ coverLetter.value.length }} / {{ maxCoverLetter }}</div>
+                @if (coverLetter.invalid) {
+                  <div class="invalid-feedback d-block">{{ 'validation.maxLength' | t: { max: maxCoverLetter } }}</div>
+                }
+              </div>
+              <button type="button" class="btn btn-hf w-100" [disabled]="sending()" (click)="apply()">
+                {{ (sending() ? 'apply.sending' : 'apply.submit') | t }}
+              </button>
+            } @else {
+              <p class="text-secondary mb-0">{{ 'apply.closed' | t }}</p>
+            }
+          </div>
+        </div>
+      </aside>
+    }
+
+    <!-- αιτήσεις (recruiter της εταιρείας) -->
+    @if (job.managedByYou) {
+      <section class="col-12">
+        @if (stats(); as stats) {
+          <div class="row g-3 mb-3 stats">
+            <div class="col-6 col-md">
+              <div class="stat"><span>{{ 'stats.total' | t }}</span><strong>{{ stats.totalApplications }}</strong></div>
+            </div>
+            <div class="col-6 col-md">
+              <div class="stat"><span>{{ 'stats.openings' | t }}</span><strong>{{ stats.openings }}</strong></div>
+            </div>
+            <div class="col-6 col-md">
+              <div class="stat"><span>{{ 'stats.hired' | t }}</span><strong>{{ stats.hired }}</strong></div>
+            </div>
+            <div class="col-6 col-md">
+              <div class="stat"><span>{{ 'stats.offers' | t }}</span><strong>{{ stats.openOffers }}</strong></div>
+            </div>
+            <div class="col-6 col-md">
+              <div class="stat"><span>{{ 'stats.remaining' | t }}</span><strong>{{ stats.remainingOpenings }}</strong></div>
+            </div>
+          </div>
+        }
+
+        <div class="card">
+          <div class="card-body">
+            <h2 class="h5">{{ 'pipeline.title' | t }}</h2>
+            <div class="d-flex flex-wrap gap-2 mb-3" role="group">
+              <button type="button" class="btn btn-sm" [class.btn-hf]="stage() === null"
+                      [class.btn-outline-secondary]="stage() !== null" (click)="showStage(null)">
+                {{ 'pipeline.allStages' | t }}
+                @if (stats(); as stats) { ({{ stats.totalApplications }}) }
+              </button>
+              @for (status of stages; track status) {
+                <button type="button" class="btn btn-sm" [class.btn-hf]="stage() === status"
+                        [class.btn-outline-secondary]="stage() !== status" (click)="showStage(status)">
+                  {{ 'appStatus.' + status | t }}
+                  @if (stats(); as stats) { ({{ stats.applicationsByStatus[status] }}) }
+                </button>
+              }
+            </div>
+
+            @if (applications(); as page) {
+              @if (page.content.length) {
+                <div class="table-responsive">
+                  <table class="table table-hover align-middle mb-0">
+                    <thead>
+                      <tr>
+                        <th>{{ 'pipeline.candidate' | t }}</th>
+                        <th>{{ 'pipeline.stage' | t }}</th>
+                        <th>{{ 'pipeline.submitted' | t }}</th>
+                        <th>{{ 'pipeline.updated' | t }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (application of page.content; track application.uuid) {
+                        <tr>
+                          <td><a [routerLink]="['/applications', application.uuid]">{{ application.candidate.fullName }}</a></td>
+                          <td><span class="hf-badge hf-status-{{ application.status }}">{{ 'appStatus.' + application.status | t }}</span></td>
+                          <td>{{ application.submittedAt | hfDate }}</td>
+                          <td>{{ application.lastUpdate | hfDate: true }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              } @else {
+                <p class="text-secondary mb-0">{{ 'pipeline.none' | t }}</p>
+              }
+            }
+          </div>
+        </div>
+      </section>
+    }
+  </div>
+}

@@ -1,9 +1,52 @@
-<nav class="navbar navbar-dark hf-navbar">
-  <div class="container">
+<nav class="navbar navbar-expand navbar-dark hf-navbar">
+  <div class="container flex-wrap gap-2">
     <a class="navbar-brand d-flex align-items-center gap-2" routerLink="/">
       <span class="material-symbols-outlined">work</span>
-      <span><strong>HireFlow</strong> · Jobs and hiring</span>
+      <span><strong>HireFlow</strong> <span class="d-none d-md-inline">· {{ 'app.tagline' | t }}</span></span>
     </a>
-    <!-- Login / χρήστης / αποσύνδεση / γλώσσα: εβδομάδα 6 -->
+
+    @if (auth.loggedIn()) {
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item">
+          <a class="nav-link" routerLink="/jobs" routerLinkActive="active">{{ 'nav.jobs' | t }}</a>
+        </li>
+        @if (auth.hasRole('CANDIDATE')) {
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/applications/mine" routerLinkActive="active">
+              {{ 'nav.myApplications' | t }}
+            </a>
+          </li>
+        }
+      </ul>
+    }
+
+    <div class="d-flex align-items-center gap-3 ms-auto">
+      <div class="btn-group btn-group-sm" role="group" [attr.aria-label]="'nav.language' | t">
+        @for (language of languages; track language.code) {
+          <button
+            type="button"
+            class="btn btn-outline-light lang-btn"
+            [class.active]="i18n.lang() === language.code"
+            [attr.aria-pressed]="i18n.lang() === language.code"
+            (click)="i18n.setLang(language.code)"
+          >
+            {{ language.label }}
+          </button>
+        }
+      </div>
+
+      @if (auth.user(); as user) {
+        <span class="navbar-text text-white small text-end lh-sm">
+          <span class="d-block">{{ user.firstname }} {{ user.lastname }}</span>
+          <span class="d-block opacity-75">{{ 'role.' + user.role | t }}</span>
+        </span>
+        <button type="button" class="btn btn-sm btn-light d-flex align-items-center gap-1" (click)="logout()">
+          <span class="material-symbols-outlined fs-6">logout</span>{{ 'nav.logout' | t }}
+        </button>
+      } @else {
+        <a class="btn btn-sm btn-outline-light" routerLink="/login">{{ 'nav.login' | t }}</a>
+        <a class="btn btn-sm btn-warning" routerLink="/register">{{ 'nav.register' | t }}</a>
+      }
+    </div>
   </div>
 </nav>

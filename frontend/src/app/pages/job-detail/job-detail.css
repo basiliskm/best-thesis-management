@@ -1,0 +1,33 @@
+.facts dt {
+  font-weight: 500;
+  color: #5b6470;
+}
+
+.facts dd {
+  margin-bottom: 0.4rem;
+}
+
+.apply-card {
+  border-top: 3px solid var(--hf-primary);
+  position: sticky;
+  top: 1rem;
+}
+
+.stat {
+  background: #fff;
+  border: 1px solid #e3e6ea;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.stat span {
+  font-size: 0.8rem;
+  color: #5b6470;
+}
+
+.stat strong {
+  font-size: 1.5rem;
+  color: var(--hf-primary);
+}

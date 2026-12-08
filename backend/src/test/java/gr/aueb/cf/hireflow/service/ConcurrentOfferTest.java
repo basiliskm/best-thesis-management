@@ -195,7 +195,7 @@ class ConcurrentOfferTest {
                     .isEqualTo("FILLED");
             Application other = applicationRepository.findByUuid(eleni.getUuid()).orElseThrow();
             assertThat(other.getStatus()).isEqualTo(ApplicationStatus.REJECTED);
-            assertThat(other.getStatusChanges().getLast().getComment()).isEqualTo(Application.POSITION_FILLED);
+            assertThat(other.getStatusChanges().getLast().getComment()).isNull();
             assertThat(other.getStatusChanges().getLast().getChangedBy()).isNull();
         });
     }

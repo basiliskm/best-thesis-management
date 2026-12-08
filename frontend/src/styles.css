@@ -1,9 +1,104 @@
 :root {
   --hf-primary: #0f5e66; /* βαθύ πετρόλ: το χρώμα του HireFlow */
+  --hf-primary-dark: #0b474d;
+  --hf-primary-soft: #e6f2f3;
   --hf-accent: #f59e0b;
 }
 
 body {
   font-family: Roboto, 'Helvetica Neue', sans-serif;
   background: #f6f7f9;
+}
+
+a {
+  color: var(--hf-primary);
+}
+
+/* κουμπιά */
+
+.btn-hf {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--hf-primary);
+  --bs-btn-border-color: var(--hf-primary);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--hf-primary-dark);
+  --bs-btn-hover-border-color: var(--hf-primary-dark);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: var(--hf-primary-dark);
+  --bs-btn-disabled-color: #fff;
+  --bs-btn-disabled-bg: var(--hf-primary);
+  --bs-btn-disabled-border-color: var(--hf-primary);
+}
+
+.btn-outline-hf {
+  --bs-btn-color: var(--hf-primary);
+  --bs-btn-border-color: var(--hf-primary);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--hf-primary);
+  --bs-btn-hover-border-color: var(--hf-primary);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: var(--hf-primary-dark);
+}
+
+.material-symbols-outlined {
+  font-size: 1.15em;
+  vertical-align: -0.2em;
+}
+
+/* σήματα καταστάσεων */
+
+.hf-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  white-space: nowrap;
+  background: #eef0f3;
+  color: #4b5563;
+}
+
+.hf-status-SUBMITTED { background: #e8f0fe; color: #1d4ed8; }
+.hf-status-SCREENING { background: #e0f7fa; color: #0e7490; }
+.hf-status-INTERVIEW { background: #f3e8ff; color: #6d28d9; }
+.hf-status-OFFERED { background: #fff4e5; color: #b45309; }
+.hf-status-HIRED { background: #e3f8ee; color: #047857; }
+.hf-status-REJECTED { background: #fdecec; color: #b91c1c; }
+.hf-status-WITHDRAWN,
+.hf-status-DECLINED { background: #eef0f3; color: #4b5563; }
+
+/* Η αγγελία */
+.hf-job-DRAFT { background: #eef0f3; color: #4b5563; }
+.hf-job-OPEN { background: #e3f8ee; color: #047857; }
+.hf-job-FILLED { background: #e8f0fe; color: #1d4ed8; }
+.hf-job-CLOSED { background: #fdecec; color: #b91c1c; }
+
+/* κοινά */
+
+.hf-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  color: #5b6470;
+  font-size: 0.9rem;
+}
+
+.hf-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.hf-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  text-decoration: none;
+  margin-bottom: 0.75rem;
+}
+
+.hf-prewrap {
+  white-space: pre-line;
 }

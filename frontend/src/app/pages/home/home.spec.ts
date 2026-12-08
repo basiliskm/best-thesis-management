@@ -1,15 +1,21 @@
+import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
-import { Home } from './home';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { LookupService } from '../../shared/services/lookup.service';
+import { Home } from './home';
 
 describe('Home', () => {
   function render(lookup: Partial<LookupService>) {
+    localStorage.clear();
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [Home],
-      providers: [{ provide: LookupService, useValue: lookup }],
+      providers: [provideRouter([]), provideHttpClient(), { provide: LookupService, useValue: lookup }],
     });
+    TestBed.inject(I18nService).setLang('en');
     const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
@@ -27,12 +33,18 @@ describe('Home', () => {
     expect(page.querySelector('a[href="https://acme.example"]')).toBeTruthy();
   });
 
+  it('invites a visitor to sign up', () => {
+    const page = render({ getCategories: () => of([]), getCompanies: () => of([]) });
+
+    expect(page.querySelector('a[href="/register"]')?.textContent).toContain('Create a candidate account');
+  });
+
   it('shows a warning when the backend is down', () => {
     const page = render({
       getCategories: () => throwError(() => new Error('down')),
       getCompanies: () => of([]),
     });
 
-    expect(page.querySelector('.alert-warning')).toBeTruthy();
+    expect(page.querySelector('.alert-warning')?.textContent).toContain('port 8080');
   });
 });

@@ -1,8 +1,41 @@
 import { Routes } from '@angular/router';
 
+import { authGuard, guestGuard, roleGuard } from './core/auth/auth.guards';
 import { Home } from './pages/home/home';
 
 export const routes: Routes = [
   { path: '', component: Home },
+  {
+    path: 'login',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./pages/login/login').then((m) => m.Login),
+  },
+  {
+    path: 'register',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./pages/register/register').then((m) => m.Register),
+  },
+  {
+    path: 'jobs',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/job-list/job-list').then((m) => m.JobList),
+  },
+  {
+    path: 'jobs/:uuid',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/job-detail/job-detail').then((m) => m.JobDetail),
+  },
+  {
+    path: 'applications/mine',
+    canActivate: [roleGuard('CANDIDATE')],
+    loadComponent: () => import('./pages/my-applications/my-applications').then((m) => m.MyApplications),
+  },
+  {
+    // Ο ADMIN δεν βλέπει αιτήσεις.
+    path: 'applications/:uuid',
+    canActivate: [roleGuard('CANDIDATE', 'RECRUITER')],
+    loadComponent: () =>
+      import('./pages/application-detail/application-detail').then((m) => m.ApplicationDetailPage),
+  },
   { path: '**', redirectTo: '' },
 ];

@@ -101,6 +101,7 @@ class JobPostingServiceTest {
         assertThat(result.categoryName()).isEqualTo("Backend");
         assertThat(result.status()).isEqualTo("DRAFT");
         assertThat(result.acceptingApplications()).isFalse();
+        assertThat(result.managedByYou()).isTrue();
         verify(postingRepository).save(any(JobPosting.class));
     }
 
@@ -170,7 +171,7 @@ class JobPostingServiceTest {
 
         assertThat(result.status()).isEqualTo("FILLED");
         assertThat(stillWaiting.getStatus()).isEqualTo(ApplicationStatus.REJECTED);
-        assertThat(stillWaiting.getStatusChanges().getLast().getComment()).isEqualTo(Application.POSITION_FILLED);
+        assertThat(stillWaiting.getStatusChanges().getLast().getComment()).isNull();
     }
 
     @Test

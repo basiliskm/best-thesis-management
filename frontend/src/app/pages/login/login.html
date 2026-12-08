@@ -1,0 +1,45 @@
+<div class="row justify-content-center">
+  <div class="col-sm-10 col-md-7 col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h1 class="h4 mb-3">{{ 'login.title' | t }}</h1>
+
+        @if (sessionExpired) {
+          <div class="alert alert-info py-2">{{ 'login.expired' | t }}</div>
+        }
+        @if (errorMessage(); as message) {
+          <div class="alert alert-danger py-2" role="alert">{{ message }}</div>
+        }
+
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <div class="mb-3">
+            <label class="form-label" for="email">{{ 'login.email' | t }}</label>
+            <input id="email" type="email" class="form-control" formControlName="email" autocomplete="username"
+                   [class.is-invalid]="form.controls.email.touched && form.controls.email.invalid" />
+            @if (form.controls.email.touched && form.controls.email.hasError('required')) {
+              <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
+            } @else if (form.controls.email.touched && form.controls.email.hasError('email')) {
+              <div class="invalid-feedback">{{ 'validation.email' | t }}</div>
+            }
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label" for="password">{{ 'login.password' | t }}</label>
+            <input id="password" type="password" class="form-control" formControlName="password"
+                   autocomplete="current-password"
+                   [class.is-invalid]="form.controls.password.touched && form.controls.password.invalid" />
+            @if (form.controls.password.touched && form.controls.password.invalid) {
+              <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
+            }
+          </div>
+
+          <button type="submit" class="btn btn-hf w-100" [disabled]="submitting()">{{ 'login.submit' | t }}</button>
+        </form>
+
+        <p class="text-secondary small mt-3 mb-0">
+          {{ 'login.noAccount' | t }} <a routerLink="/register">{{ 'login.register' | t }}</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>

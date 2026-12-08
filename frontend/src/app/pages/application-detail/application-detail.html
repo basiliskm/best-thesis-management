@@ -1,0 +1,185 @@
+@if (errorMessage(); as message) {
+  <div class="alert alert-warning">{{ message }}</div>
+} @else if (application(); as app) {
+  @if (auth.hasRole('CANDIDATE')) {
+    <a class="hf-back" routerLink="/applications/mine">
+      <span class="material-symbols-outlined">arrow_back</span>{{ 'application.backMine' | t }}
+    </a>
+  } @else {
+    <a class="hf-back" [routerLink]="['/jobs', app.postingUuid]">
+      <span class="material-symbols-outlined">arrow_back</span>{{ 'application.back' | t }}
+    </a>
+  }
+
+  <div class="card mb-4">
+    <div class="card-body p-4 d-flex flex-wrap justify-content-between align-items-start gap-3">
+      <div>
+        <h1 class="h4 mb-1">
+          <a class="text-reset" [routerLink]="['/jobs', app.postingUuid]">{{ app.postingTitle }}</a>
+        </h1>
+        <div class="text-secondary">{{ app.companyName }}</div>
+        <div class="mt-2">
+          <strong>{{ app.candidate.fullName }}</strong>
+          <span class="text-secondary"> · {{ app.candidateEmail }}</span>
+        </div>
+        <div class="text-secondary small">{{ 'application.submitted' | t: { date: (app.submittedAt | hfDate: true) } }}</div>
+      </div>
+      <span class="hf-badge hf-status-{{ app.status }} fs-6">{{ 'appStatus.' + app.status | t }}</span>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <!-- ενέργειες -->
+      <section class="card mb-4 actions-card">
+        <div class="card-body">
+          <h2 class="h5">{{ 'application.actions' | t }}</h2>
+
+          @if (done()) {
+            <div class="alert alert-success py-2" role="status">
+              {{ 'application.updated' | t: { stage: ('appStatus.' + app.status | t) } }}
+            </div>
+          }
+          @if (actionErrorMessage(); as message) {
+            <div class="alert alert-danger py-2" role="alert">{{ message }}</div>
+          }
+
+          @if (selected(); as action) {
+            <div class="border rounded p-3 bg-light">
+              <h3 class="h6">{{ 'action.' + action | t }}</h3>
+              @if (action === 'SCHEDULE_INTERVIEW') {
+                <form [formGroup]="interviewForm" (ngSubmit)="confirm()" novalidate>
+                  <div class="row g-2">
+                    <div class="col-md-6">
+                      <label class="form-label small" for="when">{{ 'application.when' | t }}</label>
+                      <input id="when" type="datetime-local" class="form-control" formControlName="when"
+                             [class.is-invalid]="interviewForm.controls.when.touched && interviewForm.controls.when.invalid" />
+                      <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label small" for="where">{{ 'application.where' | t }}</label>
+                      <input id="where" class="form-control" formControlName="location" />
+                    </div>
+                    <div class="col-12">
+                      <label class="form-label small" for="notes">{{ 'application.notes' | t }}</label>
+                      <textarea id="notes" class="form-control" rows="2" formControlName="notes"></textarea>
+                    </div>
+                  </div>
+                  <div class="d-flex gap-2 justify-content-end mt-3">
+                    <button type="button" class="btn btn-outline-secondary" (click)="cancel()">{{ 'common.cancel' | t }}</button>
+                    <button type="submit" class="btn btn-hf" [disabled]="working()">{{ 'common.confirm' | t }}</button>
+                  </div>
+                </form>
+              } @else {
+                <form [formGroup]="commentForm" (ngSubmit)="confirm()" novalidate>
+                  <label class="form-label small" for="comment">
+                    {{ (action === 'REJECT' ? 'application.reason' : 'application.comment') | t }}
+                  </label>
+                  <textarea id="comment" class="form-control" rows="3" formControlName="comment"
+                            [class.is-invalid]="commentForm.controls.comment.touched && commentForm.controls.comment.invalid"></textarea>
+                  <div class="invalid-feedback">
+                    @if (commentForm.controls.comment.hasError('required')) {
+                      {{ 'validation.required' | t }}
+                    } @else {
+                      {{ 'validation.maxLength' | t: { max: 1000 } }}
+                    }
+                  </div>
+                  <div class="d-flex gap-2 justify-content-end mt-3">
+                    <button type="button" class="btn btn-outline-secondary" (click)="cancel()">{{ 'common.cancel' | t }}</button>
+                    <button type="submit" class="btn" [class.btn-danger]="isDestructive(action)"
+                            [class.btn-hf]="!isDestructive(action)" [disabled]="working()">
+                      {{ 'common.confirm' | t }}
+                    </button>
+                  </div>
+                </form>
+              }
+            </div>
+          } @else {
+            <div class="d-flex flex-wrap gap-2">
+              @for (action of app.availableActions; track action) {
+                <button type="button" class="btn" [class.btn-outline-danger]="isDestructive(action)"
+                        [class.btn-hf]="!isDestructive(action)" (click)="choose(action)">
+                  {{ 'action.' + action | t }}
+                </button>
+              } @empty {
+                <p class="text-secondary mb-0">{{ 'application.noActions' | t }}</p>
+              }
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- ιστορικό -->
+      <section class="card">
+        <div class="card-body">
+          <h2 class="h5 mb-3">{{ 'application.history' | t }}</h2>
+          <ol class="timeline list-unstyled mb-0">
+            @for (change of app.history; track $index) {
+              <li class="timeline-item">
+                <span class="timeline-dot hf-status-{{ change.toStatus }}"></span>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <span class="hf-badge hf-status-{{ change.toStatus }}">{{ 'appStatus.' + change.toStatus | t }}</span>
+                  <span class="small text-secondary">
+                    {{ change.changedAt | hfDate: true }} ·
+                    {{ change.changedBy ? ('application.by' | t: { name: change.changedBy.fullName }) : ('application.bySystem' | t) }}
+                  </span>
+                </div>
+                @if (systemNote(app.history, $index); as note) {
+                  <p class="mb-0 mt-1 small fw-medium">{{ note.key | t: note.params }}</p>
+                }
+                @if (change.comment) {
+                  <p class="mb-0 mt-1 hf-prewrap">{{ change.comment }}</p>
+                }
+              </li>
+            }
+          </ol>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-lg-5">
+      <!-- συνεντεύξεις -->
+      <section class="card mb-4">
+        <div class="card-body">
+          <h2 class="h5">{{ 'application.interviews' | t }}</h2>
+          @for (interview of app.interviews; track interview.roundNumber) {
+            <div class="interview">
+              <div class="fw-medium">{{ 'application.round' | t: { number: interview.roundNumber } }}</div>
+              <div class="hf-meta">
+                <span><span class="material-symbols-outlined">event</span>{{ interview.scheduledAt | hfDate: true }}</span>
+                @if (interview.location) {
+                  <span><span class="material-symbols-outlined">place</span>{{ interview.location }}</span>
+                }
+              </div>
+              @if (interview.notes) {
+                <p class="small mb-0 mt-1 hf-prewrap">{{ interview.notes }}</p>
+              }
+            </div>
+          } @empty {
+            <p class="text-secondary mb-0">{{ 'application.noInterviews' | t }}</p>
+          }
+        </div>
+      </section>
+
+      <!-- βιογραφικό και επιστολή -->
+      <section class="card">
+        <div class="card-body">
+          <h2 class="h5">{{ 'application.cv' | t }}</h2>
+          <button type="button" class="btn btn-outline-hf d-flex align-items-center gap-2 mb-3" (click)="downloadCv()">
+            <span class="material-symbols-outlined">download</span>
+            {{ 'application.download' | t }}
+            <span class="small text-secondary">({{ app.cvFileName }})</span>
+          </button>
+          <h2 class="h5">{{ 'application.coverLetter' | t }}</h2>
+          @if (app.coverLetter) {
+            <p class="hf-prewrap mb-0">{{ app.coverLetter }}</p>
+          } @else {
+            <p class="text-secondary mb-0">{{ 'application.noCoverLetter' | t }}</p>
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+} @else {
+  <p class="text-secondary">{{ 'common.loading' | t }}</p>
+}

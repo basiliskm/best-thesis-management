@@ -48,6 +48,10 @@ public class Mapper {
     }
 
     public JobPostingReadOnlyDTO mapToJobPostingReadOnlyDTO(JobPosting posting, LocalDate today) {
+        return mapToJobPostingReadOnlyDTO(posting, today, null);
+    }
+
+    public JobPostingReadOnlyDTO mapToJobPostingReadOnlyDTO(JobPosting posting, LocalDate today, Company viewerCompany) {
         return new JobPostingReadOnlyDTO(
                 posting.getUuid().toString(),
                 posting.getTitle(),
@@ -65,6 +69,7 @@ public class Mapper {
                 posting.getApplicationDeadline(),
                 posting.getStatus().name(),
                 posting.isAcceptingApplications(today),
+                viewerCompany != null && posting.belongsTo(viewerCompany),
                 mapToUserSummaryDTO(posting.getCreatedBy()),
                 posting.getCreatedAt(),
                 null);

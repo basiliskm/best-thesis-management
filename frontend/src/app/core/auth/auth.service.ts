@@ -1,0 +1,93 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { jwtDecode } from 'jwt-decode';
+import { Observable, map, tap } from 'rxjs';
+
+import { environment } from '../../../environments/environment';
+import { AuthResponse, RegisterRequest, Role, User } from '../../shared/interfaces/user';
+
+export const TOKEN_STORAGE_KEY = 'hf.token';
+export const USER_STORAGE_KEY = 'hf.user';
+
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private readonly http = inject(HttpClient);
+  private readonly apiUrl = `${environment.apiUrl}/auth`;
+
+  private readonly currentUser = signal<User | null>(restoreUser());
+
+  readonly user = this.currentUser.asReadonly();
+  readonly loggedIn = computed(() => this.currentUser() !== null);
+  readonly role = computed<Role | null>(() => this.currentUser()?.role ?? null);
+
+  token(): string | null {
+    const token = read(TOKEN_STORAGE_KEY);
+    return token && !isExpired(token) ? token : null;
+  }
+
+  hasRole(...roles: Role[]): boolean {
+    const role = this.role();
+    return role !== null && roles.includes(role);
+  }
+
+  login(email: string, password: string): Observable<User> {
+    return this.http.post<AuthResponse>(`${this.apiUrl}/login`, { email, password }).pipe(
+      tap((response) => {
+        localStorage.setItem(TOKEN_STORAGE_KEY, response.token);
+        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(response.user));
+        this.currentUser.set(response.user);
+      }),
+      map((response) => response.user),
+    );
+  }
+
+  register(request: RegisterRequest): Observable<User> {
+    return this.http.post<User>(`${this.apiUrl}/register`, request);
+  }
+
+  logout(): void {
+    clearStorage();
+    this.currentUser.set(null);
+  }
+}
+
+function read(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function clearStorage(): void {
+  try {
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    localStorage.removeItem(USER_STORAGE_KEY);
+  } catch {
+    // τίποτα να καθαριστεί
+  }
+}
+
+function restoreUser(): User | null {
+  const token = read(TOKEN_STORAGE_KEY);
+  const user = read(USER_STORAGE_KEY);
+  if (!token || !user || isExpired(token)) {
+    clearStorage();
+    return null;
+  }
+  try {
+    return JSON.parse(user) as User;
+  } catch {
+    clearStorage();
+    return null;
+  }
+}
+
+export function isExpired(token: string): boolean {
+  try {
+    const { exp } = jwtDecode<{ exp?: number }>(token);
+    return !exp || exp * 1000 <= Date.now();
+  } catch {
+    return true;
+  }
+}

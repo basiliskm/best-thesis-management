@@ -1,3 +1,13 @@
 .hf-navbar {
   background: var(--hf-primary);
 }
+
+.lang-btn {
+  min-width: 2.6rem;
+  font-weight: 500;
+}
+
+.lang-btn.active {
+  background: #fff;
+  color: var(--hf-primary);
+}

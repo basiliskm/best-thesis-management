@@ -39,7 +39,6 @@ public class Application extends AbstractEntity {
     public static final String CV_CONTENT_TYPE = "application/pdf";
     public static final long MAX_CV_BYTES = 5L * 1024 * 1024;
     public static final int MAX_COVER_LETTER_LENGTH = 5000;
-    public static final String POSITION_FILLED = "Η θέση καλύφθηκε";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -144,7 +143,7 @@ public class Application extends AbstractEntity {
         }
         Interview interview = new Interview(this, interviews.size() + 1, scheduledAt, location, notes, actor.getUser());
         interviews.add(interview);
-        moveTo(ApplicationStatus.INTERVIEW, actor.getUser(), "Interview round " + interview.getRoundNumber());
+        moveTo(ApplicationStatus.INTERVIEW, actor.getUser(), null);
         return interview;
     }
 
@@ -192,7 +191,7 @@ public class Application extends AbstractEntity {
 
     public void rejectBecausePositionFilled() {
         if (status.canMoveTo(ApplicationStatus.REJECTED)) {
-            record(ApplicationStatus.REJECTED, null, POSITION_FILLED);
+            record(ApplicationStatus.REJECTED, null, null);
         }
     }
 

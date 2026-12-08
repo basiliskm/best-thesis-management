@@ -126,6 +126,7 @@ class ApplicationTest {
         assertThat(application.getInterviews()).extracting(Interview::getRoundNumber).containsExactly(1, 2);
         assertThat(application.getStatusChanges()).extracting(ApplicationStatusChange::getToStatus)
                 .containsExactly(ApplicationStatus.SUBMITTED, ApplicationStatus.INTERVIEW, ApplicationStatus.INTERVIEW);
+        assertThat(application.getStatusChanges()).extracting(ApplicationStatusChange::getComment).containsOnlyNulls();
     }
 
     @Test
@@ -207,7 +208,7 @@ class ApplicationTest {
         assertThat(application.getStatus()).isEqualTo(ApplicationStatus.REJECTED);
         ApplicationStatusChange last = application.getStatusChanges().getLast();
         assertThat(last.getChangedBy()).isNull();
-        assertThat(last.getComment()).isEqualTo(Application.POSITION_FILLED);
+        assertThat(last.getComment()).isNull();
     }
 
     @Test

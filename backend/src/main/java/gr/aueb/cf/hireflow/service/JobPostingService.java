@@ -50,18 +50,20 @@ public class JobPostingService implements IJobPostingService {
     @Transactional(readOnly = true)
     public PageDTO<JobPostingReadOnlyDTO> getJobs(JobFilters filters, Pageable pageable, User viewer) {
         LocalDate today = today();
+        Company company = companyOf(viewer);
         return PageDTO.of(postingRepository
-                .findAll(JobSpecification.build(filters, viewer, companyOf(viewer)), pageable)
-                .map(posting -> mapper.mapToJobPostingReadOnlyDTO(posting, today)));
+                .findAll(JobSpecification.build(filters, viewer, company), pageable)
+                .map(posting -> mapper.mapToJobPostingReadOnlyDTO(posting, today, company)));
     }
 
     @Override
     @Transactional(readOnly = true)
     public JobPostingReadOnlyDTO getJob(UUID uuid, User viewer) throws EntityNotFoundException {
-        JobPosting posting = postingRepository.findOne(JobSpecification.visibleTo(viewer, companyOf(viewer))
+        Company company = companyOf(viewer);
+        JobPosting posting = postingRepository.findOne(JobSpecification.visibleTo(viewer, company)
                         .and(JobSpecification.hasUuid(uuid)))
                 .orElseThrow(() -> notFound(uuid));
-        JobPostingReadOnlyDTO dto = mapper.mapToJobPostingReadOnlyDTO(posting, today());
+        JobPostingReadOnlyDTO dto = mapper.mapToJobPostingReadOnlyDTO(posting, today(), company);
         if (!viewer.hasRole(Role.CANDIDATE)) {
             return dto;
         }
@@ -74,11 +76,12 @@ public class JobPostingService implements IJobPostingService {
     @Transactional(rollbackFor = AppGenericException.class)
     public JobPostingReadOnlyDTO createJob(JobPostingInsertDTO dto, User recruiter)
             throws EntityNotAuthorizedException, EntityInvalidArgumentException, EntityInvalidStateException {
-        JobPosting posting = JobPosting.create(requireProfile(recruiter), toDetails(dto));
+        RecruiterProfile profile = requireProfile(recruiter);
+        JobPosting posting = JobPosting.create(profile, toDetails(dto));
         postingRepository.save(posting);
 
         log.info("Job posting created uuid={} by recruiter uuid={}", posting.getUuid(), recruiter.getUuid());
-        return mapper.mapToJobPostingReadOnlyDTO(posting, today());
+        return mapper.mapToJobPostingReadOnlyDTO(posting, today(), profile.getCompany());
     }
 
     @Override
@@ -97,7 +100,7 @@ public class JobPostingService implements IJobPostingService {
         }
 
         log.info("Job posting updated uuid={}", uuid);
-        return mapper.mapToJobPostingReadOnlyDTO(posting, today());
+        return mapper.mapToJobPostingReadOnlyDTO(posting, today(), profile.getCompany());
     }
 
     @Override
@@ -106,10 +109,11 @@ public class JobPostingService implements IJobPostingService {
             throws EntityNotFoundException, EntityNotAuthorizedException, EntityInvalidStateException,
             EntityInvalidArgumentException {
         JobPosting posting = findPosting(uuid);
-        posting.publish(requireProfile(actor), today());
+        RecruiterProfile profile = requireProfile(actor);
+        posting.publish(profile, today());
 
         log.info("Job posting published uuid={}", uuid);
-        return mapper.mapToJobPostingReadOnlyDTO(posting, today());
+        return mapper.mapToJobPostingReadOnlyDTO(posting, today(), profile.getCompany());
     }
 
     @Override
@@ -117,10 +121,11 @@ public class JobPostingService implements IJobPostingService {
     public JobPostingReadOnlyDTO closeJob(UUID uuid, User actor)
             throws EntityNotFoundException, EntityNotAuthorizedException, EntityInvalidStateException {
         JobPosting posting = findPosting(uuid);
-        posting.close(actor, recruiterProfileRepository.findByUser(actor).orElse(null));
+        RecruiterProfile profile = recruiterProfileRepository.findByUser(actor).orElse(null);
+        posting.close(actor, profile);
 
         log.info("Job posting closed uuid={} by user uuid={}", uuid, actor.getUuid());
-        return mapper.mapToJobPostingReadOnlyDTO(posting, today());
+        return mapper.mapToJobPostingReadOnlyDTO(posting, today(), profile == null ? null : profile.getCompany());
     }
 
     @Override

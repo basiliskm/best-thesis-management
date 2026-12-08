@@ -1,26 +1,31 @@
 <section class="hero mb-4">
-  <h1 class="h3">Find your next job, and know where your application stands</h1>
-  <p class="text-secondary mb-0">
-    Companies publish openings; you apply with your CV and follow every step, from screening and
-    interviews to the offer.
-  </p>
+  <h1 class="h3">{{ 'home.title' | t }}</h1>
+  <p class="text-secondary">{{ 'home.lead' | t }}</p>
+  <div class="d-flex flex-wrap gap-2">
+    @if (auth.loggedIn()) {
+      <a class="btn btn-hf" routerLink="/jobs">{{ 'home.browse' | t }}</a>
+    } @else {
+      <a class="btn btn-hf" routerLink="/register">{{ 'home.getStarted' | t }}</a>
+      <a class="btn btn-outline-hf" routerLink="/login">{{ 'nav.login' | t }}</a>
+    }
+  </div>
 </section>
 
 @if (loading()) {
-  <p class="text-secondary">Loading…</p>
-} @else if (error()) {
-  <div class="alert alert-warning">{{ error() }}</div>
+  <p class="text-secondary">{{ 'common.loading' | t }}</p>
+} @else if (backendDown()) {
+  <div class="alert alert-warning">{{ 'home.backendDown' | t }}</div>
 } @else {
   <div class="row g-4">
     <section class="col-md-7">
       <div class="card h-100">
         <div class="card-body">
-          <h2 class="h5 card-title">Categories</h2>
+          <h2 class="h5 card-title">{{ 'home.categories' | t }}</h2>
           <div class="d-flex flex-wrap gap-2">
             @for (category of categories(); track category.id) {
               <span class="category-chip">{{ category.name }}</span>
             } @empty {
-              <p class="text-secondary mb-0">No categories yet.</p>
+              <p class="text-secondary mb-0">{{ 'home.noCategories' | t }}</p>
             }
           </div>
         </div>
@@ -30,17 +35,17 @@
     <section class="col-md-5">
       <div class="card h-100">
         <div class="card-body">
-          <h2 class="h5 card-title">Companies hiring</h2>
+          <h2 class="h5 card-title">{{ 'home.companies' | t }}</h2>
           <ul class="list-group list-group-flush">
             @for (company of companies(); track company.id) {
               <li class="list-group-item px-0">
                 <strong>{{ company.name }}</strong>
                 @if (company.website) {
-                  <a class="ms-2 small" [href]="company.website" target="_blank" rel="noopener">website</a>
+                  <a class="ms-2 small" [href]="company.website" target="_blank" rel="noopener">{{ 'home.website' | t }}</a>
                 }
               </li>
             } @empty {
-              <li class="list-group-item px-0 text-secondary">No companies yet.</li>
+              <li class="list-group-item px-0 text-secondary">{{ 'home.noCompanies' | t }}</li>
             }
           </ul>
         </div>
