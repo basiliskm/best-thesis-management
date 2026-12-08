@@ -1,6 +1,6 @@
 .facts dt {
   font-weight: 500;
-  color: var(--hf-muted);
+  color: var(--gx-muted);
 }
 
 .facts dd {
@@ -8,14 +8,14 @@
 }
 
 .apply-card {
-  border-top: 3px solid var(--hf-btn-bg);
+  border-top: 3px solid var(--gx-btn-bg);
   position: sticky;
   top: 1rem;
 }
 
 .stat {
-  background: var(--hf-surface);
-  border: 1px solid var(--hf-line);
+  background: var(--gx-surface);
+  border: 1px solid var(--gx-line);
   border-radius: 0.5rem;
   padding: 0.75rem 1rem;
   display: flex;
@@ -24,21 +24,21 @@
 
 .stat span {
   font-size: 0.8rem;
-  color: var(--hf-muted);
+  color: var(--gx-muted);
 }
 
 .stat strong {
   font-size: 1.5rem;
-  color: var(--hf-text-primary);
+  color: var(--gx-text-primary);
 }
 
 .manage-card {
-  border-top: 3px solid var(--hf-accent);
+  border-top: 3px solid var(--gx-accent);
 }
 
 .confirm-box {
-  background: var(--hf-warn-bg);
-  border: 1px solid var(--hf-warn-border);
+  background: var(--gx-warn-bg);
+  border: 1px solid var(--gx-warn-border);
   border-radius: 0.5rem;
   padding: 0.75rem;
 }

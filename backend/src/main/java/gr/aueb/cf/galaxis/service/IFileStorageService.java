@@ -1,0 +1,15 @@
+package gr.aueb.cf.galaxis.service;
+
+import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
+import gr.aueb.cf.galaxis.core.exceptions.EntityNotFoundException;
+import gr.aueb.cf.galaxis.model.StoredFile;
+import org.springframework.core.io.Resource;
+import org.springframework.web.multipart.MultipartFile;
+
+public interface IFileStorageService {
+    StoredFile storeCv(MultipartFile file) throws EntityInvalidArgumentException;
+
+    Resource load(String storagePath) throws EntityNotFoundException;
+
+    void delete(String storagePath);
+}

@@ -2,11 +2,11 @@
   <div class="alert alert-warning">{{ message }}</div>
 } @else if (application(); as app) {
   @if (auth.hasRole('CANDIDATE')) {
-    <a class="hf-back" routerLink="/applications/mine">
+    <a class="gx-back" routerLink="/applications/mine">
       <span class="material-symbols-outlined">arrow_back</span>{{ 'application.backMine' | t }}
     </a>
   } @else {
-    <a class="hf-back" [routerLink]="['/jobs', app.postingUuid]">
+    <a class="gx-back" [routerLink]="['/jobs', app.postingUuid]">
       <span class="material-symbols-outlined">arrow_back</span>{{ 'application.back' | t }}
     </a>
   }
@@ -22,9 +22,9 @@
           <strong>{{ app.candidate.fullName }}</strong>
           <span class="text-body-secondary"> · {{ app.candidateEmail }}</span>
         </div>
-        <div class="text-body-secondary small">{{ 'application.submitted' | t: { date: (app.submittedAt | hfDate: true) } }}</div>
+        <div class="text-body-secondary small">{{ 'application.submitted' | t: { date: (app.submittedAt | gxDate: true) } }}</div>
       </div>
-      <span class="hf-badge hf-status-{{ app.status }} fs-6">{{ 'appStatus.' + app.status | t }}</span>
+      <span class="gx-badge gx-status-{{ app.status }} fs-6">{{ 'appStatus.' + app.status | t }}</span>
     </div>
   </div>
 
@@ -67,7 +67,7 @@
                   </div>
                   <div class="d-flex gap-2 justify-content-end mt-3">
                     <button type="button" class="btn btn-outline-secondary" (click)="cancel()">{{ 'common.cancel' | t }}</button>
-                    <button type="submit" class="btn btn-hf" [disabled]="working()">{{ 'common.confirm' | t }}</button>
+                    <button type="submit" class="btn btn-gx" [disabled]="working()">{{ 'common.confirm' | t }}</button>
                   </div>
                 </form>
               } @else {
@@ -87,7 +87,7 @@
                   <div class="d-flex gap-2 justify-content-end mt-3">
                     <button type="button" class="btn btn-outline-secondary" (click)="cancel()">{{ 'common.cancel' | t }}</button>
                     <button type="submit" class="btn" [class.btn-danger]="isDestructive(action)"
-                            [class.btn-hf]="!isDestructive(action)" [disabled]="working()">
+                            [class.btn-gx]="!isDestructive(action)" [disabled]="working()">
                       {{ 'common.confirm' | t }}
                     </button>
                   </div>
@@ -98,7 +98,7 @@
             <div class="d-flex flex-wrap gap-2">
               @for (action of app.availableActions; track action) {
                 <button type="button" class="btn" [class.btn-outline-danger]="isDestructive(action)"
-                        [class.btn-hf]="!isDestructive(action)" (click)="choose(action)">
+                        [class.btn-gx]="!isDestructive(action)" (click)="choose(action)">
                   {{ 'action.' + action | t }}
                 </button>
               } @empty {
@@ -116,11 +116,11 @@
           <ol class="timeline list-unstyled mb-0">
             @for (change of app.history; track $index) {
               <li class="timeline-item">
-                <span class="timeline-dot hf-status-{{ change.toStatus }}"></span>
+                <span class="timeline-dot gx-status-{{ change.toStatus }}"></span>
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                  <span class="hf-badge hf-status-{{ change.toStatus }}">{{ 'appStatus.' + change.toStatus | t }}</span>
+                  <span class="gx-badge gx-status-{{ change.toStatus }}">{{ 'appStatus.' + change.toStatus | t }}</span>
                   <span class="small text-body-secondary">
-                    {{ change.changedAt | hfDate: true }} ·
+                    {{ change.changedAt | gxDate: true }} ·
                     {{ change.changedBy ? ('application.by' | t: { name: change.changedBy.fullName }) : ('application.bySystem' | t) }}
                   </span>
                 </div>
@@ -128,7 +128,7 @@
                   <p class="mb-0 mt-1 small fw-medium">{{ note.key | t: note.params }}</p>
                 }
                 @if (change.comment) {
-                  <p class="mb-0 mt-1 hf-prewrap">{{ change.comment }}</p>
+                  <p class="mb-0 mt-1 gx-prewrap">{{ change.comment }}</p>
                 }
               </li>
             }
@@ -145,14 +145,14 @@
           @for (interview of app.interviews; track interview.roundNumber) {
             <div class="interview">
               <div class="fw-medium">{{ 'application.round' | t: { number: interview.roundNumber } }}</div>
-              <div class="hf-meta">
-                <span><span class="material-symbols-outlined">event</span>{{ interview.scheduledAt | hfDate: true }}</span>
+              <div class="gx-meta">
+                <span><span class="material-symbols-outlined">event</span>{{ interview.scheduledAt | gxDate: true }}</span>
                 @if (interview.location) {
                   <span><span class="material-symbols-outlined">place</span>{{ interview.location }}</span>
                 }
               </div>
               @if (interview.notes) {
-                <p class="small mb-0 mt-1 hf-prewrap">{{ interview.notes }}</p>
+                <p class="small mb-0 mt-1 gx-prewrap">{{ interview.notes }}</p>
               }
             </div>
           } @empty {
@@ -165,14 +165,14 @@
       <section class="card">
         <div class="card-body">
           <h2 class="h5">{{ 'application.cv' | t }}</h2>
-          <button type="button" class="btn btn-outline-hf d-flex align-items-center gap-2 mb-3" (click)="downloadCv()">
+          <button type="button" class="btn btn-outline-gx d-flex align-items-center gap-2 mb-3" (click)="downloadCv()">
             <span class="material-symbols-outlined">download</span>
             {{ 'application.download' | t }}
             <span class="small text-body-secondary">({{ app.cvFileName }})</span>
           </button>
           <h2 class="h5">{{ 'application.coverLetter' | t }}</h2>
           @if (app.coverLetter) {
-            <p class="hf-prewrap mb-0">{{ app.coverLetter }}</p>
+            <p class="gx-prewrap mb-0">{{ app.coverLetter }}</p>
           } @else {
             <p class="text-body-secondary mb-0">{{ 'application.noCoverLetter' | t }}</p>
           }

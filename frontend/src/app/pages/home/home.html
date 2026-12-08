@@ -4,10 +4,10 @@
   <p class="text-body-secondary">{{ 'home.lead' | t }}</p>
   <div class="d-flex flex-wrap gap-2">
     @if (auth.loggedIn()) {
-      <a class="btn btn-hf" routerLink="/jobs">{{ 'home.browse' | t }}</a>
+      <a class="btn btn-gx" routerLink="/jobs">{{ 'home.browse' | t }}</a>
     } @else {
-      <a class="btn btn-hf" routerLink="/register">{{ 'home.getStarted' | t }}</a>
-      <a class="btn btn-outline-hf" routerLink="/login">{{ 'nav.login' | t }}</a>
+      <a class="btn btn-gx" routerLink="/register">{{ 'home.getStarted' | t }}</a>
+      <a class="btn btn-outline-gx" routerLink="/login">{{ 'nav.login' | t }}</a>
     }
   </div>
 </section>

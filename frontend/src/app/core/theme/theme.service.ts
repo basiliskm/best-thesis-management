@@ -3,7 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 
 export type Theme = 'light' | 'dark';
 
-export const THEME_STORAGE_KEY = 'hf.theme';
+export const THEME_STORAGE_KEY = 'gx.theme';
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {

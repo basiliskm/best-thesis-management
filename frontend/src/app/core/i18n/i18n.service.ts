@@ -6,7 +6,7 @@ import { MessageKey, en } from './messages.en';
 
 export type Lang = 'el' | 'en';
 
-export const LANG_STORAGE_KEY = 'hf.lang';
+export const LANG_STORAGE_KEY = 'gx.lang';
 const DICTIONARIES: Record<Lang, Record<MessageKey, string>> = { el, en };
 const LOCALES: Record<Lang, string> = { el: 'el-GR', en: 'en-GB' };
 const TIME_ZONE = 'Europe/Athens';

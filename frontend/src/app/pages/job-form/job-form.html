@@ -1,4 +1,4 @@
-<a class="hf-back" [routerLink]="editing() ? ['/jobs', uuid()] : ['/jobs']">
+<a class="gx-back" [routerLink]="editing() ? ['/jobs', uuid()] : ['/jobs']">
   <span class="material-symbols-outlined">arrow_back</span>{{ (editing() ? 'jobForm.backToJob' : 'job.back') | t }}
 </a>
 
@@ -156,7 +156,7 @@
               <a class="btn btn-outline-secondary" [routerLink]="editing() ? ['/jobs', uuid()] : ['/jobs']">
                 {{ 'common.cancel' | t }}
               </a>
-              <button type="submit" class="btn btn-hf" [disabled]="saving() || locked()">
+              <button type="submit" class="btn btn-gx" [disabled]="saving() || locked()">
                 {{ (editing() ? 'jobForm.save' : 'jobForm.create') | t }}
               </button>
             </div>

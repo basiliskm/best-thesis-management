@@ -1,5 +1,5 @@
 .job-card {
-  border-color: var(--hf-line);
+  border-color: var(--gx-line);
   transition:
     box-shadow 0.15s ease,
     border-color 0.15s ease,
@@ -8,12 +8,12 @@
 
 .job-card:hover,
 .job-card:focus-visible {
-  border-color: var(--hf-text-primary);
-  box-shadow: var(--hf-card-hover-shadow);
+  border-color: var(--gx-text-primary);
+  box-shadow: var(--gx-card-hover-shadow);
   transform: translateY(-1px);
 }
 
 .job-title {
-  color: var(--hf-text-primary);
+  color: var(--gx-text-primary);
   font-weight: 600;
 }

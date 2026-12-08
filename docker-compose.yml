@@ -1,7 +1,7 @@
 services:
   mysql:
     image: mysql:8.0
-    container_name: hireflow-mysql
+    container_name: galaxis-mysql
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: ${MYSQL_DB}
@@ -12,11 +12,11 @@ services:
     ports:
       - "${MYSQL_PORT}:3306"
     volumes:
-      - hireflow-mysql-data:/var/lib/mysql
+      - galaxis-mysql-data:/var/lib/mysql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       interval: 10s
       retries: 5
 
 volumes:
-  hireflow-mysql-data:
+  galaxis-mysql-data:

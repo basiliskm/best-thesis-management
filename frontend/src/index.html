@@ -10,7 +10,7 @@
       (function () {
         var theme = 'light';
         try {
-          var saved = localStorage.getItem('hf.theme');
+          var saved = localStorage.getItem('gx.theme');
           if (saved === 'light' || saved === 'dark') {
             theme = saved;
           } else if (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) {

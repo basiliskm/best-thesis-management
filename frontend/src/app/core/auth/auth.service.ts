@@ -6,8 +6,8 @@ import { Observable, map, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthResponse, RegisterRequest, Role, User } from '../../shared/interfaces/user';
 
-export const TOKEN_STORAGE_KEY = 'hf.token';
-export const USER_STORAGE_KEY = 'hf.user';
+export const TOKEN_STORAGE_KEY = 'gx.token';
+export const USER_STORAGE_KEY = 'gx.user';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {

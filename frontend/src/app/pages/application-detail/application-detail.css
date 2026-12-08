@@ -1,5 +1,5 @@
 .actions-card {
-  border-top: 3px solid var(--hf-btn-bg);
+  border-top: 3px solid var(--gx-btn-bg);
 }
 
 .timeline {
@@ -14,7 +14,7 @@
   top: 0.4rem;
   bottom: 0.4rem;
   width: 2px;
-  background: var(--hf-line);
+  background: var(--gx-line);
 }
 
 .timeline-item {
@@ -39,7 +39,7 @@
 }
 
 .interview + .interview {
-  border-top: 1px solid var(--hf-line-soft);
+  border-top: 1px solid var(--gx-line-soft);
   margin-top: 0.75rem;
   padding-top: 0.75rem;
 }

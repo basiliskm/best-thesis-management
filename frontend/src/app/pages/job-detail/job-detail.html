@@ -1,4 +1,4 @@
-<a class="hf-back" routerLink="/jobs">
+<a class="gx-back" routerLink="/jobs">
   <span class="material-symbols-outlined">arrow_back</span>{{ 'job.back' | t }}
 </a>
 
@@ -17,7 +17,7 @@
               <h1 class="h3 mb-1">{{ job.title }}</h1>
               <div class="text-body-secondary">{{ job.companyName }} · {{ job.categoryName }}</div>
             </div>
-            <span class="hf-badge hf-job-{{ job.status }}">{{ 'jobStatus.' + job.status | t }}</span>
+            <span class="gx-badge gx-job-{{ job.status }}">{{ 'jobStatus.' + job.status | t }}</span>
           </div>
 
           <dl class="row facts mt-4 mb-0">
@@ -34,14 +34,14 @@
             <dt class="col-sm-4">{{ 'job.openings' | t }}</dt>
             <dd class="col-sm-8">{{ job.openings }}</dd>
             <dt class="col-sm-4">{{ 'job.deadline' | t }}</dt>
-            <dd class="col-sm-8">{{ job.applicationDeadline ? (job.applicationDeadline | hfDate) : ('job.noDeadline' | t) }}</dd>
+            <dd class="col-sm-8">{{ job.applicationDeadline ? (job.applicationDeadline | gxDate) : ('job.noDeadline' | t) }}</dd>
           </dl>
 
           <h2 class="h5 mt-4">{{ 'job.description' | t }}</h2>
-          <p class="hf-prewrap mb-3">{{ job.description }}</p>
+          <p class="gx-prewrap mb-3">{{ job.description }}</p>
 
           <p class="text-body-secondary small mb-0">
-            {{ 'job.posted' | t: { date: (job.createdAt | hfDate), name: job.createdBy?.fullName ?? '—' } }}
+            {{ 'job.posted' | t: { date: (job.createdAt | gxDate), name: job.createdBy?.fullName ?? '—' } }}
           </p>
         </div>
       </div>
@@ -54,13 +54,13 @@
           <div class="card-body">
             @if (job.myApplication; as mine) {
               <h2 class="h5 d-flex align-items-center gap-2">
-                <span class="material-symbols-outlined hf-text-success">task_alt</span>{{ 'apply.alreadyApplied' | t }}
+                <span class="material-symbols-outlined gx-text-success">task_alt</span>{{ 'apply.alreadyApplied' | t }}
               </h2>
               <p class="mb-3">
                 {{ 'apply.stage' | t }}
-                <span class="hf-badge hf-status-{{ mine.status }}">{{ 'appStatus.' + mine.status | t }}</span>
+                <span class="gx-badge gx-status-{{ mine.status }}">{{ 'appStatus.' + mine.status | t }}</span>
               </p>
-              <a class="btn btn-outline-hf w-100" [routerLink]="['/applications', mine.uuid]">{{ 'apply.view' | t }}</a>
+              <a class="btn btn-outline-gx w-100" [routerLink]="['/applications', mine.uuid]">{{ 'apply.view' | t }}</a>
             } @else if (canApply()) {
               <h2 class="h5">{{ 'apply.title' | t }}</h2>
               @if (applyErrorMessage(); as message) {
@@ -85,7 +85,7 @@
                   <div class="invalid-feedback d-block">{{ 'validation.maxLength' | t: { max: maxCoverLetter } }}</div>
                 }
               </div>
-              <button type="button" class="btn btn-hf w-100" [disabled]="sending()" (click)="apply()">
+              <button type="button" class="btn btn-gx w-100" [disabled]="sending()" (click)="apply()">
                 {{ (sending() ? 'apply.sending' : 'apply.submit') | t }}
               </button>
             } @else {
@@ -112,7 +112,7 @@
             @if (job.status === 'DRAFT') {
               <p class="small text-body-secondary">{{ 'manage.draftHint' | t }}</p>
               @if (deadlinePassed()) {
-                <p class="small hf-text-danger">{{ 'manage.deadlinePassed' | t }}</p>
+                <p class="small gx-text-danger">{{ 'manage.deadlinePassed' | t }}</p>
               }
             } @else if (job.status === 'FILLED' || job.status === 'CLOSED') {
               <p class="small text-body-secondary mb-0">{{ 'manage.finished' | t }}</p>
@@ -148,12 +148,12 @@
               @default {
                 <div class="d-flex flex-wrap gap-2">
                   @if (job.status === 'DRAFT') {
-                    <button type="button" class="btn btn-hf" [disabled]="managing() || deadlinePassed()" (click)="publish()">
+                    <button type="button" class="btn btn-gx" [disabled]="managing() || deadlinePassed()" (click)="publish()">
                       {{ 'manage.publish' | t }}
                     </button>
                   }
                   @if (job.managedByYou && (job.status === 'DRAFT' || job.status === 'OPEN')) {
-                    <a class="btn btn-outline-hf" [routerLink]="['/jobs', job.uuid, 'edit']">{{ 'manage.edit' | t }}</a>
+                    <a class="btn btn-outline-gx" [routerLink]="['/jobs', job.uuid, 'edit']">{{ 'manage.edit' | t }}</a>
                   }
                   @if (canClose()) {
                     <button type="button" class="btn btn-outline-danger" (click)="confirming.set('close')">
@@ -200,13 +200,13 @@
           <div class="card-body">
             <h2 class="h5">{{ 'pipeline.title' | t }}</h2>
             <div class="d-flex flex-wrap gap-2 mb-3" role="group">
-              <button type="button" class="btn btn-sm" [class.btn-hf]="stage() === null"
+              <button type="button" class="btn btn-sm" [class.btn-gx]="stage() === null"
                       [class.btn-outline-secondary]="stage() !== null" (click)="showStage(null)">
                 {{ 'pipeline.allStages' | t }}
                 @if (stats(); as stats) { ({{ stats.totalApplications }}) }
               </button>
               @for (status of stages; track status) {
-                <button type="button" class="btn btn-sm" [class.btn-hf]="stage() === status"
+                <button type="button" class="btn btn-sm" [class.btn-gx]="stage() === status"
                         [class.btn-outline-secondary]="stage() !== status" (click)="showStage(status)">
                   {{ 'appStatus.' + status | t }}
                   @if (stats(); as stats) { ({{ stats.applicationsByStatus[status] }}) }
@@ -230,9 +230,9 @@
                       @for (application of page.content; track application.uuid) {
                         <tr>
                           <td><a [routerLink]="['/applications', application.uuid]">{{ application.candidate.fullName }}</a></td>
-                          <td><span class="hf-badge hf-status-{{ application.status }}">{{ 'appStatus.' + application.status | t }}</span></td>
-                          <td>{{ application.submittedAt | hfDate }}</td>
-                          <td>{{ application.lastUpdate | hfDate: true }}</td>
+                          <td><span class="gx-badge gx-status-{{ application.status }}">{{ 'appStatus.' + application.status | t }}</span></td>
+                          <td>{{ application.submittedAt | gxDate }}</td>
+                          <td>{{ application.lastUpdate | gxDate: true }}</td>
                         </tr>
                       }
                     </tbody>

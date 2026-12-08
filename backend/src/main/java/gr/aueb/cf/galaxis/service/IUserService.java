@@ -1,0 +1,26 @@
+package gr.aueb.cf.galaxis.service;
+
+import gr.aueb.cf.galaxis.core.exceptions.EntityAlreadyExistsException;
+import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
+import gr.aueb.cf.galaxis.core.exceptions.EntityNotFoundException;
+import gr.aueb.cf.galaxis.dto.CandidateRegisterDTO;
+import gr.aueb.cf.galaxis.dto.PageDTO;
+import gr.aueb.cf.galaxis.dto.RecruiterInsertDTO;
+import gr.aueb.cf.galaxis.dto.UserReadOnlyDTO;
+import gr.aueb.cf.galaxis.model.Role;
+import gr.aueb.cf.galaxis.model.User;
+import org.springframework.data.domain.Pageable;
+
+import java.util.UUID;
+
+public interface IUserService {
+    UserReadOnlyDTO registerCandidate(CandidateRegisterDTO dto) throws EntityAlreadyExistsException;
+
+    UserReadOnlyDTO createRecruiter(RecruiterInsertDTO dto)
+            throws EntityAlreadyExistsException, EntityInvalidArgumentException;
+
+    PageDTO<UserReadOnlyDTO> getUsers(Role role, Pageable pageable);
+
+    UserReadOnlyDTO setActive(UUID uuid, boolean active, User actor)
+            throws EntityNotFoundException, EntityInvalidArgumentException;
+}

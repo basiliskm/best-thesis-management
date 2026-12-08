@@ -55,7 +55,7 @@
 /* Η επιλεγμένη γλώσσα στο χρώμα του GalAxis, όχι στο μπλε του Bootstrap. */
 .lang-list .dropdown-item.active,
 .lang-list .dropdown-item:active {
-  background: var(--hf-btn-bg);
+  background: var(--gx-btn-bg);
   color: #fff;
 }
 

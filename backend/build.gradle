@@ -6,7 +6,7 @@ plugins {
 
 group = 'gr.aueb.cf'
 version = '0.0.1-SNAPSHOT'
-description = 'HireFlow - Job board and hiring pipeline REST API'
+description = 'GalAxis - Job board and hiring pipeline REST API'
 
 java {
     toolchain {

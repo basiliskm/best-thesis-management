@@ -1,65 +1,65 @@
 :root,
 [data-bs-theme='light'] {
-  --hf-primary: #2c3cb4; /* το μπλε της μπογιάς: το χρώμα του GalAxis */
-  --hf-primary-dark: #222f91;
-  --hf-accent: #f59e0b;
+  --gx-primary: #2c3cb4; /* το μπλε της μπογιάς: το χρώμα του GalAxis */
+  --gx-primary-dark: #222f91;
+  --gx-accent: #f59e0b;
 
-  --hf-page-bg: #fbfbfd; /* ο λευκός καμβάς, πίσω από τις κάρτες */
-  --hf-navbar-bg: #161c52; /* η σκούρα μπλε ζώνη επάνω */
-  --hf-text-primary: var(--hf-primary); /* τίτλοι, σύνδεσμοι, αριθμοί σε μπλε */
-  --hf-text-primary-hover: var(--hf-primary-dark);
-  --hf-btn-bg: var(--hf-primary);
-  --hf-btn-hover-bg: var(--hf-primary-dark);
-  --hf-primary-soft: #e9ecfb;
-  --hf-muted: #5b6470;
-  --hf-line: #e3e6ea;
-  --hf-line-soft: #eef0f3;
-  --hf-surface: #fff; /* κουτάκια μέσα σε κάρτες */
-  --hf-card-hover-shadow: 0 0.4rem 1rem rgb(44 60 180 / 14%);
-  --hf-warn-bg: #fff8eb;
-  --hf-warn-border: #f3d9a4;
+  --gx-page-bg: #fbfbfd; /* ο λευκός καμβάς, πίσω από τις κάρτες */
+  --gx-navbar-bg: #161c52; /* η σκούρα μπλε ζώνη επάνω */
+  --gx-text-primary: var(--gx-primary); /* τίτλοι, σύνδεσμοι, αριθμοί σε μπλε */
+  --gx-text-primary-hover: var(--gx-primary-dark);
+  --gx-btn-bg: var(--gx-primary);
+  --gx-btn-hover-bg: var(--gx-primary-dark);
+  --gx-primary-soft: #e9ecfb;
+  --gx-muted: #5b6470;
+  --gx-line: #e3e6ea;
+  --gx-line-soft: #eef0f3;
+  --gx-surface: #fff; /* κουτάκια μέσα σε κάρτες */
+  --gx-card-hover-shadow: 0 0.4rem 1rem rgb(44 60 180 / 14%);
+  --gx-warn-bg: #fff8eb;
+  --gx-warn-border: #f3d9a4;
 
-  --hf-paint: #1b2270;
-  --hf-paint-soft: rgb(48 80 255 / 12%);
-  --hf-glow: transparent;
+  --gx-paint: #1b2270;
+  --gx-paint-soft: rgb(48 80 255 / 12%);
+  --gx-glow: transparent;
 
   /* Τόνοι για τα σήματα καταστάσεων: φόντο / κείμενο. */
-  --hf-tone-gray-bg: #eef0f3;
-  --hf-tone-gray-fg: #4b5563;
-  --hf-tone-blue-bg: #e8f0fe;
-  --hf-tone-blue-fg: #1d4ed8;
-  --hf-tone-cyan-bg: #e0f7fa;
-  --hf-tone-cyan-fg: #0e7490;
-  --hf-tone-violet-bg: #f3e8ff;
-  --hf-tone-violet-fg: #6d28d9;
-  --hf-tone-amber-bg: #fff4e5;
-  --hf-tone-amber-fg: #b45309;
-  --hf-tone-green-bg: #e3f8ee;
-  --hf-tone-green-fg: #047857;
-  --hf-tone-red-bg: #fdecec;
-  --hf-tone-red-fg: #b91c1c;
+  --gx-tone-gray-bg: #eef0f3;
+  --gx-tone-gray-fg: #4b5563;
+  --gx-tone-blue-bg: #e8f0fe;
+  --gx-tone-blue-fg: #1d4ed8;
+  --gx-tone-cyan-bg: #e0f7fa;
+  --gx-tone-cyan-fg: #0e7490;
+  --gx-tone-violet-bg: #f3e8ff;
+  --gx-tone-violet-fg: #6d28d9;
+  --gx-tone-amber-bg: #fff4e5;
+  --gx-tone-amber-fg: #b45309;
+  --gx-tone-green-bg: #e3f8ee;
+  --gx-tone-green-fg: #047857;
+  --gx-tone-red-bg: #fdecec;
+  --gx-tone-red-fg: #b91c1c;
 }
 
 [data-bs-theme='dark'] {
   /* Το σκοτεινό: σκούρο μπλε δωμάτιο, πινελιές που λάμπουν σαν το φως LED. */
-  --hf-page-bg: #0c0f1c; /* πιο σκούρο από τις κάρτες (#151a2e), όπως στο φωτεινό */
-  --hf-navbar-bg: #131949;
-  --hf-text-primary: #9fb0ff;
-  --hf-text-primary-hover: #c3ceff;
-  --hf-btn-bg: #4257e8; /* λευκό κείμενο πάνω του: αντίθεση 5,5:1 */
-  --hf-btn-hover-bg: #3647cf;
-  --hf-primary-soft: rgb(159 176 255 / 14%);
-  --hf-muted: #a7b0ba;
-  --hf-line: #333b5c;
-  --hf-line-soft: #283050;
-  --hf-surface: #1d2340;
-  --hf-card-hover-shadow: 0 0.4rem 1rem rgb(0 0 0 / 45%);
-  --hf-warn-bg: #332701;
-  --hf-warn-border: #997404;
+  --gx-page-bg: #0c0f1c; /* πιο σκούρο από τις κάρτες (#151a2e), όπως στο φωτεινό */
+  --gx-navbar-bg: #131949;
+  --gx-text-primary: #9fb0ff;
+  --gx-text-primary-hover: #c3ceff;
+  --gx-btn-bg: #4257e8; /* λευκό κείμενο πάνω του: αντίθεση 5,5:1 */
+  --gx-btn-hover-bg: #3647cf;
+  --gx-primary-soft: rgb(159 176 255 / 14%);
+  --gx-muted: #a7b0ba;
+  --gx-line: #333b5c;
+  --gx-line-soft: #283050;
+  --gx-surface: #1d2340;
+  --gx-card-hover-shadow: 0 0.4rem 1rem rgb(0 0 0 / 45%);
+  --gx-warn-bg: #332701;
+  --gx-warn-border: #997404;
 
-  --hf-paint: #5b77ff;
-  --hf-paint-soft: rgb(79 107 255 / 16%);
-  --hf-glow: rgb(79 107 255 / 14%);
+  --gx-paint: #5b77ff;
+  --gx-paint-soft: rgb(79 107 255 / 16%);
+  --gx-glow: rgb(79 107 255 / 14%);
 
   --bs-body-bg: #151a2e;
   --bs-body-bg-rgb: 21, 26, 46;
@@ -69,20 +69,20 @@
   --bs-tertiary-bg-rgb: 28, 34, 57;
   --bs-border-color: #3a4366;
 
-  --hf-tone-gray-bg: rgb(148 163 184 / 18%);
-  --hf-tone-gray-fg: #cbd5e1;
-  --hf-tone-blue-bg: rgb(59 130 246 / 20%);
-  --hf-tone-blue-fg: #93c5fd;
-  --hf-tone-cyan-bg: rgb(6 182 212 / 18%);
-  --hf-tone-cyan-fg: #67e8f9;
-  --hf-tone-violet-bg: rgb(139 92 246 / 22%);
-  --hf-tone-violet-fg: #c4b5fd;
-  --hf-tone-amber-bg: rgb(245 158 11 / 18%);
-  --hf-tone-amber-fg: #fcd34d;
-  --hf-tone-green-bg: rgb(16 185 129 / 18%);
-  --hf-tone-green-fg: #6ee7b7;
-  --hf-tone-red-bg: rgb(239 68 68 / 18%);
-  --hf-tone-red-fg: #fca5a5;
+  --gx-tone-gray-bg: rgb(148 163 184 / 18%);
+  --gx-tone-gray-fg: #cbd5e1;
+  --gx-tone-blue-bg: rgb(59 130 246 / 20%);
+  --gx-tone-blue-fg: #93c5fd;
+  --gx-tone-cyan-bg: rgb(6 182 212 / 18%);
+  --gx-tone-cyan-fg: #67e8f9;
+  --gx-tone-violet-bg: rgb(139 92 246 / 22%);
+  --gx-tone-violet-fg: #c4b5fd;
+  --gx-tone-amber-bg: rgb(245 158 11 / 18%);
+  --gx-tone-amber-fg: #fcd34d;
+  --gx-tone-green-bg: rgb(16 185 129 / 18%);
+  --gx-tone-green-fg: #6ee7b7;
+  --gx-tone-red-bg: rgb(239 68 68 / 18%);
+  --gx-tone-red-fg: #fca5a5;
 }
 
 .btn-outline-secondary {
@@ -120,111 +120,111 @@
 
 body {
   font-family: Roboto, 'Helvetica Neue', sans-serif;
-  background: linear-gradient(to top, var(--hf-glow), transparent 40vh) fixed, var(--hf-page-bg);
+  background: linear-gradient(to top, var(--gx-glow), transparent 40vh) fixed, var(--gx-page-bg);
 }
 
 /* ο τοίχος με τις πιτσιλιές */
 
-.hf-wall {
-  --hf-col: 50vw;
-  --hf-splatter: url('/paint-splatter.svg') center top / cover no-repeat;
+.gx-wall {
+  --gx-col: 50vw;
+  --gx-splatter: url('/paint-splatter.svg') center top / cover no-repeat;
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
 }
 
-.hf-wall::before,
-.hf-wall::after {
+.gx-wall::before,
+.gx-wall::after {
   content: '';
   position: absolute;
   inset: 0;
 }
 
-.hf-wall::before {
-  background: var(--hf-paint-soft);
-  -webkit-mask: var(--hf-splatter);
-  mask: var(--hf-splatter);
+.gx-wall::before {
+  background: var(--gx-paint-soft);
+  -webkit-mask: var(--gx-splatter);
+  mask: var(--gx-splatter);
 }
 
-.hf-wall::after {
-  --hf-sides: linear-gradient(
+.gx-wall::after {
+  --gx-sides: linear-gradient(
     90deg,
-    #000 calc(50% - var(--hf-col) - 4rem),
-    transparent calc(50% - var(--hf-col)),
-    transparent calc(50% + var(--hf-col)),
-    #000 calc(50% + var(--hf-col) + 4rem)
+    #000 calc(50% - var(--gx-col) - 4rem),
+    transparent calc(50% - var(--gx-col)),
+    transparent calc(50% + var(--gx-col)),
+    #000 calc(50% + var(--gx-col) + 4rem)
   );
-  background: var(--hf-paint);
+  background: var(--gx-paint);
   opacity: 0.8; /* λίγο πιο απαλό από την καθαρή μπογιά */
-  -webkit-mask: var(--hf-splatter), var(--hf-sides);
+  -webkit-mask: var(--gx-splatter), var(--gx-sides);
   -webkit-mask-composite: source-in;
-  mask: var(--hf-splatter), var(--hf-sides);
+  mask: var(--gx-splatter), var(--gx-sides);
   mask-composite: intersect;
 }
 
 @media (min-width: 576px) {
-  .hf-wall { --hf-col: 270px; }
+  .gx-wall { --gx-col: 270px; }
 }
 
 @media (min-width: 768px) {
-  .hf-wall { --hf-col: 360px; }
+  .gx-wall { --gx-col: 360px; }
 }
 
 @media (min-width: 992px) {
-  .hf-wall { --hf-col: 480px; }
+  .gx-wall { --gx-col: 480px; }
 }
 
 @media (min-width: 1200px) {
-  .hf-wall { --hf-col: 570px; }
+  .gx-wall { --gx-col: 570px; }
 }
 
 @media (min-width: 1400px) {
-  .hf-wall { --hf-col: 660px; }
+  .gx-wall { --gx-col: 660px; }
 }
 
 :root,
 [data-bs-theme] {
-  --bs-link-color: var(--hf-text-primary);
-  --bs-link-hover-color: var(--hf-text-primary-hover);
+  --bs-link-color: var(--gx-text-primary);
+  --bs-link-hover-color: var(--gx-text-primary-hover);
 }
 
 a {
-  color: var(--hf-text-primary);
+  color: var(--gx-text-primary);
 }
 
 a:hover {
-  color: var(--hf-text-primary-hover);
+  color: var(--gx-text-primary-hover);
 }
 
 /* κουμπιά */
 
-.btn-hf {
+.btn-gx {
   --bs-btn-color: #fff;
-  --bs-btn-bg: var(--hf-btn-bg);
-  --bs-btn-border-color: var(--hf-btn-bg);
+  --bs-btn-bg: var(--gx-btn-bg);
+  --bs-btn-border-color: var(--gx-btn-bg);
   --bs-btn-hover-color: #fff;
-  --bs-btn-hover-bg: var(--hf-btn-hover-bg);
-  --bs-btn-hover-border-color: var(--hf-btn-hover-bg);
+  --bs-btn-hover-bg: var(--gx-btn-hover-bg);
+  --bs-btn-hover-border-color: var(--gx-btn-hover-bg);
   --bs-btn-active-color: #fff;
-  --bs-btn-active-bg: var(--hf-btn-hover-bg);
-  --bs-btn-active-border-color: var(--hf-btn-hover-bg);
+  --bs-btn-active-bg: var(--gx-btn-hover-bg);
+  --bs-btn-active-border-color: var(--gx-btn-hover-bg);
   --bs-btn-disabled-color: #fff;
-  --bs-btn-disabled-bg: var(--hf-btn-bg);
-  --bs-btn-disabled-border-color: var(--hf-btn-bg);
+  --bs-btn-disabled-bg: var(--gx-btn-bg);
+  --bs-btn-disabled-border-color: var(--gx-btn-bg);
 }
 
-.btn-outline-hf {
-  --bs-btn-color: var(--hf-text-primary);
-  --bs-btn-border-color: var(--hf-text-primary);
+.btn-outline-gx {
+  --bs-btn-color: var(--gx-text-primary);
+  --bs-btn-border-color: var(--gx-text-primary);
   --bs-btn-hover-color: #fff;
-  --bs-btn-hover-bg: var(--hf-btn-bg);
-  --bs-btn-hover-border-color: var(--hf-btn-bg);
+  --bs-btn-hover-bg: var(--gx-btn-bg);
+  --bs-btn-hover-border-color: var(--gx-btn-bg);
   --bs-btn-active-color: #fff;
-  --bs-btn-active-bg: var(--hf-btn-hover-bg);
-  --bs-btn-active-border-color: var(--hf-btn-hover-bg);
-  --bs-btn-disabled-color: var(--hf-text-primary);
-  --bs-btn-disabled-border-color: var(--hf-text-primary);
+  --bs-btn-active-bg: var(--gx-btn-hover-bg);
+  --bs-btn-active-border-color: var(--gx-btn-hover-bg);
+  --bs-btn-disabled-color: var(--gx-text-primary);
+  --bs-btn-disabled-border-color: var(--gx-text-primary);
 }
 
 .material-symbols-outlined {
@@ -234,7 +234,7 @@ a:hover {
 
 /* σήματα καταστάσεων */
 
-.hf-badge {
+.gx-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -243,42 +243,42 @@ a:hover {
   font-size: 0.8rem;
   font-weight: 500;
   white-space: nowrap;
-  background: var(--hf-tone-gray-bg);
-  color: var(--hf-tone-gray-fg);
+  background: var(--gx-tone-gray-bg);
+  color: var(--gx-tone-gray-fg);
 }
 
-.hf-status-SUBMITTED { background: var(--hf-tone-blue-bg); color: var(--hf-tone-blue-fg); }
-.hf-status-SCREENING { background: var(--hf-tone-cyan-bg); color: var(--hf-tone-cyan-fg); }
-.hf-status-INTERVIEW { background: var(--hf-tone-violet-bg); color: var(--hf-tone-violet-fg); }
-.hf-status-OFFERED { background: var(--hf-tone-amber-bg); color: var(--hf-tone-amber-fg); }
-.hf-status-HIRED { background: var(--hf-tone-green-bg); color: var(--hf-tone-green-fg); }
-.hf-status-REJECTED { background: var(--hf-tone-red-bg); color: var(--hf-tone-red-fg); }
-.hf-status-WITHDRAWN,
-.hf-status-DECLINED { background: var(--hf-tone-gray-bg); color: var(--hf-tone-gray-fg); }
+.gx-status-SUBMITTED { background: var(--gx-tone-blue-bg); color: var(--gx-tone-blue-fg); }
+.gx-status-SCREENING { background: var(--gx-tone-cyan-bg); color: var(--gx-tone-cyan-fg); }
+.gx-status-INTERVIEW { background: var(--gx-tone-violet-bg); color: var(--gx-tone-violet-fg); }
+.gx-status-OFFERED { background: var(--gx-tone-amber-bg); color: var(--gx-tone-amber-fg); }
+.gx-status-HIRED { background: var(--gx-tone-green-bg); color: var(--gx-tone-green-fg); }
+.gx-status-REJECTED { background: var(--gx-tone-red-bg); color: var(--gx-tone-red-fg); }
+.gx-status-WITHDRAWN,
+.gx-status-DECLINED { background: var(--gx-tone-gray-bg); color: var(--gx-tone-gray-fg); }
 
 /* Η αγγελία */
-.hf-job-DRAFT { background: var(--hf-tone-gray-bg); color: var(--hf-tone-gray-fg); }
-.hf-job-OPEN { background: var(--hf-tone-green-bg); color: var(--hf-tone-green-fg); }
-.hf-job-FILLED { background: var(--hf-tone-blue-bg); color: var(--hf-tone-blue-fg); }
-.hf-job-CLOSED { background: var(--hf-tone-red-bg); color: var(--hf-tone-red-fg); }
+.gx-job-DRAFT { background: var(--gx-tone-gray-bg); color: var(--gx-tone-gray-fg); }
+.gx-job-OPEN { background: var(--gx-tone-green-bg); color: var(--gx-tone-green-fg); }
+.gx-job-FILLED { background: var(--gx-tone-blue-bg); color: var(--gx-tone-blue-fg); }
+.gx-job-CLOSED { background: var(--gx-tone-red-bg); color: var(--gx-tone-red-fg); }
 
 /* κοινά */
 
-.hf-meta {
+.gx-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem 1rem;
-  color: var(--hf-muted);
+  color: var(--gx-muted);
   font-size: 0.9rem;
 }
 
-.hf-meta > span {
+.gx-meta > span {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
 }
 
-.hf-back {
+.gx-back {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -286,16 +286,16 @@ a:hover {
   margin-bottom: 0.75rem;
 }
 
-.hf-prewrap {
+.gx-prewrap {
   white-space: pre-line;
 }
 
-.hf-text-success {
-  color: var(--hf-tone-green-fg);
+.gx-text-success {
+  color: var(--gx-tone-green-fg);
 }
 
-.hf-text-danger {
-  color: var(--hf-tone-red-fg);
+.gx-text-danger {
+  color: var(--gx-tone-red-fg);
 }
 
 /* κατηγορίες (αρχική, διαχείριση) */
@@ -304,7 +304,7 @@ a:hover {
   display: inline-block;
   padding: 0.35rem 0.8rem;
   border-radius: 999px;
-  background: var(--hf-primary-soft);
-  color: var(--hf-text-primary);
+  background: var(--gx-primary-soft);
+  color: var(--gx-text-primary);
   font-weight: 500;
 }

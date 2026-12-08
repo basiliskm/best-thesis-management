@@ -11,7 +11,7 @@ GalAxis is a job board with a hiring pipeline:
 
 It is a Spring Boot REST API with an Angular frontend. The full design is in [docs/01-domain-model.md](docs/01-domain-model.md).
 
-The project's working name was HireFlow, and the code still uses it internally: the Java package `gr.aueb.cf.hireflow`, the database and Docker container `hireflow`, and the Postman files.
+The project was called HireFlow until 8 December 2026.
 
 > Status: **in progress**. The backend covers the whole hiring flow: accounts and roles, companies, the job catalogue, applications with CVs, screening, interview rounds, offers and the automatic closing of a filled posting. The frontend, in Greek and English, has login, registration, the catalogue, applying, the candidate's applications, for recruiters the whole life of a posting (create, edit, publish, close, and its pipeline), and an administration page. A Postman collection walks through the whole API. Still to come: the final clean-up (see §10 of the domain model).
 
@@ -226,7 +226,7 @@ The repository tests start a real MySQL with Testcontainers. Without Docker they
 
 [postman/](postman/) holds a collection of 31 requests that walks through the whole API in order: the admin creates a company and a recruiter, a candidate signs up, the recruiter publishes a job, the candidate applies with [sample-cv.pdf](postman/sample-cv.pdf), and the application goes through screening, an interview and an offer until the job is filled. A last folder checks what each role may not do (401, 403, 404).
 
-1. Import `HireFlow.postman_collection.json` and `HireFlow.local.postman_environment.json`, and choose the **HireFlow local** environment.
+1. Import `GalAxis.postman_collection.json` and `GalAxis.local.postman_environment.json`, and choose the **GalAxis local** environment.
 2. Set `adminEmail` and `adminPassword` to the values of `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env`.
 3. Run the collection. Every run uses new emails and names, so it can run again on the same database.
 
@@ -239,8 +239,8 @@ python postman/collection.py verify   # reads the admin login from .env and neve
 ## Build for deployment
 
 ```bash
-cd backend && ./gradlew bootJar            # backend/build/libs/hireflow-*.jar
-cd frontend && npx ng build                # frontend/dist/hireflow-frontend/browser
+cd backend && ./gradlew bootJar            # backend/build/libs/galaxis-*.jar
+cd frontend && npx ng build                # frontend/dist/galaxis-frontend/browser
 ```
 
 - Run the jar with `java -jar`, using the same variables as `.env`.

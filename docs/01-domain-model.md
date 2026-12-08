@@ -330,9 +330,9 @@ Docker. Στο τοπικό Docker αρκεί `docker compose down -v` για ν
 
 ## 9. Αποφάσεις (08/12/2026)
 
-1. **Όνομα**: **HireFlow**· repo `hireflow`, package `gr.aueb.cf.hireflow`. Αργότερα την ίδια μέρα,
-   το όνομα που βλέπει ο χρήστης έγινε **GalAxis** («Find Your Career Universe») και το repo
-   `galaxis`· ο κώδικας κρατά εσωτερικά το `hireflow`.
+1. **Όνομα**: **HireFlow**· repo `hireflow`, package `gr.aueb.cf.hireflow`. Αργότερα την ίδια μέρα
+   το όνομα έγινε **GalAxis** («Find Your Career Universe») και το repo `galaxis`· στις 09/12
+   άλλαξαν και τα εσωτερικά ονόματα: package `gr.aueb.cf.galaxis`, βάση `galaxis`.
 2. **Κατοχή αγγελίας**: από την **εταιρεία** (§3.3). Είναι πιο ρεαλιστικό και
    δίνει νόημα στο §3.6.
 3. **Συνεντεύξεις**: **ξεχωριστές εγγραφές με γύρους** (§3.5). Είναι λίγη

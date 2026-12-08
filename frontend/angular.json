@@ -6,7 +6,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "hireflow-frontend": {
+    "galaxis-frontend": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -67,10 +67,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "hireflow-frontend:build:production"
+              "buildTarget": "galaxis-frontend:build:production"
             },
             "development": {
-              "buildTarget": "hireflow-frontend:build:development"
+              "buildTarget": "galaxis-frontend:build:development"
             }
           },
           "defaultConfiguration": "development"

@@ -160,11 +160,11 @@ def write():
     OUT.mkdir(exist_ok=True)
     collection = {
         'info': {
-            '_postman_id': str(uuid.uuid5(uuid.NAMESPACE_URL, 'hireflow-postman')),
-            'name': 'HireFlow',
-            'description': 'The HireFlow API from start to finish: setup, accounts, job postings, the hiring '
+            '_postman_id': str(uuid.uuid5(uuid.NAMESPACE_URL, 'galaxis-postman')),
+            'name': 'GalAxis',
+            'description': 'The GalAxis API from start to finish: setup, accounts, job postings, the hiring '
                            'pipeline and the access rules. Run the folders in order (Run collection). '
-                           'Choose the "HireFlow local" environment and fill in adminEmail and adminPassword.',
+                           'Choose the "GalAxis local" environment and fill in adminEmail and adminPassword.',
             'schema': 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
         },
         'item': [{'name': name, 'description': description, 'item': [postman_item(s) for s in steps]}
@@ -173,8 +173,8 @@ def write():
                      ('run', ADMIN, RECRUITER, CANDIDATE, 'categoryId', 'companyId', 'jobUuid', 'applicationUuid', 'interviewAt')],
     }
     environment = {
-        'id': str(uuid.uuid5(uuid.NAMESPACE_URL, 'hireflow-postman-local')),
-        'name': 'HireFlow local',
+        'id': str(uuid.uuid5(uuid.NAMESPACE_URL, 'galaxis-postman-local')),
+        'name': 'GalAxis local',
         'values': [
             {'key': 'baseUrl', 'value': 'http://localhost:8080', 'type': 'default', 'enabled': True},
             {'key': 'adminEmail', 'value': '', 'type': 'default', 'enabled': True},
@@ -182,14 +182,14 @@ def write():
             {'key': 'password', 'value': 'Postman#2027', 'type': 'default', 'enabled': True},
         ],
     }
-    (OUT / 'HireFlow.postman_collection.json').write_text(json.dumps(collection, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
-    (OUT / 'HireFlow.local.postman_environment.json').write_text(json.dumps(environment, indent=2) + '\n', encoding='utf-8')
+    (OUT / 'GalAxis.postman_collection.json').write_text(json.dumps(collection, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    (OUT / 'GalAxis.local.postman_environment.json').write_text(json.dumps(environment, indent=2) + '\n', encoding='utf-8')
     (OUT / 'sample-cv.pdf').write_bytes(sample_pdf())
     print('written', sum(len(s) for _, _, s in FOLDERS), 'requests')
 
 def sample_pdf():
     """Ένα μικρό αλλά έγκυρο PDF μίας σελίδας («Sample CV»)."""
-    stream = b'BT /F1 24 Tf 72 720 Td (Sample CV - HireFlow) Tj ET'
+    stream = b'BT /F1 24 Tf 72 720 Td (Sample CV - GalAxis) Tj ET'
     objects = [
         b'<< /Type /Catalog /Pages 2 0 R >>',
         b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',

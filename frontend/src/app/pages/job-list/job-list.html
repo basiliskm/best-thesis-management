@@ -1,7 +1,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h1 class="h3 mb-0">{{ 'jobs.title' | t }}</h1>
   @if (auth.hasRole('RECRUITER')) {
-    <a class="btn btn-hf d-flex align-items-center gap-1" routerLink="/jobs/new">
+    <a class="btn btn-gx d-flex align-items-center gap-1" routerLink="/jobs/new">
       <span class="material-symbols-outlined">add</span>{{ 'jobs.new' | t }}
     </a>
   }
@@ -59,7 +59,7 @@
     }
     <div class="col d-flex gap-2 justify-content-md-end">
       <button type="button" class="btn btn-outline-secondary" (click)="clear()">{{ 'jobs.clear' | t }}</button>
-      <button type="submit" class="btn btn-hf">{{ 'jobs.filter' | t }}</button>
+      <button type="submit" class="btn btn-gx">{{ 'jobs.filter' | t }}</button>
     </div>
   </div>
 </form>
@@ -79,11 +79,11 @@
             <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
               <h2 class="h6 mb-0 job-title">{{ job.title }}</h2>
               @if (job.status !== 'OPEN') {
-                <span class="hf-badge hf-job-{{ job.status }}">{{ 'jobStatus.' + job.status | t }}</span>
+                <span class="gx-badge gx-job-{{ job.status }}">{{ 'jobStatus.' + job.status | t }}</span>
               }
             </div>
             <div class="text-body-secondary small mb-2">{{ job.companyName }} · {{ job.categoryName }}</div>
-            <div class="hf-meta mb-2">
+            <div class="gx-meta mb-2">
               @if (job.location) {
                 <span><span class="material-symbols-outlined">location_on</span>{{ job.location }}</span>
               }
@@ -96,7 +96,7 @@
             <div class="mt-auto d-flex justify-content-between small text-body-secondary">
               <span>{{ 'jobs.openings' | t: { count: job.openings } }}</span>
               @if (job.applicationDeadline) {
-                <span>{{ 'jobs.deadline' | t: { date: (job.applicationDeadline | hfDate) } }}</span>
+                <span>{{ 'jobs.deadline' | t: { date: (job.applicationDeadline | gxDate) } }}</span>
               }
             </div>
           </div>
@@ -111,11 +111,11 @@
 
   @if (page.totalPages > 1) {
     <nav class="d-flex justify-content-center align-items-center gap-3 mt-4" aria-label="pagination">
-      <button type="button" class="btn btn-sm btn-outline-hf" [disabled]="page.page === 0" (click)="goTo(page.page - 1)">
+      <button type="button" class="btn btn-sm btn-outline-gx" [disabled]="page.page === 0" (click)="goTo(page.page - 1)">
         {{ 'common.previous' | t }}
       </button>
       <span class="small text-body-secondary">{{ 'common.pageOf' | t: { page: page.page + 1, pages: page.totalPages } }}</span>
-      <button type="button" class="btn btn-sm btn-outline-hf" [disabled]="page.page + 1 >= page.totalPages"
+      <button type="button" class="btn btn-sm btn-outline-gx" [disabled]="page.page + 1 >= page.totalPages"
               (click)="goTo(page.page + 1)">
         {{ 'common.next' | t }}
       </button>

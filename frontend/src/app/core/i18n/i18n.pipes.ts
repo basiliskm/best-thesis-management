@@ -12,7 +12,7 @@ export class TranslatePipe implements PipeTransform {
   }
 }
 
-@Pipe({ name: 'hfDate', pure: false })
+@Pipe({ name: 'gxDate', pure: false })
 export class LocalDatePipe implements PipeTransform {
   private readonly i18n = inject(I18nService);
 

@@ -21,9 +21,9 @@
               <tr>
                 <td><a [routerLink]="['/applications', application.uuid]">{{ application.postingTitle }}</a></td>
                 <td>{{ application.companyName }}</td>
-                <td><span class="hf-badge hf-status-{{ application.status }}">{{ 'appStatus.' + application.status | t }}</span></td>
-                <td>{{ application.submittedAt | hfDate }}</td>
-                <td>{{ application.lastUpdate | hfDate: true }}</td>
+                <td><span class="gx-badge gx-status-{{ application.status }}">{{ 'appStatus.' + application.status | t }}</span></td>
+                <td>{{ application.submittedAt | gxDate }}</td>
+                <td>{{ application.lastUpdate | gxDate: true }}</td>
               </tr>
             }
           </tbody>
@@ -33,11 +33,11 @@
 
     @if (page.totalPages > 1) {
       <nav class="d-flex justify-content-center align-items-center gap-3 mt-3" aria-label="pagination">
-        <button type="button" class="btn btn-sm btn-outline-hf" [disabled]="page.page === 0" (click)="goTo(page.page - 1)">
+        <button type="button" class="btn btn-sm btn-outline-gx" [disabled]="page.page === 0" (click)="goTo(page.page - 1)">
           {{ 'common.previous' | t }}
         </button>
         <span class="small text-body-secondary">{{ 'common.pageOf' | t: { page: page.page + 1, pages: page.totalPages } }}</span>
-        <button type="button" class="btn btn-sm btn-outline-hf" [disabled]="page.page + 1 >= page.totalPages"
+        <button type="button" class="btn btn-sm btn-outline-gx" [disabled]="page.page + 1 >= page.totalPages"
                 (click)="goTo(page.page + 1)">
           {{ 'common.next' | t }}
         </button>
@@ -46,7 +46,7 @@
   } @else {
     <div class="card card-body text-center py-5">
       <p class="text-body-secondary">{{ 'myApps.none' | t }}</p>
-      <div><a class="btn btn-hf" routerLink="/jobs">{{ 'myApps.browse' | t }}</a></div>
+      <div><a class="btn btn-gx" routerLink="/jobs">{{ 'myApps.browse' | t }}</a></div>
     </div>
   }
 } @else {

@@ -1,0 +1,33 @@
+package gr.aueb.cf.galaxis.dto;
+
+import java.time.Instant;
+import java.time.LocalDate;
+
+public record JobPostingReadOnlyDTO(
+        String uuid,
+        String title,
+        String description,
+        Long companyId,
+        String companyName,
+        Long categoryId,
+        String categoryName,
+        String location,
+        String workMode,
+        String employmentType,
+        Integer salaryMin,
+        Integer salaryMax,
+        int openings,
+        LocalDate applicationDeadline,
+        String status,
+        boolean acceptingApplications,
+        boolean managedByYou,
+        UserSummaryDTO createdBy,
+        Instant createdAt,
+        ApplicationRefDTO myApplication
+) {
+    public JobPostingReadOnlyDTO withMyApplication(ApplicationRefDTO application) {
+        return new JobPostingReadOnlyDTO(uuid, title, description, companyId, companyName, categoryId, categoryName,
+                location, workMode, employmentType, salaryMin, salaryMax, openings, applicationDeadline, status,
+                acceptingApplications, managedByYou, createdBy, createdAt, application);
+    }
+}

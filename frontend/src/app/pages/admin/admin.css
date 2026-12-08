@@ -1,20 +1,20 @@
 .nav-tabs .nav-link {
-  color: var(--hf-muted);
+  color: var(--gx-muted);
 }
 
 .nav-tabs .nav-link.active {
-  color: var(--hf-text-primary);
+  color: var(--gx-text-primary);
   font-weight: 500;
 }
 
 .account-active {
-  background: var(--hf-tone-green-bg);
-  color: var(--hf-tone-green-fg);
+  background: var(--gx-tone-green-bg);
+  color: var(--gx-tone-green-fg);
 }
 
 .account-inactive {
-  background: var(--hf-tone-gray-bg);
-  color: var(--hf-tone-gray-fg);
+  background: var(--gx-tone-gray-bg);
+  color: var(--gx-tone-gray-fg);
 }
 
 .admin-form {
