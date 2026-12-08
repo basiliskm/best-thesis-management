@@ -11,7 +11,7 @@ HireFlow is a job board with a hiring pipeline:
 
 It is a Spring Boot REST API with an Angular frontend. The full design is in [docs/01-domain-model.md](docs/01-domain-model.md).
 
-> Status: **in progress**. The backend covers the whole hiring flow: accounts and roles, companies, the job catalogue, applications with CVs, screening, interview rounds, offers and the automatic closing of a filled posting. The frontend, in Greek and English, has login, registration, the catalogue, applying, the candidate's applications, and for recruiters the whole life of a posting: create, edit, publish, close, and its pipeline. Still to come: the admin screens and a Postman collection (see §10 of the domain model).
+> Status: **in progress**. The backend covers the whole hiring flow: accounts and roles, companies, the job catalogue, applications with CVs, screening, interview rounds, offers and the automatic closing of a filled posting. The frontend, in Greek and English, has login, registration, the catalogue, applying, the candidate's applications, for recruiters the whole life of a posting (create, edit, publish, close, and its pipeline), and an administration page. Still to come: a Postman collection and the final clean-up (see §10 of the domain model).
 
 ## Architecture
 
@@ -156,6 +156,7 @@ A posting or application that someone may not see returns **404**, not 403, so i
 | `/jobs/new`, `/jobs/:uuid/edit` | recruiter | the posting form. A new posting is a draft until it is published; the openings cannot drop below the hires and open offers |
 | `/applications/mine` | candidate | my applications and where each one stands |
 | `/applications/:uuid` | candidate, recruiter | the application: history, interviews, CV, and only the actions the server says are allowed now |
+| `/admin` | admin | accounts per role with activate / deactivate (never your own), new recruiters for a company, companies and categories. No applications: admins manage accounts, not hiring |
 
 - **The buttons come from the server.** Every application carries `availableActions` for the side asking. The screen never repeats the state machine, so it cannot offer a move the backend would refuse.
 - **The token stays on our API.** The interceptor adds it only to requests for `/api`. A `401` with a token means the session ended: the user is logged out and sent to the login page, then back to the page where they were.

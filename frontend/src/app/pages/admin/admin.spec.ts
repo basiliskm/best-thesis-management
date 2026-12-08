@@ -1,0 +1,86 @@
+import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+
+import { AuthService } from '../../core/auth/auth.service';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { User } from '../../shared/interfaces/user';
+import { AdminService } from '../../shared/services/admin.service';
+import { LookupService } from '../../shared/services/lookup.service';
+import { AdminPage } from './admin';
+
+const ME: User = { uuid: 'admin-1', email: 'admin@example.com', firstname: 'Ada', lastname: 'Admin', role: 'ADMIN', active: true };
+const MARIA: User = { uuid: 'u-2', email: 'maria@example.com', firstname: 'Maria', lastname: 'P', role: 'CANDIDATE', active: true };
+
+describe('AdminPage', () => {
+  function render() {
+    localStorage.clear();
+    TestBed.resetTestingModule();
+    const admin = {
+      getUsers: vi.fn(() => of({ content: [ME, MARIA], page: 0, size: 20, totalElements: 2, totalPages: 1 })),
+      setActive: vi.fn((uuid: string, active: boolean) => of({ ...MARIA, active })),
+      createRecruiter: vi.fn(() => of({ ...MARIA, uuid: 'u-3', email: 'anna@acme.example', role: 'RECRUITER' })),
+    };
+    TestBed.configureTestingModule({
+      imports: [AdminPage],
+      providers: [
+        { provide: AdminService, useValue: admin },
+        { provide: AuthService, useValue: { user: () => ME, hasRole: () => true } },
+        {
+          provide: LookupService,
+          useValue: {
+            getCompanies: () => of([{ id: 7, name: 'Acme', description: null, website: null }]),
+            getCategories: () => of([]),
+          },
+        },
+      ],
+    });
+    TestBed.inject(I18nService).setLang('en');
+    const fixture = TestBed.createComponent(AdminPage);
+    fixture.detectChanges();
+    return { fixture, page: fixture.componentInstance, admin, element: fixture.nativeElement as HTMLElement };
+  }
+
+  it('never offers the admin to deactivate their own account', () => {
+    const { element } = render();
+    const rows = Array.from(element.querySelectorAll('tbody tr'));
+
+    expect(rows[0].textContent).toContain('This is you');
+    expect(rows[0].querySelector('button')).toBeNull();
+    expect(rows[1].querySelector('button')?.textContent).toContain('Deactivate');
+  });
+
+  it('deactivates an account and shows it at once', () => {
+    const { element, admin, fixture } = render();
+
+    element.querySelectorAll<HTMLButtonElement>('tbody tr')[1].querySelector('button')!.click();
+    fixture.detectChanges();
+
+    expect(admin.setActive).toHaveBeenCalledWith('u-2', false);
+    expect(element.querySelectorAll('tbody tr')[1].textContent).toContain('Deactivated');
+    expect(element.querySelector('.alert-success')?.textContent).toContain('Maria P can no longer log in');
+  });
+
+  it('creates a recruiter only with a valid form', () => {
+    const { page, admin } = render();
+
+    page.createRecruiter();
+    expect(admin.createRecruiter).not.toHaveBeenCalled();
+
+    page.recruiterForm.setValue({
+      firstname: 'Anna',
+      lastname: 'R',
+      email: 'anna@acme.example',
+      password: 'weak',
+      companyId: 7,
+    });
+    page.createRecruiter();
+    expect(admin.createRecruiter).not.toHaveBeenCalled();
+
+    page.recruiterForm.controls.password.setValue('Str0ng!pass');
+    page.createRecruiter();
+    expect(admin.createRecruiter).toHaveBeenCalledWith(
+      expect.objectContaining({ email: 'anna@acme.example', companyId: 7 }),
+    );
+    expect(page.notice()?.key).toBe('admin.recruiterCreated');
+  });
+});

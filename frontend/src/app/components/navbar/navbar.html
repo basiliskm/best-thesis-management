@@ -2,7 +2,7 @@
   <div class="container flex-wrap gap-2">
     <a class="navbar-brand d-flex align-items-center gap-2" routerLink="/">
       <span class="material-symbols-outlined">work</span>
-      <span><strong>HireFlow</strong> <span class="d-none d-md-inline">· {{ 'app.tagline' | t }}</span></span>
+      <span><strong>HireFlow</strong> <span class="d-none d-xl-inline">· {{ 'app.tagline' | t }}</span></span>
     </a>
 
     @if (auth.loggedIn()) {
@@ -15,6 +15,11 @@
             <a class="nav-link" routerLink="/applications/mine" routerLinkActive="active">
               {{ 'nav.myApplications' | t }}
             </a>
+          </li>
+        }
+        @if (auth.hasRole('ADMIN')) {
+          <li class="nav-item">
+            <a class="nav-link" routerLink="/admin" routerLinkActive="active">{{ 'nav.admin' | t }}</a>
           </li>
         }
       </ul>

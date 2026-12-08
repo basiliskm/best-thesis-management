@@ -7,10 +7,9 @@ import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorBody, apiErrorMessage } from '../../core/http/api-error';
 import { TranslatePipe } from '../../core/i18n/i18n.pipes';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { PASSWORD_PATTERN } from '../../shared/password';
 
 type RegisterField = 'firstname' | 'lastname' | 'email' | 'password';
-
-export const PASSWORD_PATTERN = /^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&+=]).{8,}$/;
 
 @Component({
   selector: 'app-register',

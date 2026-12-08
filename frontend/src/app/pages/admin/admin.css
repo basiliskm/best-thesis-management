@@ -1,0 +1,22 @@
+.nav-tabs .nav-link {
+  color: #5b6470;
+}
+
+.nav-tabs .nav-link.active {
+  color: var(--hf-primary);
+  font-weight: 500;
+}
+
+.account-active {
+  background: #e3f4e8;
+  color: #1e7a3c;
+}
+
+.account-inactive {
+  background: #eceef1;
+  color: #5b6470;
+}
+
+.admin-form {
+  max-width: 48rem;
+}

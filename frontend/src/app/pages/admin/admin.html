@@ -1,0 +1,248 @@
+<h1 class="h3 mb-1">{{ 'admin.title' | t }}</h1>
+<p class="text-secondary">{{ 'admin.lead' | t }}</p>
+
+<ul class="nav nav-tabs mb-3" role="tablist">
+  <li class="nav-item" role="presentation">
+    <button type="button" class="nav-link" role="tab" [class.active]="tab() === 'users'"
+            [attr.aria-selected]="tab() === 'users'" (click)="show('users')">
+      {{ 'admin.users' | t }}
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button type="button" class="nav-link" role="tab" [class.active]="tab() === 'recruiter'"
+            [attr.aria-selected]="tab() === 'recruiter'" (click)="show('recruiter')">
+      {{ 'admin.newRecruiter' | t }}
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button type="button" class="nav-link" role="tab" [class.active]="tab() === 'companies'"
+            [attr.aria-selected]="tab() === 'companies'" (click)="show('companies')">
+      {{ 'admin.companiesAndCategories' | t }}
+    </button>
+  </li>
+</ul>
+
+@if (notice(); as notice) {
+  <div class="alert alert-success py-2" role="status">{{ notice.key | t: notice.params }}</div>
+}
+@if (errorMessage(); as message) {
+  <div class="alert alert-danger py-2" role="alert">{{ message }}</div>
+}
+
+@switch (tab()) {
+  @case ('users') {
+    <!-- λογαριασμοί -->
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex flex-wrap gap-2 mb-3" role="group" [attr.aria-label]="'admin.filterByRole' | t">
+          <button type="button" class="btn btn-sm" [class.btn-hf]="role() === null"
+                  [class.btn-outline-secondary]="role() !== null" (click)="filter(null)">
+            {{ 'admin.allRoles' | t }}
+          </button>
+          @for (r of roles; track r) {
+            <button type="button" class="btn btn-sm" [class.btn-hf]="role() === r"
+                    [class.btn-outline-secondary]="role() !== r" (click)="filter(r)">
+              {{ 'role.' + r | t }}
+            </button>
+          }
+        </div>
+
+        @if (users(); as page) {
+          @if (page.content.length) {
+            <div class="table-responsive">
+              <table class="table align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>{{ 'admin.name' | t }}</th>
+                    <th>{{ 'admin.email' | t }}</th>
+                    <th>{{ 'admin.role' | t }}</th>
+                    <th>{{ 'admin.status' | t }}</th>
+                    <th class="text-end"><span class="visually-hidden">{{ 'admin.actions' | t }}</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (user of page.content; track user.uuid) {
+                    <tr [class.text-secondary]="!user.active">
+                      <td>{{ user.firstname }} {{ user.lastname }}</td>
+                      <td>{{ user.email }}</td>
+                      <td>{{ 'role.' + user.role | t }}</td>
+                      <td>
+                        <span class="hf-badge" [class.account-active]="user.active" [class.account-inactive]="!user.active">
+                          {{ (user.active ? 'admin.active' : 'admin.inactive') | t }}
+                        </span>
+                      </td>
+                      <td class="text-end">
+                        @if (isMe(user)) {
+                          <span class="small text-secondary">{{ 'admin.you' | t }}</span>
+                        } @else if (user.active) {
+                          <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="working()"
+                                  (click)="setActive(user, false)">
+                            {{ 'admin.deactivate' | t }}
+                          </button>
+                        } @else {
+                          <button type="button" class="btn btn-sm btn-outline-hf" [disabled]="working()"
+                                  (click)="setActive(user, true)">
+                            {{ 'admin.activate' | t }}
+                          </button>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            @if (page.totalPages > 1) {
+              <nav class="d-flex justify-content-center align-items-center gap-3 mt-3">
+                <button type="button" class="btn btn-sm btn-outline-hf" [disabled]="page.page === 0"
+                        (click)="loadUsers(page.page - 1)">
+                  {{ 'common.previous' | t }}
+                </button>
+                <span class="small text-secondary">
+                  {{ 'common.pageOf' | t: { page: page.page + 1, pages: page.totalPages } }}
+                </span>
+                <button type="button" class="btn btn-sm btn-outline-hf" [disabled]="page.page + 1 >= page.totalPages"
+                        (click)="loadUsers(page.page + 1)">
+                  {{ 'common.next' | t }}
+                </button>
+              </nav>
+            }
+          } @else {
+            <p class="text-secondary mb-0">{{ 'admin.noUsers' | t }}</p>
+          }
+        } @else {
+          <p class="text-secondary mb-0">{{ 'common.loading' | t }}</p>
+        }
+      </div>
+    </div>
+  }
+
+  @case ('recruiter') {
+    <!-- νέος recruiter -->
+    <div class="card admin-form">
+      <div class="card-body">
+        <p class="small text-secondary">{{ 'admin.recruiterLead' | t }}</p>
+        <form [formGroup]="recruiterForm" (ngSubmit)="createRecruiter()" novalidate>
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <label class="form-label" for="r-firstname">{{ 'register.firstname' | t }}</label>
+              <input id="r-firstname" class="form-control" formControlName="firstname"
+                     [class.is-invalid]="recruiterForm.controls.firstname.touched && recruiterForm.controls.firstname.invalid" />
+              <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="r-lastname">{{ 'register.lastname' | t }}</label>
+              <input id="r-lastname" class="form-control" formControlName="lastname"
+                     [class.is-invalid]="recruiterForm.controls.lastname.touched && recruiterForm.controls.lastname.invalid" />
+              <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="r-email">{{ 'register.email' | t }}</label>
+              <input id="r-email" type="email" class="form-control" formControlName="email" autocomplete="off"
+                     [class.is-invalid]="recruiterForm.controls.email.touched && recruiterForm.controls.email.invalid" />
+              <div class="invalid-feedback">
+                {{ (recruiterForm.controls.email.hasError('required') ? 'validation.required' : 'validation.email') | t }}
+              </div>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="r-company">{{ 'admin.company' | t }}</label>
+              <select id="r-company" class="form-select" formControlName="companyId"
+                      [class.is-invalid]="recruiterForm.controls.companyId.touched && recruiterForm.controls.companyId.invalid">
+                <option [ngValue]="null" disabled>{{ 'admin.chooseCompany' | t }}</option>
+                @for (company of companies(); track company.id) {
+                  <option [ngValue]="company.id">{{ company.name }}</option>
+                }
+              </select>
+              <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="r-password">{{ 'admin.initialPassword' | t }}</label>
+              <input id="r-password" type="password" class="form-control" formControlName="password"
+                     autocomplete="new-password"
+                     [class.is-invalid]="recruiterForm.controls.password.touched && recruiterForm.controls.password.invalid" />
+              <div class="invalid-feedback">
+                {{ (recruiterForm.controls.password.hasError('required') ? 'validation.required' : 'validation.password') | t }}
+              </div>
+              <div class="form-text">{{ 'register.passwordHint' | t }}</div>
+            </div>
+          </div>
+          <div class="d-flex justify-content-end mt-3">
+            <button type="submit" class="btn btn-hf" [disabled]="working()">{{ 'admin.createRecruiter' | t }}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  @case ('companies') {
+    <!-- εταιρείες και κατηγορίες -->
+    <div class="row g-4">
+      <section class="col-lg-7">
+        <div class="card h-100">
+          <div class="card-body">
+            <h2 class="h5">{{ 'admin.companies' | t }}</h2>
+            <form [formGroup]="companyForm" (ngSubmit)="createCompany()" novalidate class="mb-3">
+              <div class="row g-2">
+                <div class="col-sm-6">
+                  <label class="form-label small" for="c-name">{{ 'admin.companyName' | t }}</label>
+                  <input id="c-name" class="form-control" formControlName="name"
+                         [class.is-invalid]="companyForm.controls.name.touched && companyForm.controls.name.invalid" />
+                  <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label small" for="c-website">
+                    {{ 'admin.website' | t }} <span class="text-secondary">({{ 'common.optional' | t }})</span>
+                  </label>
+                  <input id="c-website" class="form-control" formControlName="website" placeholder="https://"
+                         [class.is-invalid]="companyForm.controls.website.touched && companyForm.controls.website.invalid" />
+                  <div class="invalid-feedback">{{ 'admin.websiteRule' | t }}</div>
+                </div>
+                <div class="col-12">
+                  <label class="form-label small" for="c-description">
+                    {{ 'admin.description' | t }} <span class="text-secondary">({{ 'common.optional' | t }})</span>
+                  </label>
+                  <textarea id="c-description" class="form-control" rows="2" formControlName="description"></textarea>
+                </div>
+              </div>
+              <div class="d-flex justify-content-end mt-2">
+                <button type="submit" class="btn btn-sm btn-hf" [disabled]="working()">{{ 'admin.addCompany' | t }}</button>
+              </div>
+            </form>
+            <ul class="list-group list-group-flush">
+              @for (company of companies(); track company.id) {
+                <li class="list-group-item px-0 d-flex justify-content-between gap-2">
+                  <span>{{ company.name }}</span>
+                  @if (company.website) {
+                    <a class="small" [href]="company.website" target="_blank" rel="noopener">{{ company.website }}</a>
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="col-lg-5">
+        <div class="card h-100">
+          <div class="card-body">
+            <h2 class="h5">{{ 'home.categories' | t }}</h2>
+            <form [formGroup]="categoryForm" (ngSubmit)="createCategory()" novalidate class="mb-3">
+              <label class="form-label small" for="cat-name">{{ 'admin.categoryName' | t }}</label>
+              <div class="input-group has-validation">
+                <input id="cat-name" class="form-control" formControlName="name"
+                       [class.is-invalid]="categoryForm.controls.name.touched && categoryForm.controls.name.invalid" />
+                <button type="submit" class="btn btn-hf" [disabled]="working()">{{ 'admin.add' | t }}</button>
+                <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
+              </div>
+            </form>
+            <div class="d-flex flex-wrap gap-2">
+              @for (category of categories(); track category.id) {
+                <span class="category-chip">{{ category.name }}</span>
+              }
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  }
+}
