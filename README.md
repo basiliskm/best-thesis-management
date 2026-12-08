@@ -1,8 +1,8 @@
-# HireFlow · Jobs and hiring
+# GalAxis · Find Your Career Universe
 
 Final project for **Coding Factory 10** (AUEB).
 
-HireFlow is a job board with a hiring pipeline:
+GalAxis is a job board with a hiring pipeline:
 
 - companies publish job postings;
 - candidates apply with their CV;
@@ -10,6 +10,8 @@ HireFlow is a job board with a hiring pipeline:
 - when the openings are filled, the posting closes and the remaining candidates are told automatically.
 
 It is a Spring Boot REST API with an Angular frontend. The full design is in [docs/01-domain-model.md](docs/01-domain-model.md).
+
+The project's working name was HireFlow, and the code still uses it internally: the Java package `gr.aueb.cf.hireflow`, the database and Docker container `hireflow`, and the Postman files.
 
 > Status: **in progress**. The backend covers the whole hiring flow: accounts and roles, companies, the job catalogue, applications with CVs, screening, interview rounds, offers and the automatic closing of a filled posting. The frontend, in Greek and English, has login, registration, the catalogue, applying, the candidate's applications, for recruiters the whole life of a posting (create, edit, publish, close, and its pipeline), and an administration page. A Postman collection walks through the whole API. Still to come: the final clean-up (see §10 of the domain model).
 
