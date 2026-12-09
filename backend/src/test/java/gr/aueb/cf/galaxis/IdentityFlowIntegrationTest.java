@@ -3,6 +3,7 @@ package gr.aueb.cf.galaxis;
 import com.jayway.jsonpath.JsonPath;
 import gr.aueb.cf.galaxis.authentication.AuthenticationService;
 import gr.aueb.cf.galaxis.authentication.JwtService;
+import gr.aueb.cf.galaxis.authentication.StandingUsers;
 import gr.aueb.cf.galaxis.authentication.VerificationService;
 import gr.aueb.cf.galaxis.model.User;
 import io.jsonwebtoken.Claims;
@@ -66,6 +67,7 @@ class IdentityFlowIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private JwtService jwtService;
     @Autowired private RecordingMailSender mailbox;
+    @Autowired private StandingUsers standingUsers;
 
     static class RecordingMailSender implements MailSender {
         private final Map<String, BlockingQueue<SimpleMailMessage>> inboxes = new ConcurrentHashMap<>();
@@ -181,6 +183,28 @@ class IdentityFlowIntegrationTest {
 
     private static String wrongCode(String right) {
         return right.equals("11111") ? "22222" : "11111";
+    }
+
+    @Test
+    void theStandingUsersAreThereAndLogIn() throws Exception {
+        standingUsers.run(null);
+
+        for (String username : List.of("admin", "basiliskm", "stef")) {
+            login(username, StandingUsers.PASSWORD).andExpect(status().isOk());
+        }
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM user_credentials WHERE username IN ('admin', 'basiliskm', 'stef')",
+                Integer.class)).isEqualTo(3);
+        assertThat(jdbc.queryForList("""
+                SELECT v.ucode FROM user_roles r
+                JOIN user_credentials c ON c.user_id = r.user_id JOIN code_list_values v ON v.id = r.role_id
+                WHERE c.username IN ('basiliskm', 'stef')""", String.class))
+                .containsExactly("ROLE_CANDIDATE", "ROLE_CANDIDATE");
+        assertThat(jdbc.queryForObject("""
+                SELECT v.ucode FROM user_details d
+                JOIN user_credentials c ON c.user_id = d.user_id JOIN code_list_values v ON v.id = d.job_category_id
+                WHERE c.username = 'stef'""", String.class)).isEqualTo("CAT_FULL_STACK");
+        assertThat(jdbc.queryForObject("SELECT created_by FROM users WHERE id = ?", Long.class, userId("basiliskm")))
+                .isZero();
     }
 
     private ResultActions login(String username, String password) throws Exception {

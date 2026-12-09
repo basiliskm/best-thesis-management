@@ -88,7 +88,7 @@ Errors map to HTTP status codes in `core/ErrorHandler`:
 - `POST /api/auth/logout` ends every token of the user issued before it; an old token then gets `401 TOKEN_REVOKED`.
 - Every signup, login (successful or not), logout and password reset is written to `user_log`, with the IP and the browser.
 - An admin creates companies (`POST /api/companies`) and then recruiters for them (`POST /api/users/recruiters`).
-- The first admin is created at start-up from `ADMIN_USERNAME` (default `admin`), `ADMIN_EMAIL` and `ADMIN_PASSWORD`, only if no admin exists yet.
+- **Standing accounts for development:** every new database gets the admin `admin` (admin@galaxis.local) and the candidates `basiliskm` and `stef`, all with the password `Admin12345!`. Accounts that already exist are never changed. On a real deployment, set `STANDING_USERS=false`: the first admin then comes from `ADMIN_USERNAME` (default `admin`), `ADMIN_EMAIL` and `ADMIN_PASSWORD`, only if no admin exists yet.
 - Every table records who created and last changed each row (`created_by`, `updated_by`); writes without a logged-in user are signed by the system user (id 0). Details: [docs/02-identity-and-audit.md](docs/02-identity-and-audit.md).
 
 Access is checked at two levels:
@@ -150,7 +150,7 @@ A posting or application that someone may not see returns **404**, not 403, so i
 - **Flyway, with Hibernate set to `validate`.** The schema is versioned SQL that a reviewer can read. Hibernate only checks that the entities match the schema, so a typo in an entity fails at start-up instead of silently altering the database.
 - **The token subject is the user's UUID, not the email.** A UUID never changes, and a JWT payload can be read by anyone who holds the token.
 - **The user is reloaded on every request.** A deactivated account is locked out at once, without waiting for its token to expire.
-- **The first admin comes from `.env`, not from a migration.** A seeded password would be public in the repository and identical on every install.
+- **The standing accounts come from code, not from a migration,** and only when they are missing. Their password is public, so `STANDING_USERS=false` turns them off on a real deployment. There the first admin comes from `.env`, and its password never enters the repository.
 - **Visibility is added by the server, not chosen by the client.** The filters a user picks are combined with a visibility rule (`JobSpecification.visibleTo`) that is always applied. A screen that forgot to send a filter could therefore never show another company's drafts.
 - **Rules inside the entities.** An `Application` cannot reach an invalid state from any service, test or future endpoint. The services only add the rules that need more than one aggregate, such as the number of free openings.
 - **Optimistic locking on the posting.** Two recruiters making an offer for the last opening at the same moment: the posting is loaded with `OPTIMISTIC_FORCE_INCREMENT`, so the second transaction fails with 409 instead of creating two offers for one opening.
@@ -194,7 +194,7 @@ The language is switched from the navbar, at once and without a reload, and the 
 1. **Configuration.** Copy `.env.example` to `.env` and fill in the empty values. Both docker compose and the backend read this file.
    - The two MySQL passwords.
    - `JWT_SECRET_KEY`: for example `openssl rand -base64 48`. The backend does not start without it.
-   - `ADMIN_PASSWORD`: the password of the first admin.
+   - `ADMIN_PASSWORD`: the password of the first admin when the standing accounts are off (`STANDING_USERS=false`).
    - `UPLOAD_DIR` (optional): where CVs are stored. The default is `backend/uploads`, which git ignores.
 
 2. **Database:**
@@ -239,13 +239,13 @@ The repository tests start a real MySQL with Testcontainers. Without Docker they
 [postman/](postman/) holds a collection of 48 requests that walks through the whole API in order: the admin creates a company and a recruiter, a candidate signs up with the code from the email, the recruiter publishes a job, the candidate applies with [sample-cv.pdf](postman/sample-cv.pdf), and the application goes through screening, an interview and an offer until the job is filled. Then a folder checks what each role may not do (401, 403, 404), and the last two log out and set a new password. The email codes are read from Mailpit, so it must be running (`docker compose up -d`).
 
 1. Import `GalAxis.postman_collection.json` and `GalAxis.local.postman_environment.json`, and choose the **GalAxis local** environment.
-2. Set `adminEmail` and `adminPassword` to the values of `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env`.
+2. The environment already holds the standing admin (`admin@galaxis.local`, `Admin12345!`). With `STANDING_USERS=false`, set `adminEmail` and `adminPassword` to `ADMIN_EMAIL` and `ADMIN_PASSWORD` of `.env`.
 3. Run the collection. Every run uses new emails and names, so it can run again on the same database.
 
 Each request saves what the next ones need (tokens, UUIDs) and tests its status code and key fields. The collection is generated by [postman/collection.py](postman/collection.py), which can also run the same steps against the local backend:
 
 ```bash
-python postman/collection.py verify   # reads the admin login from .env and never prints the password
+python postman/collection.py verify   # logs in as the standing admin (or the admin of .env) and never prints the password
 ```
 
 ## Build for deployment

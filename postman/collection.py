@@ -32,7 +32,9 @@ PASSWORDS = {'password': '{{password}}', 'confirmPassword': '{{password}}'}
 INTERVIEW_AT = "pm.collectionVariables.set('interviewAt', new Date(Date.now() + 7 * 86400000).toISOString());"
 
 FOLDERS = [
-    ('1. Setup (admin)', 'The administrator creates a company and a recruiter for it. Set adminEmail and adminPassword in the environment first (the values of ADMIN_EMAIL and ADMIN_PASSWORD in .env). The login accepts the username or the email.', [
+    ('1. Setup (admin)', 'The administrator creates a company and a recruiter for it. The environment already holds the standing '
+                         'admin (admin@galaxis.local, Admin12345!); with STANDING_USERS=false, use ADMIN_EMAIL and '
+                         'ADMIN_PASSWORD of .env instead. The login accepts the username or the email.', [
         step('Log in as admin', 'POST', '/api/auth/login',
              body={'username': '{{adminEmail}}', 'password': '{{adminPassword}}'},
              save={ADMIN: 'token'}, check={'user.role': 'ADMIN'},
@@ -253,8 +255,8 @@ def write():
         'values': [
             {'key': 'baseUrl', 'value': 'http://localhost:8080', 'type': 'default', 'enabled': True},
             {'key': 'mailpitUrl', 'value': 'http://localhost:8025', 'type': 'default', 'enabled': True},
-            {'key': 'adminEmail', 'value': '', 'type': 'default', 'enabled': True},
-            {'key': 'adminPassword', 'value': '', 'type': 'secret', 'enabled': True},
+            {'key': 'adminEmail', 'value': 'admin@galaxis.local', 'type': 'default', 'enabled': True},
+            {'key': 'adminPassword', 'value': 'Admin12345!', 'type': 'secret', 'enabled': True},
             {'key': 'password', 'value': 'Postman#2027', 'type': 'default', 'enabled': True},
             {'key': 'newPassword', 'value': 'Postman#2028', 'type': 'default', 'enabled': True},
         ],
@@ -291,8 +293,10 @@ def sample_pdf():
 def verify(env_path):
     env = dict(line.split('=', 1) for line in pathlib.Path(env_path).read_text(encoding='utf-8').splitlines()
                if '=' in line and not line.startswith('#'))
+    standing = env.get('STANDING_USERS', 'true').strip().lower() != 'false'
     variables = {'baseUrl': 'http://localhost:8080', 'mailpitUrl': 'http://localhost:8025',
-                 'adminEmail': env['ADMIN_EMAIL'].strip(), 'adminPassword': env['ADMIN_PASSWORD'].strip(),
+                 'adminEmail': 'admin@galaxis.local' if standing else env['ADMIN_EMAIL'].strip(),
+                 'adminPassword': 'Admin12345!' if standing else env['ADMIN_PASSWORD'].strip(),
                  'password': 'Postman#2027', 'newPassword': 'Postman#2028'}
     secret = variables['adminPassword']
 

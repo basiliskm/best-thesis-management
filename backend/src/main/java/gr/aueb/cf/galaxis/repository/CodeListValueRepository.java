@@ -16,6 +16,8 @@ public interface CodeListValueRepository extends JpaRepository<CodeListValue, Lo
 
     boolean existsByUcode(String ucode);
 
+    Optional<CodeListValue> findByUcode(String ucode);
+
     boolean existsByListCodeAndDescriptionIgnoreCase(String listCode, String description);
 
     @Query("select coalesce(max(v.displayOrder), 0) from CodeListValue v where v.listCode = :listCode")

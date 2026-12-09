@@ -8,7 +8,7 @@
   "item": [
     {
       "name": "1. Setup (admin)",
-      "description": "The administrator creates a company and a recruiter for it. Set adminEmail and adminPassword in the environment first (the values of ADMIN_EMAIL and ADMIN_PASSWORD in .env). The login accepts the username or the email.",
+      "description": "The administrator creates a company and a recruiter for it. The environment already holds the standing admin (admin@galaxis.local, Admin12345!); with STANDING_USERS=false, use ADMIN_EMAIL and ADMIN_PASSWORD of .env instead. The login accepts the username or the email.",
       "item": [
         {
           "name": "Log in as admin",
