@@ -17,8 +17,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mail.MailSender;
-import org.springframework.mail.SimpleMailMessage;
+import jakarta.mail.Part;
+import jakarta.mail.internet.MimeBodyPart;
+import jakarta.mail.internet.MimeMessage;
+import jakarta.mail.internet.MimeMultipart;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -27,6 +30,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -69,28 +73,63 @@ class IdentityFlowIntegrationTest {
     @Autowired private RecordingMailSender mailbox;
     @Autowired private StandingUsers standingUsers;
 
-    static class RecordingMailSender implements MailSender {
-        private final Map<String, BlockingQueue<SimpleMailMessage>> inboxes = new ConcurrentHashMap<>();
+    record Mail(List<String> to, String subject, String text, String html, boolean logo) {
+        static Mail of(MimeMessage message) throws Exception {
+            message.saveChanges();
+            List<String> to = new ArrayList<>();
+            for (var address : message.getAllRecipients()) {
+                to.add(address.toString());
+            }
+            List<Part> leaves = new ArrayList<>();
+            collect(message, leaves);
+            String text = null;
+            String html = null;
+            boolean logo = false;
+            for (Part part : leaves) {
+                if (part.isMimeType("text/plain")) {
+                    text = (String) part.getContent();
+                } else if (part.isMimeType("text/html")) {
+                    html = (String) part.getContent();
+                } else if (part.isMimeType("image/png")) {
+                    logo |= "<logo>".equals(((MimeBodyPart) part).getContentID());
+                }
+            }
+            return new Mail(to, message.getSubject(), text, html, logo);
+        }
+
+        private static void collect(Part part, List<Part> leaves) throws Exception {
+            if (part.getContent() instanceof MimeMultipart multipart) {
+                for (int i = 0; i < multipart.getCount(); i++) {
+                    collect(multipart.getBodyPart(i), leaves);
+                }
+            } else {
+                leaves.add(part);
+            }
+        }
+    }
+
+    static class RecordingMailSender extends JavaMailSenderImpl {
+        private final Map<String, BlockingQueue<Mail>> inboxes = new ConcurrentHashMap<>();
 
         @Override
-        public void send(SimpleMailMessage message) {
-            for (String to : message.getTo()) {
-                inbox(to).add(message);
+        protected void doSend(MimeMessage[] mimeMessages, Object[] originalMessages) {
+            try {
+                for (MimeMessage message : mimeMessages) {
+                    Mail mail = Mail.of(message);
+                    for (String to : mail.to()) {
+                        inbox(to).add(mail);
+                    }
+                }
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
             }
         }
 
-        @Override
-        public void send(SimpleMailMessage... messages) {
-            for (SimpleMailMessage message : messages) {
-                send(message);
-            }
-        }
-
-        SimpleMailMessage next(String to, Duration wait) throws InterruptedException {
+        Mail next(String to, Duration wait) throws InterruptedException {
             return inbox(to).poll(wait.toMillis(), TimeUnit.MILLISECONDS);
         }
 
-        private BlockingQueue<SimpleMailMessage> inbox(String to) {
+        private BlockingQueue<Mail> inbox(String to) {
             return inboxes.computeIfAbsent(to, address -> new LinkedBlockingQueue<>());
         }
     }
@@ -133,13 +172,13 @@ class IdentityFlowIntegrationTest {
         return JsonPath.read(started.andReturn().getResponse().getContentAsString(), "$.verificationId");
     }
 
-    private SimpleMailMessage mailTo(String email, Duration wait) throws InterruptedException {
+    private Mail mailTo(String email, Duration wait) throws InterruptedException {
         return mailbox.next(User.normalizeEmail(email), wait);
     }
 
-    private static String codeIn(SimpleMailMessage mail) {
+    private static String codeIn(Mail mail) {
         assertThat(mail).as("the email with the code").isNotNull();
-        Matcher digits = Pattern.compile("[0-9]{5}").matcher(mail.getText());
+        Matcher digits = Pattern.compile("[0-9]{5}").matcher(mail.text());
         assertThat(digits.find()).as("a 5-digit code in the email").isTrue();
         return digits.group();
     }
@@ -161,7 +200,8 @@ class IdentityFlowIntegrationTest {
     private ResultActions completeRegistration(String username, String email, String token) throws Exception {
         String body = """
                 {"username": "%s", "email": "%s", "password": "%s", "confirmPassword": "%s", "firstname": "Maria",
-                 "lastname": "Papadopoulou", "employmentStatusId": %d, "jobCategoryId": %d, "verificationToken": "%s"}
+                 "lastname": "Papadopoulou", "employmentStatusId": %d, "jobCategoryId": %d, "verificationToken": "%s",
+                 "language": "el"}
                 """.formatted(username, email, PASSWORD, PASSWORD, valueId("EMP_FULL_TIME"), valueId("CAT_BACKEND"),
                 token);
         return mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(body)
@@ -170,7 +210,11 @@ class IdentityFlowIntegrationTest {
 
     private ResultActions register(String username, String email) throws Exception {
         String id = verificationId(requestSignupCode(username, email).andExpect(status().isAccepted()));
-        return completeRegistration(username, email, verifiedToken(id, email));
+        ResultActions registered = completeRegistration(username, email, verifiedToken(id, email));
+        if (registered.andReturn().getResponse().getStatus() == 201) {
+            assertThat(mailTo(email, Duration.ofSeconds(10))).as("the welcome email").isNotNull();
+        }
+        return registered;
     }
 
     private ResultActions resetPassword(String token, String password, String confirm) throws Exception {
@@ -276,6 +320,23 @@ class IdentityFlowIntegrationTest {
     }
 
     @Test
+    void aSuccessfulSignupSendsAWelcomeEmailWithTheLogo() throws Exception {
+        String username = unique("nikos");
+        String email = username + "@example.com";
+
+        String id = verificationId(requestSignupCode(username, email).andExpect(status().isAccepted()));
+        completeRegistration(username, email, verifiedToken(id, email)).andExpect(status().isCreated());
+
+        Mail welcome = mailTo(email, Duration.ofSeconds(10));
+        assertThat(welcome).as("the welcome email").isNotNull();
+        assertThat(welcome.subject()).isEqualTo("Καλώς ήρθες στο GalAxis, Maria!");
+        assertThat(welcome.html()).contains("cid:logo").contains(username).contains("Backend");
+        assertThat(welcome.text()).contains(username);
+        // Το λογότυπο ταξιδεύει μέσα στο email, ως PNG.
+        assertThat(welcome.logo()).as("the logo as an inline PNG").isTrue();
+    }
+
+    @Test
     void theSameEmailOrUsernameIsRefusedBeforeAnyCodeIsSent() throws Exception {
         String username = unique("eleni");
         register(username, username + "@example.com").andExpect(status().isCreated());
@@ -316,12 +377,14 @@ class IdentityFlowIntegrationTest {
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.resendAfterSeconds").value(VerificationService.RESEND_AFTER.toSeconds()))
                 .andExpect(jsonPath("$.expiresAt").exists()));
-        SimpleMailMessage mail = mailTo(email, Duration.ofSeconds(10));
+        Mail mail = mailTo(email, Duration.ofSeconds(10));
         String code = codeIn(mail);
 
-        assertThat(mail.getTo()).containsExactly(email.toLowerCase());
-        assertThat(mail.getSubject()).contains("εγγραφής");
-        assertThat(mail.getText()).contains("10 λεπτά");
+        assertThat(mail.to()).containsExactly(email.toLowerCase());
+        assertThat(mail.subject()).contains("εγγραφής");
+        assertThat(mail.text()).contains("10 λεπτά");
+        assertThat(mail.html()).contains("Κωδικός εκτόξευσης").contains(">" + code + "<");
+        assertThat(mail.logo()).isTrue();
 
         Map<String, Object> row = jdbc.queryForMap("""
                 SELECT p.ucode AS purpose, v.code_hash, v.user_id, v.attempts, v.verified_at, v.used_at, v.ip,
@@ -531,11 +594,11 @@ class IdentityFlowIntegrationTest {
             login(username, "Wrong#123").andExpect(status().isUnauthorized());
         }
 
-        SimpleMailMessage mail;
+        Mail mail;
         String verification = verificationId(requestResetCode(email.toUpperCase(), "en")
                 .andExpect(status().isAccepted()));
         mail = mailTo(email, Duration.ofSeconds(10));
-        assertThat(mail.getSubject()).isEqualTo("GalAxis: your password reset code");
+        assertThat(mail.subject()).isEqualTo("GalAxis: your password reset code");
         String token = JsonPath.read(verify(verification, codeIn(mail)).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(), "$.verificationToken");
 

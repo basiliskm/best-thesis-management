@@ -1,0 +1,87 @@
+<!-- Το σώμα του email καλωσορίσματος (WelcomeMail), μέσα στο layout.html. -->
+          <!-- η κάρτα πληρώματος -->
+          <tr>
+            <td bgcolor="#ffffff" style="background:#ffffff;padding:32px 32px 8px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"
+                     style="border:2px dashed #c7d0f5;border-radius:16px;">
+                <tr>
+                  <td style="padding:18px 22px;">
+                    <div style="font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#3b4fd8;">&#128640; {{cardTitle}}</div>
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:12px;">
+                      <tr>
+                        <td style="padding:6px 0;font-size:13px;color:#5b6470;width:40%;">{{usernameLabel}}</td>
+                        <td style="padding:6px 0;font-size:15px;color:#161c52;font-weight:700;">{{username}}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:6px 0;font-size:13px;color:#5b6470;">{{specialtyLabel}}</td>
+                        <td style="padding:6px 0;font-size:15px;color:#161c52;font-weight:700;">{{specialty}}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:6px 0;font-size:13px;color:#5b6470;">{{sinceLabel}}</td>
+                        <td style="padding:6px 0;font-size:15px;color:#161c52;font-weight:700;">{{since}}</td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- τα τρία πρώτα βήματα -->
+          <tr>
+            <td bgcolor="#ffffff" style="background:#ffffff;padding:24px 32px 8px;">
+              <h2 style="margin:0 0 16px;font-size:18px;color:#161c52;">{{stepsTitle}}</h2>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td width="44" valign="top" style="padding:0 0 18px;">
+                    <div style="width:32px;height:32px;line-height:32px;border-radius:16px;background:#5b77ff;color:#ffffff;font-weight:700;text-align:center;font-size:15px;">1</div>
+                  </td>
+                  <td valign="top" style="padding:0 0 18px;">
+                    <div style="font-size:15px;font-weight:700;color:#161c52;">{{step1Title}}</div>
+                    <div style="font-size:14px;line-height:1.55;color:#5b6470;margin-top:2px;">{{step1Text}}</div>
+                  </td>
+                </tr>
+                <tr>
+                  <td width="44" valign="top" style="padding:0 0 18px;">
+                    <div style="width:32px;height:32px;line-height:32px;border-radius:16px;background:#3b4fd8;color:#ffffff;font-weight:700;text-align:center;font-size:15px;">2</div>
+                  </td>
+                  <td valign="top" style="padding:0 0 18px;">
+                    <div style="font-size:15px;font-weight:700;color:#161c52;">{{step2Title}}</div>
+                    <div style="font-size:14px;line-height:1.55;color:#5b6470;margin-top:2px;">{{step2Text}}</div>
+                  </td>
+                </tr>
+                <tr>
+                  <td width="44" valign="top" style="padding:0 0 18px;">
+                    <div style="width:32px;height:32px;line-height:32px;border-radius:16px;background:#161c52;color:#fcd34d;font-weight:700;text-align:center;font-size:15px;">3</div>
+                  </td>
+                  <td valign="top" style="padding:0 0 18px;">
+                    <div style="font-size:15px;font-weight:700;color:#161c52;">{{step3Title}}</div>
+                    <div style="font-size:14px;line-height:1.55;color:#5b6470;margin-top:2px;">{{step3Text}}</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- το κουμπί -->
+          <tr>
+            <td align="center" bgcolor="#ffffff" style="background:#ffffff;padding:8px 32px 32px;">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td align="center" bgcolor="#fcd34d" style="border-radius:999px;background:#fcd34d;">
+                    <a href="{{ctaUrl}}" target="_blank"
+                       style="display:inline-block;padding:14px 32px;font-size:16px;font-weight:700;color:#161c52;text-decoration:none;border-radius:999px;">{{cta}} &#8594;</a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- ασφάλεια -->
+          <tr>
+            <td bgcolor="#f6f8ff" style="background:#f6f8ff;border-top:1px solid #e3e8f8;border-radius:0 0 20px 20px;padding:20px 32px;">
+              <p style="margin:0;font-size:13px;line-height:1.6;color:#5b6470;">{{notYou}}
+                <a href="{{resetUrl}}" target="_blank" style="color:#3b4fd8;font-weight:700;">{{notYouLink}}</a></p>
+            </td>
+          </tr>
+

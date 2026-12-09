@@ -1,5 +1,6 @@
 package gr.aueb.cf.galaxis.service;
 
+import gr.aueb.cf.galaxis.authentication.CandidateRegistered;
 import gr.aueb.cf.galaxis.authentication.ClientInfo;
 import gr.aueb.cf.galaxis.authentication.LoginHistory;
 import gr.aueb.cf.galaxis.authentication.VerificationService;
@@ -27,6 +28,7 @@ import gr.aueb.cf.galaxis.repository.RecruiterProfileRepository;
 import gr.aueb.cf.galaxis.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -47,6 +49,7 @@ public class UserService implements IUserService {
     private final VerificationService verificationService;
     private final PasswordEncoder passwordEncoder;
     private final Mapper mapper;
+    private final ApplicationEventPublisher events;
 
     @Override
     @Transactional(rollbackFor = { EntityAlreadyExistsException.class, EntityInvalidArgumentException.class,
@@ -71,6 +74,9 @@ public class UserService implements IUserService {
         user.changeProfile(lists.employmentStatus(), lists.jobCategory());
         user = userRepository.save(user);
         loginHistory.record(user, LoginEvent.SIGNUP, client);
+        // Το email καλωσορίσματος φεύγει μετά το commit, από τον WelcomeMailer.
+        events.publishEvent(new CandidateRegistered(user.getUuid(), user.getEmail(), user.getFirstname(),
+                user.getUsername(), lists.jobCategory().getDescription(), dto.language()));
 
         log.info("Candidate registered uuid={}", user.getUuid());
         return mapper.mapToUserReadOnlyDTO(user);

@@ -130,7 +130,7 @@ export class Register implements OnInit {
     const details = this.details();
     const { password, confirmPassword } = this.passwordForm.getRawValue();
     this.auth
-      .register({ ...details, password, confirmPassword, verificationToken: this.token })
+      .register({ ...details, password, confirmPassword, verificationToken: this.token, language: this.i18n.lang() })
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: () =>

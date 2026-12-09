@@ -142,6 +142,7 @@ describe('Register', () => {
       password: 'Str0ng!pass',
       confirmPassword: 'Str0ng!pass',
       verificationToken: 'token-1',
+      language: 'en',
     });
     expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { registered: 1 }, state: { username: 'maria_p' } });
   });
@@ -177,7 +178,7 @@ describe('Register', () => {
     expect(verify).toHaveBeenCalledOnce();
 
     setPasswords('Str0ng!pass', 'Str0ng!pass');
-    expect(register).toHaveBeenLastCalledWith(expect.objectContaining({ username: 'maria_p2', verificationToken: 'token-1' }));
+    expect(register).toHaveBeenLastCalledWith(expect.objectContaining({ username: 'maria_p2', verificationToken: 'token-1', language: 'en' }));
   });
 
   it('starts again with a new code when the confirmation has expired', () => {

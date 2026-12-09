@@ -1,5 +1,7 @@
 package gr.aueb.cf.galaxis.service;
 
+import gr.aueb.cf.galaxis.authentication.CandidateRegistered;
+import org.springframework.context.ApplicationEventPublisher;
 import gr.aueb.cf.galaxis.authentication.ClientInfo;
 import gr.aueb.cf.galaxis.authentication.LoginHistory;
 import gr.aueb.cf.galaxis.authentication.VerificationService;
@@ -64,6 +66,7 @@ class UserServiceTest {
     @Mock private VerificationService verificationService;
     @Mock private PasswordEncoder passwordEncoder;
     @Spy private Mapper mapper;
+    @Mock private ApplicationEventPublisher events;
 
     private UserService userService;
 
@@ -76,12 +79,12 @@ class UserServiceTest {
     @BeforeEach
     void setUp() {
         userService = new UserService(userRepository, recruiterProfileRepository, companyRepository,
-                codeListService, loginHistory, verificationService, passwordEncoder, mapper);
+                codeListService, loginHistory, verificationService, passwordEncoder, mapper, events);
     }
 
     private static CandidateRegisterDTO candidate(String username, String email) {
         return new CandidateRegisterDTO(username, email, "Secret#123", "Secret#123", "Maria", "Papadopoulou",
-                1L, 2L, "token");
+                1L, 2L, "token", "el");
     }
 
     private static CandidateSignupDTO signup(String username, String email) {
@@ -119,6 +122,9 @@ class UserServiceTest {
         assertThat(result.role()).isEqualTo("CANDIDATE");
         assertThat(result.employmentStatus()).isEqualTo("EMP_FULL_TIME");
         assertThat(result.jobCategory()).isEqualTo("CAT_BACKEND");
+
+        verify(events).publishEvent(new CandidateRegistered(saved.getValue().getUuid(), "maria@example.com", "Maria", "maria.p",
+                "Backend", "el"));
     }
 
     @Test
@@ -130,6 +136,7 @@ class UserServiceTest {
                 .hasFieldOrPropertyWithValue("code", "EmailAlreadyExists");
         verify(userRepository, never()).save(any());
         verifyNoInteractions(loginHistory);
+        verifyNoInteractions(events);
     }
 
     @Test

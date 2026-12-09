@@ -33,7 +33,7 @@ export interface SignupRequest {
   language: 'el' | 'en';
 }
 
-export interface RegisterRequest extends Omit<SignupRequest, 'language'> {
+export interface RegisterRequest extends SignupRequest {
   password: string;
   confirmPassword: string;
   verificationToken: string;

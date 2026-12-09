@@ -39,7 +39,10 @@ public record CandidateRegisterDTO(
         Long jobCategoryId,
 
         @NotBlank @Size(max = 100)
-        String verificationToken
+        String verificationToken,
+
+        @Pattern(regexp = MailLanguage.REGEX, message = MailLanguage.MESSAGE)
+        String language
 ) {
     @JsonIgnore
     @AssertTrue(message = "the two passwords must be the same")
