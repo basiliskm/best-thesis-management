@@ -1,0 +1,8 @@
+package gr.aueb.cf.galaxis.model;
+
+public enum LoginEvent {
+    LOGIN_OK,
+    LOGIN_FAIL,
+    LOGOUT,
+    SIGNUP
+}

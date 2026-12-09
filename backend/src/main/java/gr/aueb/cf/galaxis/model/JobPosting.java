@@ -3,10 +3,12 @@ package gr.aueb.cf.galaxis.model;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidStateException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityNotAuthorizedException;
+import gr.aueb.cf.galaxis.model.converter.EmploymentTypeConverter;
+import gr.aueb.cf.galaxis.model.converter.JobPostingStatusConverter;
+import gr.aueb.cf.galaxis.model.converter.WorkModeConverter;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -18,8 +20,6 @@ import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
 import java.util.Objects;
@@ -55,23 +55,21 @@ public class JobPosting extends AbstractEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "category_id", nullable = false)
-    private Category category;
+    private CodeListValue category;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "created_by_id", nullable = false, updatable = false)
-    private User createdBy;
+    @JoinColumn(name = "author_id", nullable = false, updatable = false)
+    private User author;
 
     @Column(length = 100)
     private String location;
 
-    @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.VARCHAR)
-    @Column(name = "work_mode", nullable = false, length = 20)
+    @Convert(converter = WorkModeConverter.class)
+    @Column(name = "work_mode_id", nullable = false)
     private WorkMode workMode;
 
-    @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.VARCHAR)
-    @Column(name = "employment_type", nullable = false, length = 20)
+    @Convert(converter = EmploymentTypeConverter.class)
+    @Column(name = "employment_type_id", nullable = false)
     private EmploymentType employmentType;
 
     @Column(name = "salary_min")
@@ -86,9 +84,8 @@ public class JobPosting extends AbstractEntity {
     @Column(name = "application_deadline")
     private LocalDate applicationDeadline;
 
-    @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.VARCHAR)
-    @Column(nullable = false, length = 20)
+    @Convert(converter = JobPostingStatusConverter.class)
+    @Column(name = "status_id", nullable = false)
     private JobPostingStatus status;
 
     // δημιουργία
@@ -100,7 +97,7 @@ public class JobPosting extends AbstractEntity {
         }
         JobPosting posting = new JobPosting();
         posting.company = recruiter.getCompany();
-        posting.createdBy = recruiter.getUser();
+        posting.author = recruiter.getUser();
         posting.status = JobPostingStatus.DRAFT;
         posting.applyDetails(details);
         return posting;
@@ -196,7 +193,7 @@ public class JobPosting extends AbstractEntity {
         if (details.description() == null || details.description().isBlank()) {
             throw new EntityInvalidArgumentException(CODE, "Description is required");
         }
-        if (details.category() == null) {
+        if (details.category() == null || !details.category().belongsTo(CodeLists.JOB_CATEGORY)) {
             throw new EntityInvalidArgumentException(CODE, "A category is required");
         }
         if (details.workMode() == null || details.employmentType() == null) {

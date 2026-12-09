@@ -1,12 +1,14 @@
 package gr.aueb.cf.galaxis.service;
 
+import gr.aueb.cf.galaxis.TestMySql;
 import gr.aueb.cf.galaxis.core.ClockConfig;
 import gr.aueb.cf.galaxis.core.JpaAuditingConfig;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidStateException;
 import gr.aueb.cf.galaxis.mapper.Mapper;
 import gr.aueb.cf.galaxis.model.Application;
 import gr.aueb.cf.galaxis.model.ApplicationStatus;
-import gr.aueb.cf.galaxis.model.Category;
+import gr.aueb.cf.galaxis.model.CodeListValue;
+import gr.aueb.cf.galaxis.model.CodeLists;
 import gr.aueb.cf.galaxis.model.Company;
 import gr.aueb.cf.galaxis.model.EmploymentType;
 import gr.aueb.cf.galaxis.model.JobPosting;
@@ -17,7 +19,7 @@ import gr.aueb.cf.galaxis.model.StoredFile;
 import gr.aueb.cf.galaxis.model.User;
 import gr.aueb.cf.galaxis.model.WorkMode;
 import gr.aueb.cf.galaxis.repository.ApplicationRepository;
-import gr.aueb.cf.galaxis.repository.CategoryRepository;
+import gr.aueb.cf.galaxis.repository.CodeListValueRepository;
 import gr.aueb.cf.galaxis.repository.CompanyRepository;
 import gr.aueb.cf.galaxis.repository.JobPostingRepository;
 import gr.aueb.cf.galaxis.repository.RecruiterProfileRepository;
@@ -29,6 +31,7 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Sort;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -38,7 +41,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -64,13 +66,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ConcurrentOfferTest {
     @Container
     @ServiceConnection
-    static final MySQLContainer<?> MYSQL = new MySQLContainer<>(DockerImageName.parse("mysql:8.0"));
+    static final MySQLContainer<?> MYSQL = TestMySql.container();
 
     private static final StoredFile CV = new StoredFile("cv.pdf", "application/pdf", 1_000, "2026/12/cv.pdf");
 
     @Autowired private IApplicationService applicationService;
     @Autowired private PlatformTransactionManager transactionManager;
-    @Autowired private CategoryRepository categoryRepository;
+    @Autowired private CodeListValueRepository codeListValueRepository;
     @Autowired private CompanyRepository companyRepository;
     @Autowired private UserRepository userRepository;
     @Autowired private RecruiterProfileRepository recruiterProfileRepository;
@@ -104,10 +106,10 @@ class ConcurrentOfferTest {
         String run = UUID.randomUUID().toString().substring(0, 8);
 
         inTransaction(() -> {
-            Category backend = categoryRepository.findAll().getFirst();
+            CodeListValue backend = codeListValueRepository.findAllByListCodeAndActiveTrue(CodeLists.JOB_CATEGORY, Sort.by("id")).getFirst();
             Company acme = companyRepository.save(new Company("Acme " + run, null, null));
-            anna = userRepository.save(new User("anna-" + run + "@acme.example", "x", "Anna", "R", Role.RECRUITER));
-            nikos = userRepository.save(new User("nikos-" + run + "@acme.example", "x", "Nikos", "K", Role.RECRUITER));
+            anna = userRepository.save(new User("anna-" + run, "anna-" + run + "@acme.example", "x", "Anna", "R", Role.RECRUITER));
+            nikos = userRepository.save(new User("nikos-" + run, "nikos-" + run + "@acme.example", "x", "Nikos", "K", Role.RECRUITER));
             RecruiterProfile annaProfile = recruiterProfileRepository.save(new RecruiterProfile(anna, acme));
             recruiterProfileRepository.save(new RecruiterProfile(nikos, acme));
 
@@ -123,7 +125,7 @@ class ConcurrentOfferTest {
     }
 
     private User candidate(String name, String run) {
-        return userRepository.save(new User(name + "-" + run + "@example.com", "x", name, "C", Role.CANDIDATE));
+        return userRepository.save(new User(name + "-" + run, name + "-" + run + "@example.com", "x", name, "C", Role.CANDIDATE));
     }
 
     private Application inInterview(User candidate, RecruiterProfile recruiter, Instant now) throws Exception {

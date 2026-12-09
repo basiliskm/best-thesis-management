@@ -3,28 +3,106 @@ package gr.aueb.cf.galaxis.authentication;
 import gr.aueb.cf.galaxis.dto.AuthenticationRequestDTO;
 import gr.aueb.cf.galaxis.dto.AuthenticationResponseDTO;
 import gr.aueb.cf.galaxis.mapper.Mapper;
+import gr.aueb.cf.galaxis.model.CodeLists;
+import gr.aueb.cf.galaxis.model.LoginEvent;
 import gr.aueb.cf.galaxis.model.User;
-import lombok.RequiredArgsConstructor;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
+import gr.aueb.cf.galaxis.model.UserCredential;
+import gr.aueb.cf.galaxis.repository.UserRepository;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 
 @Service
-@RequiredArgsConstructor
+@Slf4j
 public class AuthenticationService {
+    public static final int MAX_FAILED_ATTEMPTS = 5;
+    public static final Duration LOCK_DURATION = Duration.ofMinutes(15);
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
-    private final AuthenticationManager authenticationManager;
+    private final LoginHistory loginHistory;
     private final Mapper mapper;
+    private final Clock clock;
 
-    public AuthenticationResponseDTO authenticate(AuthenticationRequestDTO dto) {
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(User.normalizeEmail(dto.email()), dto.password()));
+    private final String dummyHash;
 
-        User user = (User) authentication.getPrincipal();
-        String token = jwtService.generateToken(user.getUuid().toString(), user.getRole().name());
+    public AuthenticationService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
+                                 LoginHistory loginHistory, Mapper mapper, Clock clock) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
+        this.loginHistory = loginHistory;
+        this.mapper = mapper;
+        this.clock = clock;
+        this.dummyHash = passwordEncoder.encode("no-such-user-" + System.nanoTime());
+    }
+
+    @Transactional(noRollbackFor = AuthenticationException.class)
+    public AuthenticationResponseDTO authenticate(AuthenticationRequestDTO dto, ClientInfo client) {
+        Instant now = Instant.now(clock);
+        Optional<User> found = findForLogin(dto.username());
+
+        if (found.isEmpty()) {
+            passwordEncoder.matches(dto.password(), dummyHash);
+            loginHistory.record(null, LoginEvent.LOGIN_FAIL, client);
+            throw invalidCredentials();
+        }
+
+        User user = found.get();
+        UserCredential credential = user.getCredential();
+        boolean passwordMatches = passwordEncoder.matches(dto.password(), credential.getPasswordHash());
+
+        if (credential.isLockedAt(now)) {
+            loginHistory.record(user, LoginEvent.LOGIN_FAIL, client);
+            throw invalidCredentials();
+        }
+        if (!passwordMatches) {
+            if (credential.recordFailedLogin(now, MAX_FAILED_ATTEMPTS, LOCK_DURATION)) {
+                log.warn("Login locked for user id={} until {}", user.getId(), credential.getLockedUntil());
+            }
+            loginHistory.record(user, LoginEvent.LOGIN_FAIL, client);
+            throw invalidCredentials();
+        }
+        if (!user.isEnabled()) {
+            loginHistory.record(user, LoginEvent.LOGIN_FAIL, client);
+            throw new DisabledException("Account is not active");
+        }
+
+        credential.recordSuccessfulLogin(now);
+        loginHistory.record(user, LoginEvent.LOGIN_OK, client);
+
+        List<String> roles = user.getRoles().stream().map(CodeLists.ROLE::ucodeOf).toList();
+        String token = jwtService.generateToken(user.getUuid().toString(), user.getId(), roles);
 
         return new AuthenticationResponseDTO(token, jwtService.getExpirationMillis() / 1000,
                 mapper.mapToUserReadOnlyDTO(user));
+    }
+
+    @Transactional
+    public void logout(User principal, ClientInfo client) {
+        User user = userRepository.findById(principal.getId()).orElseThrow();
+        user.getCredential().revokeTokens(Instant.now(clock));
+        loginHistory.record(user, LoginEvent.LOGOUT, client);
+    }
+
+    private Optional<User> findForLogin(String usernameOrEmail) {
+        return usernameOrEmail.contains("@")
+                ? userRepository.findByDetailsEmail(User.normalizeEmail(usernameOrEmail))
+                : userRepository.findByCredentialUsername(User.normalizeUsername(usernameOrEmail));
+    }
+
+    private static BadCredentialsException invalidCredentials() {
+        return new BadCredentialsException("Bad credentials");
     }
 }

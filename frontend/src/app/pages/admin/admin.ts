@@ -14,6 +14,7 @@ import { Role, User } from '../../shared/interfaces/user';
 import { AdminService } from '../../shared/services/admin.service';
 import { LookupService } from '../../shared/services/lookup.service';
 import { PASSWORD_PATTERN } from '../../shared/password';
+import { USERNAME_PATTERN } from '../../shared/username';
 
 export type AdminTab = 'users' | 'recruiter' | 'companies';
 
@@ -48,6 +49,7 @@ export class AdminPage {
   readonly recruiterForm = this.fb.group({
     firstname: ['', [Validators.required, Validators.maxLength(100)]],
     lastname: ['', [Validators.required, Validators.maxLength(100)]],
+    username: ['', [Validators.required, Validators.pattern(USERNAME_PATTERN)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
     password: ['', [Validators.required, Validators.pattern(PASSWORD_PATTERN)]],
     companyId: [null as number | null, Validators.required],

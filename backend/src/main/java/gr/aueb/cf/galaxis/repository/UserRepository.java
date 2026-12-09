@@ -4,20 +4,32 @@ import gr.aueb.cf.galaxis.model.Role;
 import gr.aueb.cf.galaxis.model.User;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
 import java.util.UUID;
 
 public interface UserRepository extends JpaRepository<User, Long> {
-
-    Optional<User> findByEmail(String email);
-
+    @EntityGraph(attributePaths = { "details", "details.employmentStatus", "details.jobCategory",
+            "credential", "roles" })
     Optional<User> findByUuid(UUID uuid);
 
-    boolean existsByEmail(String email);
+    @EntityGraph(attributePaths = { "details", "credential" })
+    Optional<User> findByCredentialUsername(String username);
 
-    boolean existsByRole(Role role);
+    @EntityGraph(attributePaths = { "details", "credential" })
+    Optional<User> findByDetailsEmail(String email);
 
-    Page<User> findAllByRole(Role role, Pageable pageable);
+    boolean existsByDetailsEmail(String email);
+
+    boolean existsByCredentialUsername(String username);
+
+    boolean existsByRolesRole(Role role);
+
+    @EntityGraph(attributePaths = { "details", "credential" })
+    Page<User> findAllByRolesRole(Role role, Pageable pageable);
+
+    @EntityGraph(attributePaths = { "details", "credential" })
+    Page<User> findAllByIdNot(Long id, Pageable pageable);
 }

@@ -19,6 +19,9 @@ public class AdminBootstrap implements ApplicationRunner {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
+    @Value("${app.admin.username:admin}")
+    private String adminUsername;
+
     @Value("${app.admin.email:}")
     private String adminEmail;
 
@@ -28,15 +31,15 @@ public class AdminBootstrap implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (userRepository.existsByRole(Role.ADMIN)) {
+        if (userRepository.existsByRolesRole(Role.ADMIN)) {
             return;
         }
         if (adminEmail.isBlank() || adminPassword.isBlank()) {
             log.warn("No ADMIN user exists and ADMIN_EMAIL / ADMIN_PASSWORD are not set.");
             return;
         }
-        userRepository.save(new User(adminEmail, passwordEncoder.encode(adminPassword),
+        userRepository.save(new User(adminUsername, adminEmail, passwordEncoder.encode(adminPassword),
                 "System", "Administrator", Role.ADMIN));
-        log.info("Created the first ADMIN user ({}).", adminEmail);
+        log.info("Created the first ADMIN user ({}).", adminUsername);
     }
 }

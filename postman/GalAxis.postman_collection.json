@@ -2,13 +2,13 @@
   "info": {
     "_postman_id": "4d6e40b9-1772-510b-bfd3-e59dd16228c7",
     "name": "GalAxis",
-    "description": "The GalAxis API from start to finish: setup, accounts, job postings, the hiring pipeline and the access rules. Run the folders in order (Run collection). Choose the \"GalAxis local\" environment and fill in adminEmail and adminPassword.",
+    "description": "The GalAxis API from start to finish: setup, accounts, job postings, the hiring pipeline, the access rules and the logout. Run the folders in order (Run collection). Choose the \"GalAxis local\" environment and fill in adminEmail and adminPassword.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
       "name": "1. Setup (admin)",
-      "description": "The administrator creates a company and a recruiter for it. Set adminEmail and adminPassword in the environment first (the values of ADMIN_EMAIL and ADMIN_PASSWORD in .env).",
+      "description": "The administrator creates a company and a recruiter for it. Set adminEmail and adminPassword in the environment first (the values of ADMIN_EMAIL and ADMIN_PASSWORD in .env). The login accepts the username or the email.",
       "item": [
         {
           "name": "Log in as admin",
@@ -60,7 +60,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "raw": "{\n  \"username\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -168,6 +168,7 @@
                   "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
                   "const body = pm.response.json();",
                   "pm.test(\"role is RECRUITER\", () => pm.expect(body.role).to.eql(\"RECRUITER\"));",
+                  "pm.test(\"username is recruiter_{{run}}\", () => pm.expect(body.username).to.eql(pm.variables.replaceIn(\"recruiter_{{run}}\")));",
                   "pm.test(\"active is True\", () => pm.expect(body.active).to.eql(true));"
                 ]
               }
@@ -204,7 +205,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"recruiter.{{run}}@example.com\",\n  \"password\": \"{{password}}\",\n  \"firstname\": \"Anna\",\n  \"lastname\": \"Recruiter\",\n  \"companyId\": {{companyId}}\n}",
+              "raw": "{\n  \"username\": \"recruiter_{{run}}\",\n  \"email\": \"recruiter.{{run}}@example.com\",\n  \"password\": \"{{password}}\",\n  \"firstname\": \"Anna\",\n  \"lastname\": \"Recruiter\",\n  \"companyId\": {{companyId}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -269,8 +270,43 @@
     },
     {
       "name": "2. Accounts",
-      "description": "A candidate signs up; the candidate and the recruiter log in.",
+      "description": "A candidate signs up with values of the code lists; the candidate logs in with the username, the recruiter with the email. A wrong password and an unknown user get the same answer.",
       "item": [
+        {
+          "name": "Employment statuses (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set(\"employmentStatusId\", body[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/code-lists/EMPLOYMENT_STATUS",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "code-lists",
+                "EMPLOYMENT_STATUS"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "The values of a code list, for the dropdowns of the sign-up form. The job categories are the list JOB_CATEGORY (also served as /api/categories)."
+          }
+        },
         {
           "name": "Register as a candidate",
           "event": [
@@ -281,7 +317,8 @@
                 "exec": [
                   "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
                   "const body = pm.response.json();",
-                  "pm.test(\"role is CANDIDATE\", () => pm.expect(body.role).to.eql(\"CANDIDATE\"));"
+                  "pm.test(\"role is CANDIDATE\", () => pm.expect(body.role).to.eql(\"CANDIDATE\"));",
+                  "pm.test(\"username is maria_{{run}}\", () => pm.expect(body.username).to.eql(pm.variables.replaceIn(\"maria_{{run}}\")));"
                 ]
               }
             }
@@ -310,7 +347,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"maria.{{run}}@example.com\",\n  \"password\": \"{{password}}\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Candidate\"\n}",
+              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"email\": \"maria.{{run}}@example.com\",\n  \"password\": \"{{password}}\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Candidate\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryId\": {{categoryId}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -320,7 +357,55 @@
           }
         },
         {
-          "name": "Log in as the candidate",
+          "name": "The same username again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error code UsernameAlreadyExists\", () => pm.expect(body.code).to.eql(\"UsernameAlreadyExists\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"email\": \"maria.other.{{run}}@example.com\",\n  \"password\": \"{{password}}\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Other\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryId\": {{categoryId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Log in as the candidate (username)",
           "event": [
             {
               "listen": "test",
@@ -358,7 +443,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"maria.{{run}}@example.com\",\n  \"password\": \"{{password}}\"\n}",
+              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"password\": \"{{password}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -368,7 +453,7 @@
           }
         },
         {
-          "name": "Log in as the recruiter",
+          "name": "Log in as the recruiter (email)",
           "event": [
             {
               "listen": "test",
@@ -406,7 +491,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"recruiter.{{run}}@example.com\",\n  \"password\": \"{{password}}\"\n}",
+              "raw": "{\n  \"username\": \"recruiter.{{run}}@example.com\",\n  \"password\": \"{{password}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -425,6 +510,7 @@
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
+                  "pm.test(\"username is maria_{{run}}\", () => pm.expect(body.username).to.eql(pm.variables.replaceIn(\"maria_{{run}}\")));",
                   "pm.test(\"email is maria.{{run}}@example.com\", () => pm.expect(body.email).to.eql(pm.variables.replaceIn(\"maria.{{run}}@example.com\")));"
                 ]
               }
@@ -495,7 +581,55 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"maria.{{run}}@example.com\",\n  \"password\": \"Not-the-password1!\"\n}",
+              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"password\": \"Not-the-password1!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Unknown user: the same answer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error code INVALID_CREDENTIALS\", () => pm.expect(body.code).to.eql(\"INVALID_CREDENTIALS\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"nobody_{{run}}\",\n  \"password\": \"Not-the-password1!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1502,6 +1636,92 @@
           }
         }
       ]
+    },
+    {
+      "name": "6. Logout",
+      "description": "The logout ends every token of the user that was issued before it; the user_log gets a LOGOUT line.",
+      "item": [
+        {
+          "name": "Log out",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{candidateToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "The old token no longer works",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error code TOKEN_REVOKED\", () => pm.expect(body.code).to.eql(\"TOKEN_REVOKED\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{candidateToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
     }
   ],
   "variable": [
@@ -1523,6 +1743,10 @@
     },
     {
       "key": "categoryId",
+      "value": ""
+    },
+    {
+      "key": "employmentStatusId",
       "value": ""
     },
     {

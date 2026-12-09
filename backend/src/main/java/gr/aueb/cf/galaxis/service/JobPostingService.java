@@ -12,7 +12,8 @@ import gr.aueb.cf.galaxis.dto.PageDTO;
 import gr.aueb.cf.galaxis.mapper.Mapper;
 import gr.aueb.cf.galaxis.model.Application;
 import gr.aueb.cf.galaxis.model.ApplicationStatus;
-import gr.aueb.cf.galaxis.model.Category;
+import gr.aueb.cf.galaxis.model.CodeListValue;
+import gr.aueb.cf.galaxis.model.CodeLists;
 import gr.aueb.cf.galaxis.model.Company;
 import gr.aueb.cf.galaxis.model.JobPosting;
 import gr.aueb.cf.galaxis.model.JobPostingDetails;
@@ -21,7 +22,6 @@ import gr.aueb.cf.galaxis.model.RecruiterProfile;
 import gr.aueb.cf.galaxis.model.Role;
 import gr.aueb.cf.galaxis.model.User;
 import gr.aueb.cf.galaxis.repository.ApplicationRepository;
-import gr.aueb.cf.galaxis.repository.CategoryRepository;
 import gr.aueb.cf.galaxis.repository.JobPostingRepository;
 import gr.aueb.cf.galaxis.repository.RecruiterProfileRepository;
 import gr.aueb.cf.galaxis.specification.JobSpecification;
@@ -42,7 +42,7 @@ public class JobPostingService implements IJobPostingService {
     private final JobPostingRepository postingRepository;
     private final ApplicationRepository applicationRepository;
     private final RecruiterProfileRepository recruiterProfileRepository;
-    private final CategoryRepository categoryRepository;
+    private final ICodeListService codeListService;
     private final Mapper mapper;
     private final Clock clock;
 
@@ -165,9 +165,7 @@ public class JobPostingService implements IJobPostingService {
     }
 
     private JobPostingDetails toDetails(JobPostingInsertDTO dto) throws EntityInvalidArgumentException {
-        Category category = categoryRepository.findById(dto.categoryId())
-                .orElseThrow(() -> new EntityInvalidArgumentException("Category",
-                        "Category " + dto.categoryId() + " does not exist"));
+        CodeListValue category = codeListService.requireActiveValue(dto.categoryId(), CodeLists.JOB_CATEGORY, "Category");
         return new JobPostingDetails(dto.title(), dto.description(), category, dto.location(), dto.workMode(),
                 dto.employmentType(), dto.salaryMin(), dto.salaryMax(), dto.openings(), dto.applicationDeadline());
     }

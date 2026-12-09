@@ -1,0 +1,44 @@
+package gr.aueb.cf.galaxis.model;
+
+import java.util.List;
+
+public final class CodeLists {
+    public static final String APP_ROLES = "APP_ROLES";
+    public static final String ACTIVE_STATUS = "ACTIVE_STATUS";
+    public static final String EMPLOYMENT_STATUS = "EMPLOYMENT_STATUS";
+    public static final String JOB_CATEGORY = "JOB_CATEGORY";
+    public static final String LOGIN_EVENTS = "LOGIN_EVENTS";
+    public static final String WORK_MODE = "WORK_MODE";
+    public static final String EMPLOYMENT_TYPE = "EMPLOYMENT_TYPE";
+    public static final String JOB_STATUS = "JOB_STATUS";
+    public static final String APPLICATION_STATUS = "APPLICATION_STATUS";
+
+    public static final String JOB_CATEGORY_PREFIX = "CAT_";
+
+    public record EnumBinding<E extends Enum<E>>(Class<E> type, String listCode, String prefix) {
+        public String ucodeOf(E value) {
+            return prefix + value.name();
+        }
+    }
+
+    public static final EnumBinding<Role> ROLE =
+            new EnumBinding<>(Role.class, APP_ROLES, "ROLE_");
+    public static final EnumBinding<AccountStatus> ACCOUNT_STATUS =
+            new EnumBinding<>(AccountStatus.class, ACTIVE_STATUS, "ACC_");
+    public static final EnumBinding<LoginEvent> LOGIN_EVENT =
+            new EnumBinding<>(LoginEvent.class, LOGIN_EVENTS, "");
+    public static final EnumBinding<WorkMode> WORK_MODE_ENUM =
+            new EnumBinding<>(WorkMode.class, WORK_MODE, "WM_");
+    public static final EnumBinding<EmploymentType> EMPLOYMENT_TYPE_ENUM =
+            new EnumBinding<>(EmploymentType.class, EMPLOYMENT_TYPE, "ET_");
+    public static final EnumBinding<JobPostingStatus> JOB_STATUS_ENUM =
+            new EnumBinding<>(JobPostingStatus.class, JOB_STATUS, "JOB_");
+    public static final EnumBinding<ApplicationStatus> APPLICATION_STATUS_ENUM =
+            new EnumBinding<>(ApplicationStatus.class, APPLICATION_STATUS, "APPL_");
+
+    public static final List<EnumBinding<?>> ENUMS = List.of(ROLE, ACCOUNT_STATUS, LOGIN_EVENT, WORK_MODE_ENUM,
+            EMPLOYMENT_TYPE_ENUM, JOB_STATUS_ENUM, APPLICATION_STATUS_ENUM);
+
+    private CodeLists() {
+    }
+}

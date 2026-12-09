@@ -12,7 +12,8 @@ import gr.aueb.cf.galaxis.mapper.Mapper;
 import gr.aueb.cf.galaxis.model.Application;
 import gr.aueb.cf.galaxis.model.ApplicationStatus;
 import gr.aueb.cf.galaxis.model.ApplicationStatusChange;
-import gr.aueb.cf.galaxis.model.Category;
+import gr.aueb.cf.galaxis.model.CodeListValue;
+import gr.aueb.cf.galaxis.model.CodeLists;
 import gr.aueb.cf.galaxis.model.Company;
 import gr.aueb.cf.galaxis.model.EmploymentType;
 import gr.aueb.cf.galaxis.model.JobPosting;
@@ -76,14 +77,14 @@ class ApplicationServiceTest {
     private ApplicationService service;
 
     private final Company acme = new Company("Acme", null, null);
-    private final Category backend = new Category("Backend");
+    private final CodeListValue backend = new CodeListValue(CodeLists.JOB_CATEGORY, "CAT_BACKEND", "Backend", 10);
     private final RecruiterProfile anna = new RecruiterProfile(
-            new User("anna@acme.example", "x", "Anna", "R", Role.RECRUITER), acme);
+            new User("anna", "anna@acme.example", "x", "Anna", "R", Role.RECRUITER), acme);
     private final RecruiterProfile george = new RecruiterProfile(
-            new User("george@globex.example", "x", "George", "R", Role.RECRUITER), new Company("Globex", null, null));
-    private final User maria = new User("maria@example.com", "x", "Maria", "P", Role.CANDIDATE);
-    private final User eleni = new User("eleni@example.com", "x", "Eleni", "M", Role.CANDIDATE);
-    private final User admin = new User("admin@galaxis.local", "x", "System", "Administrator", Role.ADMIN);
+            new User("george", "george@globex.example", "x", "George", "R", Role.RECRUITER), new Company("Globex", null, null));
+    private final User maria = new User("maria", "maria@example.com", "x", "Maria", "P", Role.CANDIDATE);
+    private final User eleni = new User("eleni", "eleni@example.com", "x", "Eleni", "M", Role.CANDIDATE);
+    private final User admin = new User("admin", "admin@galaxis.local", "x", "System", "Administrator", Role.ADMIN);
 
     @BeforeEach
     void setUp() {

@@ -1,11 +1,13 @@
 package gr.aueb.cf.galaxis.repository;
 
+import gr.aueb.cf.galaxis.TestMySql;
 import gr.aueb.cf.galaxis.core.JpaAuditingConfig;
 import gr.aueb.cf.galaxis.core.filters.JobFilters;
 import gr.aueb.cf.galaxis.model.Application;
 import gr.aueb.cf.galaxis.model.ApplicationStatus;
 import gr.aueb.cf.galaxis.model.ApplicationStatusChange;
-import gr.aueb.cf.galaxis.model.Category;
+import gr.aueb.cf.galaxis.model.CodeListValue;
+import gr.aueb.cf.galaxis.model.CodeLists;
 import gr.aueb.cf.galaxis.model.Company;
 import gr.aueb.cf.galaxis.model.EmploymentType;
 import gr.aueb.cf.galaxis.model.JobPosting;
@@ -26,10 +28,10 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -46,18 +48,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class JobPostingRepositoryTest {
     @Container
     @ServiceConnection
-    static final MySQLContainer<?> MYSQL = new MySQLContainer<>(DockerImageName.parse("mysql:8.0"));
+    static final MySQLContainer<?> MYSQL = TestMySql.container();
 
     private static final LocalDate TODAY = LocalDate.now();
     private static final StoredFile CV = new StoredFile("cv.pdf", "application/pdf", 1_000, "2026/12/cv.pdf");
     private static final JobFilters NO_FILTERS = new JobFilters(null, null, null, null, null, null, null, null);
 
     @Autowired private TestEntityManager em;
-    @Autowired private CategoryRepository categoryRepository;
+    @Autowired private CodeListValueRepository codeListValueRepository;
     @Autowired private JobPostingRepository postingRepository;
     @Autowired private ApplicationRepository applicationRepository;
 
-    private Category backend;
+    private CodeListValue backend;
     private Company acme;
     private Company globex;
     private User anna;           // recruiter της Acme
@@ -68,21 +70,24 @@ class JobPostingRepositoryTest {
     private User admin;
     private JobPosting javaJob;
 
+    private CodeListValue category(String name) {
+        return codeListValueRepository.findAllByListCodeAndActiveTrue(CodeLists.JOB_CATEGORY, Sort.unsorted()).stream()
+                .filter(value -> value.getDescription().equals(name)).findFirst().orElseThrow();
+    }
+
     @BeforeEach
     void setUp() throws Exception {
-        // Από το V2__insert_categories.sql
-        backend = categoryRepository.findAll().stream()
-                .filter(category -> category.getName().equals("Backend")).findFirst().orElseThrow();
+        backend = category("Backend");
 
         acme = em.persist(new Company("Acme", "Software house", "https://acme.example"));
         globex = em.persist(new Company("Globex", null, null));
-        anna = em.persist(new User("anna@acme.example", "x", "Anna", "R", Role.RECRUITER));
+        anna = em.persist(new User("anna", "anna@acme.example", "x", "Anna", "R", Role.RECRUITER));
         annaProfile = em.persist(new RecruiterProfile(anna, acme));
-        george = em.persist(new User("george@globex.example", "x", "George", "R", Role.RECRUITER));
+        george = em.persist(new User("george", "george@globex.example", "x", "George", "R", Role.RECRUITER));
         RecruiterProfile georgeProfile = em.persist(new RecruiterProfile(george, globex));
-        maria = em.persist(new User("maria@example.com", "x", "Maria", "P", Role.CANDIDATE));
-        eleni = em.persist(new User("eleni@example.com", "x", "Eleni", "M", Role.CANDIDATE));
-        admin = em.persist(new User("admin@galaxis.local", "x", "System", "Admin", Role.ADMIN));
+        maria = em.persist(new User("maria", "maria@example.com", "x", "Maria", "P", Role.CANDIDATE));
+        eleni = em.persist(new User("eleni", "eleni@example.com", "x", "Eleni", "M", Role.CANDIDATE));
+        admin = em.persist(new User("admin", "admin@galaxis.local", "x", "System", "Admin", Role.ADMIN));
 
         javaJob = JobPosting.create(annaProfile, details("Java developer", "Spring Boot", WorkMode.HYBRID, "Athens"));
         javaJob.publish(annaProfile, TODAY);
@@ -157,10 +162,8 @@ class JobPostingRepositoryTest {
 
     @Test
     void severalCategoriesMeanAnyOfThem() throws Exception {
-        Category frontend = categoryRepository.findAll().stream()
-                .filter(category -> category.getName().equals("Frontend")).findFirst().orElseThrow();
-        Category mobile = categoryRepository.findAll().stream()
-                .filter(category -> category.getName().equals("Mobile")).findFirst().orElseThrow();
+        CodeListValue frontend = category("Frontend");
+        CodeListValue mobile = category("Mobile");
         JobPosting angularJob = JobPosting.create(annaProfile, new JobPostingDetails("Angular developer", "Signals",
                 frontend, "Athens", WorkMode.REMOTE, EmploymentType.FULL_TIME, null, null, 1, null));
         angularJob.publish(annaProfile, TODAY);
@@ -189,7 +192,7 @@ class JobPostingRepositoryTest {
 
         JobPosting locked = postingRepository.findLockedByUuid(javaJob.getUuid()).orElseThrow();
 
-        assertThat(locked.getCategory().getName()).isEqualTo("Backend");
+        assertThat(locked.getCategory().getDescription()).isEqualTo("Backend");
         assertThat(locked.getCompany().getName()).isEqualTo("Acme");
     }
 

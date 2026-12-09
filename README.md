@@ -74,12 +74,17 @@ Errors map to HTTP status codes in `core/ErrorHandler`:
 
 ### Authentication
 
-- `POST /api/auth/register` creates a **candidate** account; public registration cannot create any other role.
-- `POST /api/auth/login` returns a JWT, valid for 3 hours.
+- `POST /api/auth/register` creates a **candidate** account; public registration cannot create any other role. It takes a username, an email, a password, the name, and an employment status and a specialty from the code lists.
+- `POST /api/auth/login` takes `{username, password}`, where `username` may also be the email. It returns a JWT, valid for 3 hours, with the claims `sub` (the user's uuid), `userId` and `roles`.
   - Send it as `Authorization: Bearer <token>`.
   - In Swagger, use the **Authorize** button.
+  - Passwords are stored as BCrypt hashes.
+  - A wrong password, an unknown user and a temporarily locked account all get the same `INVALID_CREDENTIALS`. Five failures in a row lock the login for 15 minutes.
+- `POST /api/auth/logout` ends every token of the user issued before it; an old token then gets `401 TOKEN_REVOKED`.
+- Every signup, login (successful or not) and logout is written to `user_log`, with the IP and the browser.
 - An admin creates companies (`POST /api/companies`) and then recruiters for them (`POST /api/users/recruiters`).
-- The first admin is created at start-up from `ADMIN_EMAIL` / `ADMIN_PASSWORD`, only if no admin exists yet.
+- The first admin is created at start-up from `ADMIN_USERNAME` (default `admin`), `ADMIN_EMAIL` and `ADMIN_PASSWORD`, only if no admin exists yet.
+- Every table records who created and last changed each row (`created_by`, `updated_by`); writes without a logged-in user are signed by the system user (id 0). Details: [docs/02-identity-and-audit.md](docs/02-identity-and-audit.md).
 
 Access is checked at two levels:
 
@@ -90,7 +95,7 @@ Access is checked at two levels:
 
 | Endpoint | Who |
 | --- | --- |
-| `GET /api/categories`, `GET /api/companies` | everyone, without login |
+| `GET /api/categories`, `GET /api/companies`, `GET /api/code-lists/{code}` | everyone, without login |
 | `POST /api/categories`, `POST /api/companies` | admins |
 | `GET /api/users`, `POST /api/users/recruiters`, `PUT /api/users/{uuid}/activate`, `/deactivate` | admins |
 | `GET /api/jobs` (filters `q`, `categoryId`, `companyId`, `workMode`, `employmentType`, `location`, `status`, `mine`; paging and sorting) | everyone logged in |

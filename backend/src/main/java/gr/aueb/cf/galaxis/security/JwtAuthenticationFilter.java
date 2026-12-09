@@ -3,6 +3,7 @@ package gr.aueb.cf.galaxis.security;
 import gr.aueb.cf.galaxis.authentication.CustomUserDetailsService;
 import gr.aueb.cf.galaxis.authentication.JwtService;
 import gr.aueb.cf.galaxis.model.User;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.time.Instant;
 
 @Component
 @RequiredArgsConstructor
@@ -40,15 +42,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         try {
-            String uuid = jwtService.extractSubject(header.substring(7));
+            Claims claims = jwtService.parse(header.substring(7));
+            String uuid = claims.getSubject();
             if (uuid != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 User user = userDetailsService.loadUserByUuid(uuid);
+                Instant issuedAt = claims.getIssuedAt() == null ? null : claims.getIssuedAt().toInstant();
 
-                if (user.isEnabled()) {
+                if (!user.isEnabled()) {
+                    reject(request, "ACCOUNT_DISABLED", "Account is deactivated");
+                } else if (user.getCredential() == null || !user.getCredential().acceptsTokenIssuedAt(issuedAt)) {
+                    reject(request, "TOKEN_REVOKED", "This session has ended. Log in again.");
+                } else {
                     SecurityContextHolder.getContext().setAuthentication(
                             new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities()));
-                } else {
-                    reject(request, "ACCOUNT_DISABLED", "Account is deactivated");
                 }
             }
         } catch (ExpiredJwtException e) {

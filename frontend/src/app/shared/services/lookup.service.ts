@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { Category } from '../interfaces/category';
+import { CodeListCode, CodeListValue } from '../interfaces/code-list';
 import { Company } from '../interfaces/company';
 
 @Injectable({ providedIn: 'root' })
@@ -17,5 +18,9 @@ export class LookupService {
 
   getCompanies(): Observable<Company[]> {
     return this.http.get<Company[]>(`${this.apiUrl}/companies`);
+  }
+
+  getCodeList(code: CodeListCode): Observable<CodeListValue[]> {
+    return this.http.get<CodeListValue[]>(`${this.apiUrl}/code-lists/${code}`);
   }
 }

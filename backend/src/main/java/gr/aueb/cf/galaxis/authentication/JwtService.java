@@ -10,12 +10,13 @@ import org.springframework.stereotype.Service;
 
 import java.security.Key;
 import java.util.Date;
-import java.util.Map;
-import java.util.function.Function;
+import java.util.List;
 
 @Service
 public class JwtService {
     private static final String ISSUER = "galaxis";
+    public static final String CLAIM_USER_ID = "userId";
+    public static final String CLAIM_ROLES = "roles";
 
     @Value("${app.security.secret-key}")
     private String secretKey;
@@ -23,10 +24,11 @@ public class JwtService {
     @Value("${app.security.jwt-expiration}")
     private long jwtExpiration;
 
-    public String generateToken(String subject, String role) {
+    public String generateToken(String subject, Long userId, List<String> roles) {
         long now = System.currentTimeMillis();
         return Jwts.builder()
-                .setClaims(Map.of("role", role))
+                .claim(CLAIM_USER_ID, userId)
+                .claim(CLAIM_ROLES, roles)
                 .setIssuer(ISSUER)
                 .setSubject(subject)
                 .setIssuedAt(new Date(now))
@@ -35,22 +37,21 @@ public class JwtService {
                 .compact();
     }
 
-    public String extractSubject(String token) {
-        return extractClaim(token, Claims::getSubject);
-    }
-
-    public long getExpirationMillis() {
-        return jwtExpiration;
-    }
-
-    private <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
-        Claims claims = Jwts.parserBuilder()
+    public Claims parse(String token) {
+        return Jwts.parserBuilder()
                 .setSigningKey(getSignInKey())
                 .requireIssuer(ISSUER)
                 .build()
                 .parseClaimsJws(token)
                 .getBody();
-        return claimsResolver.apply(claims);
+    }
+
+    public String extractSubject(String token) {
+        return parse(token).getSubject();
+    }
+
+    public long getExpirationMillis() {
+        return jwtExpiration;
     }
 
     private Key getSignInKey() {

@@ -3,11 +3,11 @@ package gr.aueb.cf.galaxis.model;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidStateException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityNotAuthorizedException;
+import gr.aueb.cf.galaxis.model.converter.ApplicationStatusConverter;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -20,8 +20,6 @@ import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -59,9 +57,8 @@ public class Application extends AbstractEntity {
     @JoinColumn(name = "company_id", nullable = false, updatable = false)
     private Company company;
 
-    @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.VARCHAR)
-    @Column(nullable = false, length = 20)
+    @Convert(converter = ApplicationStatusConverter.class)
+    @Column(name = "status_id", nullable = false)
     private ApplicationStatus status;
 
     @Column(name = "cover_letter", columnDefinition = "TEXT", updatable = false)

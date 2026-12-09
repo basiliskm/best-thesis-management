@@ -19,7 +19,7 @@ import java.util.UUID;
 public interface ApplicationRepository extends JpaRepository<Application, Long> {
     Optional<Application> findByUuid(UUID uuid);
 
-    @EntityGraph(attributePaths = { "posting", "company", "candidate" })
+    @EntityGraph(attributePaths = { "posting", "company", "candidate", "candidate.details", "candidate.credential" })
     Optional<Application> findDetailedByUuid(UUID uuid);
 
     boolean existsByPostingAndCandidate(JobPosting posting, User candidate);
@@ -30,13 +30,13 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
 
     List<Application> findAllByPostingAndStatusIn(JobPosting posting, Collection<ApplicationStatus> statuses);
 
-    @EntityGraph(attributePaths = { "posting", "company", "candidate" })
+    @EntityGraph(attributePaths = { "posting", "company", "candidate", "candidate.details", "candidate.credential" })
     Page<Application> findAllByCandidate(User candidate, Pageable pageable);
 
-    @EntityGraph(attributePaths = { "posting", "company", "candidate" })
+    @EntityGraph(attributePaths = { "posting", "company", "candidate", "candidate.details", "candidate.credential" })
     Page<Application> findAllByPosting(JobPosting posting, Pageable pageable);
 
-    @EntityGraph(attributePaths = { "posting", "company", "candidate" })
+    @EntityGraph(attributePaths = { "posting", "company", "candidate", "candidate.details", "candidate.credential" })
     Page<Application> findAllByPostingAndStatus(JobPosting posting, ApplicationStatus status, Pageable pageable);
 
     @Query("select a.status as status, count(a) as total from Application a "

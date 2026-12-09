@@ -54,6 +54,7 @@
                 <thead>
                   <tr>
                     <th>{{ 'admin.name' | t }}</th>
+                    <th>{{ 'admin.username' | t }}</th>
                     <th>{{ 'admin.email' | t }}</th>
                     <th>{{ 'admin.role' | t }}</th>
                     <th>{{ 'admin.status' | t }}</th>
@@ -64,6 +65,7 @@
                   @for (user of page.content; track user.uuid) {
                     <tr [class.inactive-row]="!user.active">
                       <td>{{ user.firstname }} {{ user.lastname }}</td>
+                      <td>{{ user.username }}</td>
                       <td>{{ user.email }}</td>
                       <td>{{ 'role.' + user.role | t }}</td>
                       <td>
@@ -135,6 +137,15 @@
               <input id="r-lastname" class="form-control" formControlName="lastname"
                      [class.is-invalid]="recruiterForm.controls.lastname.touched && recruiterForm.controls.lastname.invalid" />
               <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="r-username">{{ 'register.username' | t }}</label>
+              <input id="r-username" class="form-control" formControlName="username" autocomplete="off"
+                     autocapitalize="none" spellcheck="false"
+                     [class.is-invalid]="recruiterForm.controls.username.touched && recruiterForm.controls.username.invalid" />
+              <div class="invalid-feedback">
+                {{ (recruiterForm.controls.username.hasError('required') ? 'validation.required' : 'validation.username') | t }}
+              </div>
             </div>
             <div class="col-sm-6">
               <label class="form-label" for="r-email">{{ 'register.email' | t }}</label>

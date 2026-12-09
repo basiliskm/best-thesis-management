@@ -13,13 +13,14 @@
 
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
           <div class="mb-3">
-            <label class="form-label" for="email">{{ 'login.email' | t }}</label>
-            <input id="email" type="email" class="form-control" formControlName="email" autocomplete="username"
-                   [class.is-invalid]="form.controls.email.touched && form.controls.email.invalid" />
-            @if (form.controls.email.touched && form.controls.email.hasError('required')) {
+            <label class="form-label" for="username">{{ 'login.username' | t }}</label>
+            <input id="username" class="form-control" formControlName="username" autocomplete="username"
+                   autocapitalize="none" spellcheck="false"
+                   [class.is-invalid]="form.controls.username.touched && form.controls.username.invalid" />
+            @if (form.controls.username.touched && form.controls.username.hasError('required')) {
               <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
-            } @else if (form.controls.email.touched && form.controls.email.hasError('email')) {
-              <div class="invalid-feedback">{{ 'validation.email' | t }}</div>
+            } @else if (form.controls.username.touched && form.controls.username.hasError('maxlength')) {
+              <div class="invalid-feedback">{{ 'validation.maxLength' | t: { max: 150 } }}</div>
             }
           </div>
 

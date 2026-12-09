@@ -8,6 +8,10 @@ import jakarta.validation.constraints.Size;
 
 public record CandidateRegisterDTO(
 
+        @NotBlank
+        @Pattern(regexp = UsernameRule.REGEX, message = UsernameRule.MESSAGE)
+        String username,
+
         @NotBlank @Email @Size(max = 150)
         String email,
 
@@ -19,6 +23,12 @@ public record CandidateRegisterDTO(
         String firstname,
 
         @NotBlank @Size(max = 100)
-        String lastname
+        String lastname,
+
+        @NotNull
+        Long employmentStatusId,
+
+        @NotNull
+        Long jobCategoryId
 ) {
 }

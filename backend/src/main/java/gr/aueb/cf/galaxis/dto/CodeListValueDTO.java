@@ -1,0 +1,4 @@
+package gr.aueb.cf.galaxis.dto;
+
+public record CodeListValueDTO(Long id, String ucode, String description) {
+}

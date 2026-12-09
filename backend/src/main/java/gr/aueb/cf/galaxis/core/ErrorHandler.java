@@ -70,7 +70,8 @@ public class ErrorHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ErrorResponseDTO> handleAuthentication(AuthenticationException e) {
         ErrorResponseDTO body = switch (e) {
-            case BadCredentialsException ex -> new ErrorResponseDTO("INVALID_CREDENTIALS", "Wrong email or password.");
+            case BadCredentialsException ex -> new ErrorResponseDTO("INVALID_CREDENTIALS",
+                    "Wrong username or password, or the account is temporarily locked.");
             case DisabledException ex -> new ErrorResponseDTO("ACCOUNT_DISABLED", "This account is deactivated.");
             default -> new ErrorResponseDTO("AUTHENTICATION_ERROR", "Authentication failed.");
         };

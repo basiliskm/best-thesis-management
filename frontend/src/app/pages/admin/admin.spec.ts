@@ -8,8 +8,24 @@ import { AdminService } from '../../shared/services/admin.service';
 import { LookupService } from '../../shared/services/lookup.service';
 import { AdminPage } from './admin';
 
-const ME: User = { uuid: 'admin-1', email: 'admin@example.com', firstname: 'Ada', lastname: 'Admin', role: 'ADMIN', active: true };
-const MARIA: User = { uuid: 'u-2', email: 'maria@example.com', firstname: 'Maria', lastname: 'P', role: 'CANDIDATE', active: true };
+const ME: User = {
+  uuid: 'admin-1',
+  username: 'admin',
+  email: 'admin@example.com',
+  firstname: 'Ada',
+  lastname: 'Admin',
+  role: 'ADMIN',
+  active: true,
+};
+const MARIA: User = {
+  uuid: 'u-2',
+  username: 'maria',
+  email: 'maria@example.com',
+  firstname: 'Maria',
+  lastname: 'P',
+  role: 'CANDIDATE',
+  active: true,
+};
 
 describe('AdminPage', () => {
   function render() {
@@ -44,6 +60,7 @@ describe('AdminPage', () => {
     const { element } = render();
     const rows = Array.from(element.querySelectorAll('tbody tr'));
 
+    expect(rows[1].querySelectorAll('td')[1].textContent?.trim()).toBe('maria');
     expect(rows[0].textContent).toContain('This is you');
     expect(rows[0].querySelector('button')).toBeNull();
     expect(rows[1].querySelector('button')?.textContent).toContain('Deactivate');
@@ -69,6 +86,7 @@ describe('AdminPage', () => {
     page.recruiterForm.setValue({
       firstname: 'Anna',
       lastname: 'R',
+      username: 'anna@acme',
       email: 'anna@acme.example',
       password: 'weak',
       companyId: 7,
@@ -78,8 +96,12 @@ describe('AdminPage', () => {
 
     page.recruiterForm.controls.password.setValue('Str0ng!pass');
     page.createRecruiter();
+    expect(admin.createRecruiter).not.toHaveBeenCalled(); // «@» δεν επιτρέπεται σε username
+
+    page.recruiterForm.controls.username.setValue('anna.r');
+    page.createRecruiter();
     expect(admin.createRecruiter).toHaveBeenCalledWith(
-      expect.objectContaining({ email: 'anna@acme.example', companyId: 7 }),
+      expect.objectContaining({ username: 'anna.r', email: 'anna@acme.example', companyId: 7 }),
     );
     expect(page.notice()?.key).toBe('admin.recruiterCreated');
   });

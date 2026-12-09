@@ -15,15 +15,15 @@ class JobPostingTest {
 
     private final Company acme = new Company("Acme", null, null);
     private final Company globex = new Company("Globex", null, null);
-    private final Category backend = new Category("Backend");
+    private final CodeListValue backend = new CodeListValue(CodeLists.JOB_CATEGORY, "CAT_BACKEND", "Backend", 10);
 
     private final RecruiterProfile anna = recruiter("anna@acme.example", acme);
     private final RecruiterProfile annasColleague = recruiter("petros@acme.example", acme);
     private final RecruiterProfile george = recruiter("george@globex.example", globex);
-    private final User admin = new User("admin@galaxis.local", "x", "System", "Administrator", Role.ADMIN);
+    private final User admin = new User("admin", "admin@galaxis.local", "x", "System", "Administrator", Role.ADMIN);
 
     private static RecruiterProfile recruiter(String email, Company company) {
-        return new RecruiterProfile(new User(email, "x", "R", "R", Role.RECRUITER), company);
+        return new RecruiterProfile(new User(email.substring(0, email.indexOf('@')), email, "x", "R", "R", Role.RECRUITER), company);
     }
 
     private JobPostingDetails details(int openings, LocalDate deadline) {
@@ -49,7 +49,7 @@ class JobPostingTest {
 
         assertThat(posting.getStatus()).isEqualTo(JobPostingStatus.DRAFT);
         assertThat(posting.getCompany()).isEqualTo(acme);
-        assertThat(posting.getCreatedBy()).isEqualTo(anna.getUser());
+        assertThat(posting.getAuthor()).isEqualTo(anna.getUser());
         assertThat(posting.isManagedBy(annasColleague)).isTrue();
         assertThat(posting.isManagedBy(george)).isFalse();
     }
@@ -57,7 +57,7 @@ class JobPostingTest {
     @Test
     void onlyARecruiterCanCreateAPosting() {
         RecruiterProfile notARecruiter = new RecruiterProfile(
-                new User("maria@example.com", "x", "Maria", "P", Role.CANDIDATE), acme);
+                new User("maria", "maria@example.com", "x", "Maria", "P", Role.CANDIDATE), acme);
 
         assertThatThrownBy(() -> JobPosting.create(null, details(1, null)))
                 .isInstanceOf(EntityNotAuthorizedException.class);

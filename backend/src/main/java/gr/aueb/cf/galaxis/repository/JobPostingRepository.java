@@ -14,7 +14,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface JobPostingRepository extends JpaRepository<JobPosting, Long>, JpaSpecificationExecutor<JobPosting> {
-    @EntityGraph(attributePaths = { "company", "category", "createdBy" })
+    @EntityGraph(attributePaths = { "company", "category", "author", "author.details", "author.credential" })
     Optional<JobPosting> findByUuid(UUID uuid);
 
     @Lock(LockModeType.OPTIMISTIC_FORCE_INCREMENT)
@@ -24,10 +24,10 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long>, J
     Optional<JobPosting> findLockedById(Long id);
 
     @Override
-    @EntityGraph(attributePaths = { "company", "category", "createdBy" })
+    @EntityGraph(attributePaths = { "company", "category", "author", "author.details", "author.credential" })
     Page<JobPosting> findAll(Specification<JobPosting> spec, Pageable pageable);
 
     @Override
-    @EntityGraph(attributePaths = { "company", "category", "createdBy" })
+    @EntityGraph(attributePaths = { "company", "category", "author", "author.details", "author.credential" })
     Optional<JobPosting> findOne(Specification<JobPosting> spec);
 }

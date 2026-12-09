@@ -20,15 +20,15 @@ class ApplicationTest {
 
     private final Company acme = new Company("Acme", null, null);
     private final RecruiterProfile anna = new RecruiterProfile(
-            new User("anna@acme.example", "x", "Anna", "R", Role.RECRUITER), acme);
+            new User("anna", "anna@acme.example", "x", "Anna", "R", Role.RECRUITER), acme);
     private final RecruiterProfile george = new RecruiterProfile(
-            new User("george@globex.example", "x", "George", "R", Role.RECRUITER), new Company("Globex", null, null));
-    private final User maria = new User("maria@example.com", "x", "Maria", "Papadopoulou", Role.CANDIDATE);
-    private final User eleni = new User("eleni@example.com", "x", "Eleni", "M", Role.CANDIDATE);
+            new User("george", "george@globex.example", "x", "George", "R", Role.RECRUITER), new Company("Globex", null, null));
+    private final User maria = new User("maria", "maria@example.com", "x", "Maria", "Papadopoulou", Role.CANDIDATE);
+    private final User eleni = new User("eleni", "eleni@example.com", "x", "Eleni", "M", Role.CANDIDATE);
 
     private JobPosting openPosting(int openings) throws Exception {
         JobPosting posting = JobPosting.create(anna, new JobPostingDetails("Java developer", "D",
-                new Category("Backend"), "Athens", WorkMode.HYBRID, EmploymentType.FULL_TIME, null, null, openings, null));
+                new CodeListValue(CodeLists.JOB_CATEGORY, "CAT_BACKEND", "Backend", 10), "Athens", WorkMode.HYBRID, EmploymentType.FULL_TIME, null, null, openings, null));
         posting.publish(anna, TODAY);
         return posting;
     }
@@ -73,7 +73,7 @@ class ApplicationTest {
 
     @Test
     void aDraftOrExpiredPostingDoesNotAcceptApplications() throws Exception {
-        JobPosting draft = JobPosting.create(anna, new JobPostingDetails("Draft", "D", new Category("Backend"),
+        JobPosting draft = JobPosting.create(anna, new JobPostingDetails("Draft", "D", new CodeListValue(CodeLists.JOB_CATEGORY, "CAT_BACKEND", "Backend", 10),
                 null, WorkMode.REMOTE, EmploymentType.PART_TIME, null, null, 1, TODAY));
         JobPosting expired = openPosting(1);
 

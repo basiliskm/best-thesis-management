@@ -1,9 +1,9 @@
 package gr.aueb.cf.galaxis.model;
 
+import gr.aueb.cf.galaxis.model.converter.ApplicationStatusConverter;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -14,8 +14,6 @@ import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 
@@ -23,7 +21,7 @@ import java.time.Instant;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Table(name = "application_status_changes")
-public class ApplicationStatusChange {
+public class ApplicationStatusChange extends AbstractEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -32,14 +30,12 @@ public class ApplicationStatusChange {
     @JoinColumn(name = "application_id", nullable = false, updatable = false)
     private Application application;
 
-    @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.VARCHAR)
-    @Column(name = "from_status", length = 20, updatable = false)
+    @Convert(converter = ApplicationStatusConverter.class)
+    @Column(name = "from_status_id", updatable = false)
     private ApplicationStatus fromStatus;
 
-    @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.VARCHAR)
-    @Column(name = "to_status", nullable = false, length = 20, updatable = false)
+    @Convert(converter = ApplicationStatusConverter.class)
+    @Column(name = "to_status_id", nullable = false, updatable = false)
     private ApplicationStatus toStatus;
 
     @ManyToOne(fetch = FetchType.LAZY)

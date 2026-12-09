@@ -9,6 +9,7 @@ import { Page } from '../interfaces/page';
 import { Role, User } from '../interfaces/user';
 
 export interface RecruiterRequest {
+  username: string;
   email: string;
   password: string;
   firstname: string;

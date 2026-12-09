@@ -41,19 +41,66 @@
             </div>
           </div>
 
-          <div class="mb-3">
-            <label class="form-label" for="email">{{ 'register.email' | t }}</label>
-            <input id="email" type="email" class="form-control" formControlName="email" autocomplete="email"
-                   [class.is-invalid]="invalid('email')" />
-            @if (invalid('email')) {
-              <div class="invalid-feedback">
-                @if (form.controls.email.hasError('required')) {
-                  {{ 'validation.required' | t }}
-                } @else {
-                  {{ 'validation.email' | t }}
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label class="form-label" for="username">{{ 'register.username' | t }}</label>
+              <input id="username" class="form-control" formControlName="username" autocomplete="username"
+                     autocapitalize="none" spellcheck="false" aria-describedby="username-hint"
+                     [class.is-invalid]="invalid('username')" />
+              @if (invalid('username')) {
+                <div class="invalid-feedback">
+                  @if (form.controls.username.hasError('required')) {
+                    {{ 'validation.required' | t }}
+                  } @else if (form.controls.username.hasError('pattern')) {
+                    {{ 'validation.username' | t }}
+                  }
+                </div>
+              }
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="email">{{ 'register.email' | t }}</label>
+              <input id="email" type="email" class="form-control" formControlName="email" autocomplete="email"
+                     [class.is-invalid]="invalid('email')" />
+              @if (invalid('email')) {
+                <div class="invalid-feedback">
+                  @if (form.controls.email.hasError('required')) {
+                    {{ 'validation.required' | t }}
+                  } @else if (form.controls.email.hasError('email')) {
+                    {{ 'validation.email' | t }}
+                  }
+                </div>
+              }
+            </div>
+            <div id="username-hint" class="form-text mt-1">{{ 'register.usernameHint' | t }}</div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label class="form-label" for="employmentStatus">{{ 'register.employmentStatus' | t }}</label>
+              <select id="employmentStatus" class="form-select" formControlName="employmentStatusId"
+                      [class.is-invalid]="invalid('employmentStatusId')">
+                <option [ngValue]="null" disabled>{{ 'register.choose' | t }}</option>
+                @for (value of employmentStatuses(); track value.id) {
+                  <option [ngValue]="value.id">{{ label(value) }}</option>
                 }
-              </div>
-            }
+              </select>
+              @if (invalid('employmentStatusId') && form.controls.employmentStatusId.hasError('required')) {
+                <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
+              }
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="jobCategory">{{ 'register.jobCategory' | t }}</label>
+              <select id="jobCategory" class="form-select" formControlName="jobCategoryId"
+                      [class.is-invalid]="invalid('jobCategoryId')">
+                <option [ngValue]="null" disabled>{{ 'register.choose' | t }}</option>
+                @for (value of jobCategories(); track value.id) {
+                  <option [ngValue]="value.id">{{ label(value) }}</option>
+                }
+              </select>
+              @if (invalid('jobCategoryId') && form.controls.jobCategoryId.hasError('required')) {
+                <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
+              }
+            </div>
           </div>
 
           <div class="mb-4">
@@ -65,7 +112,7 @@
               <div class="invalid-feedback">
                 @if (form.controls.password.hasError('required')) {
                   {{ 'validation.required' | t }}
-                } @else {
+                } @else if (form.controls.password.hasError('pattern')) {
                   {{ 'validation.password' | t }}
                 }
               </div>

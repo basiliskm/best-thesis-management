@@ -1,5 +1,7 @@
 package gr.aueb.cf.galaxis.service;
 
+import gr.aueb.cf.galaxis.authentication.ClientInfo;
+import gr.aueb.cf.galaxis.authentication.LoginHistory;
 import gr.aueb.cf.galaxis.core.exceptions.EntityAlreadyExistsException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityNotFoundException;
@@ -7,7 +9,10 @@ import gr.aueb.cf.galaxis.dto.CandidateRegisterDTO;
 import gr.aueb.cf.galaxis.dto.RecruiterInsertDTO;
 import gr.aueb.cf.galaxis.dto.UserReadOnlyDTO;
 import gr.aueb.cf.galaxis.mapper.Mapper;
+import gr.aueb.cf.galaxis.model.CodeListValue;
+import gr.aueb.cf.galaxis.model.CodeLists;
 import gr.aueb.cf.galaxis.model.Company;
+import gr.aueb.cf.galaxis.model.LoginEvent;
 import gr.aueb.cf.galaxis.model.RecruiterProfile;
 import gr.aueb.cf.galaxis.model.Role;
 import gr.aueb.cf.galaxis.model.User;
@@ -22,6 +27,7 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Optional;
 
@@ -30,58 +36,100 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
+    private static final ClientInfo CLIENT = new ClientInfo("10.0.0.7", "JUnit");
+
     @Mock private UserRepository userRepository;
     @Mock private RecruiterProfileRepository recruiterProfileRepository;
     @Mock private CompanyRepository companyRepository;
+    @Mock private ICodeListService codeListService;
+    @Mock private LoginHistory loginHistory;
     @Mock private PasswordEncoder passwordEncoder;
     @Spy private Mapper mapper;
 
     private UserService userService;
 
     private final Company acme = new Company("Acme", null, null);
-    private final User admin = new User("admin@galaxis.local", "x", "System", "Administrator", Role.ADMIN);
+    private final User admin = new User("admin", "admin@galaxis.local", "x", "System", "Administrator", Role.ADMIN);
+    private final CodeListValue fullTime =
+            new CodeListValue(CodeLists.EMPLOYMENT_STATUS, "EMP_FULL_TIME", "Full-time employee", 10);
+    private final CodeListValue backend = new CodeListValue(CodeLists.JOB_CATEGORY, "CAT_BACKEND", "Backend", 10);
 
     @BeforeEach
     void setUp() {
         userService = new UserService(userRepository, recruiterProfileRepository, companyRepository,
-                passwordEncoder, mapper);
+                codeListService, loginHistory, passwordEncoder, mapper);
     }
 
-    private static CandidateRegisterDTO candidate(String email) {
-        return new CandidateRegisterDTO(email, "Secret#123", "Maria", "Papadopoulou");
+    private static CandidateRegisterDTO candidate(String username, String email) {
+        return new CandidateRegisterDTO(username, email, "Secret#123", "Maria", "Papadopoulou", 1L, 2L);
     }
 
     private static RecruiterInsertDTO recruiter(Long companyId) {
-        return new RecruiterInsertDTO("anna@acme.example", "Secret#123", "Anna", "Recruiter", companyId);
+        return new RecruiterInsertDTO("anna", "anna@acme.example", "Secret#123", "Anna", "Recruiter", companyId);
+    }
+
+    private void listsAccept() throws Exception {
+        when(codeListService.requireActiveValue(1L, CodeLists.EMPLOYMENT_STATUS, "EmploymentStatus")).thenReturn(fullTime);
+        when(codeListService.requireActiveValue(2L, CodeLists.JOB_CATEGORY, "JobCategory")).thenReturn(backend);
     }
 
     @Test
-    void registerStoresAHashedPasswordAndTheCandidateRole() throws Exception {
+    void registerStoresAHashedPasswordTheProfileAndASignupLine() throws Exception {
+        listsAccept();
         when(passwordEncoder.encode("Secret#123")).thenReturn("{bcrypt}hash");
         when(userRepository.save(any(User.class))).thenAnswer(call -> call.getArgument(0));
 
-        UserReadOnlyDTO result = userService.registerCandidate(candidate("Maria@Example.com"));
+        UserReadOnlyDTO result = userService.registerCandidate(candidate("Maria.P", "Maria@Example.com"), CLIENT);
 
         ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(saved.capture());
         assertThat(saved.getValue().getPassword()).isEqualTo("{bcrypt}hash");
         assertThat(saved.getValue().getRole()).isEqualTo(Role.CANDIDATE);
+        assertThat(saved.getValue().isActive()).isTrue();
+        verify(loginHistory).record(saved.getValue(), LoginEvent.SIGNUP, CLIENT);
 
+        assertThat(result.username()).isEqualTo("maria.p");
         assertThat(result.email()).isEqualTo("maria@example.com");
         assertThat(result.role()).isEqualTo("CANDIDATE");
+        assertThat(result.employmentStatus()).isEqualTo("EMP_FULL_TIME");
+        assertThat(result.jobCategory()).isEqualTo("CAT_BACKEND");
     }
 
     @Test
     void registerRejectsAnEmailInUseWhateverTheCase() {
-        when(userRepository.existsByEmail("maria@example.com")).thenReturn(true);
+        when(userRepository.existsByDetailsEmail("maria@example.com")).thenReturn(true);
 
-        assertThatThrownBy(() -> userService.registerCandidate(candidate("MARIA@example.com")))
-                .isInstanceOf(EntityAlreadyExistsException.class);
+        assertThatThrownBy(() -> userService.registerCandidate(candidate("maria", "MARIA@example.com"), CLIENT))
+                .isInstanceOf(EntityAlreadyExistsException.class)
+                .hasFieldOrPropertyWithValue("code", "EmailAlreadyExists");
         verify(userRepository, never()).save(any());
+        verifyNoInteractions(loginHistory);
+    }
+
+    @Test
+    void registerRejectsAUsernameInUseWhateverTheCase() {
+        when(userRepository.existsByCredentialUsername("maria")).thenReturn(true);
+
+        assertThatThrownBy(() -> userService.registerCandidate(candidate("MARIA", "other@example.com"), CLIENT))
+                .isInstanceOf(EntityAlreadyExistsException.class)
+                .hasFieldOrPropertyWithValue("code", "UsernameAlreadyExists");
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void aValueOutsideItsListStopsTheRegistration() throws Exception {
+        when(codeListService.requireActiveValue(1L, CodeLists.EMPLOYMENT_STATUS, "EmploymentStatus"))
+                .thenThrow(new EntityInvalidArgumentException("EmploymentStatus", "not a value of the list"));
+
+        assertThatThrownBy(() -> userService.registerCandidate(candidate("maria", "maria@example.com"), CLIENT))
+                .isInstanceOf(EntityInvalidArgumentException.class);
+        verify(userRepository, never()).save(any());
+        verifyNoInteractions(loginHistory);
     }
 
     @Test
@@ -92,6 +140,7 @@ class UserServiceTest {
         UserReadOnlyDTO result = userService.createRecruiter(recruiter(1L));
 
         assertThat(result.role()).isEqualTo("RECRUITER");
+        assertThat(result.username()).isEqualTo("anna");
         ArgumentCaptor<RecruiterProfile> profile = ArgumentCaptor.forClass(RecruiterProfile.class);
         verify(recruiterProfileRepository).save(profile.capture());
         assertThat(profile.getValue().getCompany()).isEqualTo(acme);
@@ -119,7 +168,7 @@ class UserServiceTest {
 
     @Test
     void deactivatingAnotherUserWorks() throws Exception {
-        User maria = new User("maria@example.com", "x", "Maria", "Papadopoulou", Role.CANDIDATE);
+        User maria = new User("maria", "maria@example.com", "x", "Maria", "Papadopoulou", Role.CANDIDATE);
         when(userRepository.findByUuid(maria.getUuid())).thenReturn(Optional.of(maria));
 
         UserReadOnlyDTO result = userService.setActive(maria.getUuid(), false, admin);
@@ -130,10 +179,20 @@ class UserServiceTest {
 
     @Test
     void anUnknownUserIsNotFound() {
-        User ghost = new User("ghost@example.com", "x", "G", "H", Role.CANDIDATE);
+        User ghost = new User("ghost", "ghost@example.com", "x", "G", "H", Role.CANDIDATE);
         when(userRepository.findByUuid(ghost.getUuid())).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> userService.setActive(ghost.getUuid(), true, admin))
+                .isInstanceOf(EntityNotFoundException.class);
+    }
+
+    @Test
+    void theSystemUserIsNotAnAccountTheAdminCanChange() {
+        User system = new User("system", "system@galaxis.local", "x", "System", "GalAxis", Role.ADMIN);
+        ReflectionTestUtils.setField(system, "id", User.SYSTEM_ID);
+        when(userRepository.findByUuid(system.getUuid())).thenReturn(Optional.of(system));
+
+        assertThatThrownBy(() -> userService.setActive(system.getUuid(), false, admin))
                 .isInstanceOf(EntityNotFoundException.class);
     }
 }

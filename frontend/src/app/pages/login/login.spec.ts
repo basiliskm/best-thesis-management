@@ -26,8 +26,8 @@ describe('Login', () => {
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
 
-    const submit = (email: string, password: string) => {
-      fixture.componentInstance.form.setValue({ email, password });
+    const submit = (username: string, password: string) => {
+      fixture.componentInstance.form.setValue({ username, password });
       page.querySelector('form')!.dispatchEvent(new Event('submit'));
       fixture.detectChanges();
     };
@@ -48,12 +48,25 @@ describe('Login', () => {
     const wrong = new HttpErrorResponse({ status: 401, error: { code: 'INVALID_CREDENTIALS', description: 'Bad' } });
     const { fixture, page, i18n, submit } = render(() => throwError(() => wrong));
 
-    submit('maria@example.com', 'wrong');
-    expect(page.querySelector('.alert-danger')?.textContent).toContain('Wrong email or password.');
+    submit('maria', 'wrong');
+    expect(page.querySelector('.alert-danger')?.textContent).toContain(
+      'Wrong username or password, or the account is temporarily locked.',
+    );
 
     i18n.setLang('el');
     fixture.detectChanges();
-    expect(page.querySelector('.alert-danger')?.textContent).toContain('Λάθος email ή κωδικός.');
+    expect(page.querySelector('.alert-danger')?.textContent).toContain('Λάθος όνομα χρήστη ή κωδικός');
+  });
+
+  it('sends a username or an email as typed, without the spaces around it', () => {
+    const login = vi.fn(() => of({}));
+    const { submit } = render(login);
+
+    submit('  maria  ', 'secret');
+    submit('Maria@Example.com', 'secret');
+
+    expect(login).toHaveBeenNthCalledWith(1, 'maria', 'secret');
+    expect(login).toHaveBeenNthCalledWith(2, 'Maria@Example.com', 'secret');
   });
 
   it('returns to the page the user came from, but never to another site', () => {

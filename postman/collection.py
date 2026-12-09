@@ -4,7 +4,7 @@ import urllib.error, urllib.request
 REPO = pathlib.Path(__file__).resolve().parent.parent
 MODE = sys.argv[1] if len(sys.argv) > 1 else 'write'
 OUT = REPO / 'postman'
-NUMERIC = {'companyId', 'categoryId'}
+NUMERIC = {'companyId', 'categoryId', 'employmentStatusId'}
 
 CANDIDATE, RECRUITER, ADMIN = 'candidateToken', 'recruiterToken', 'adminToken'
 
@@ -16,9 +16,9 @@ def step(name, method, path, *, auth=None, body=None, form=None, expect=200, sav
 INTERVIEW_AT = "pm.collectionVariables.set('interviewAt', new Date(Date.now() + 7 * 86400000).toISOString());"
 
 FOLDERS = [
-    ('1. Setup (admin)', 'The administrator creates a company and a recruiter for it. Set adminEmail and adminPassword in the environment first (the values of ADMIN_EMAIL and ADMIN_PASSWORD in .env).', [
+    ('1. Setup (admin)', 'The administrator creates a company and a recruiter for it. Set adminEmail and adminPassword in the environment first (the values of ADMIN_EMAIL and ADMIN_PASSWORD in .env). The login accepts the username or the email.', [
         step('Log in as admin', 'POST', '/api/auth/login',
-             body={'email': '{{adminEmail}}', 'password': '{{adminPassword}}'},
+             body={'username': '{{adminEmail}}', 'password': '{{adminPassword}}'},
              save={ADMIN: 'token'}, check={'user.role': 'ADMIN'},
              pre="// A new suffix for every run, so that emails and names never collide.\n"
                  "pm.collectionVariables.set('run', Date.now().toString(36));",
@@ -29,23 +29,36 @@ FOLDERS = [
                    'description': 'Created by the Postman collection'},
              save={'companyId': 'id'}),
         step('Create a recruiter for the company', 'POST', '/api/users/recruiters', auth=ADMIN, expect=201,
-             body={'email': 'recruiter.{{run}}@example.com', 'password': '{{password}}', 'firstname': 'Anna',
-                   'lastname': 'Recruiter', 'companyId': '{{companyId}}'},
-             check={'role': 'RECRUITER', 'active': True}),
+             body={'username': 'recruiter_{{run}}', 'email': 'recruiter.{{run}}@example.com', 'password': '{{password}}',
+                   'firstname': 'Anna', 'lastname': 'Recruiter', 'companyId': '{{companyId}}'},
+             check={'role': 'RECRUITER', 'username': 'recruiter_{{run}}', 'active': True}),
         step('Recruiter accounts', 'GET', '/api/users?role=RECRUITER&page=0&size=20', auth=ADMIN),
     ]),
-    ('2. Accounts', 'A candidate signs up; the candidate and the recruiter log in.', [
+    ('2. Accounts', 'A candidate signs up with values of the code lists; the candidate logs in with the username, '
+                    'the recruiter with the email. A wrong password and an unknown user get the same answer.', [
+        step('Employment statuses (public)', 'GET', '/api/code-lists/EMPLOYMENT_STATUS',
+             save={'employmentStatusId': '0.id'},
+             description='The values of a code list, for the dropdowns of the sign-up form. The job categories are '
+                         'the list JOB_CATEGORY (also served as /api/categories).'),
         step('Register as a candidate', 'POST', '/api/auth/register', expect=201,
-             body={'email': 'maria.{{run}}@example.com', 'password': '{{password}}', 'firstname': 'Maria',
-                   'lastname': 'Candidate'},
-             check={'role': 'CANDIDATE'}),
-        step('Log in as the candidate', 'POST', '/api/auth/login',
-             body={'email': 'maria.{{run}}@example.com', 'password': '{{password}}'}, save={CANDIDATE: 'token'}),
-        step('Log in as the recruiter', 'POST', '/api/auth/login',
-             body={'email': 'recruiter.{{run}}@example.com', 'password': '{{password}}'}, save={RECRUITER: 'token'}),
-        step('Who am I', 'GET', '/api/auth/me', auth=CANDIDATE, check={'email': 'maria.{{run}}@example.com'}),
+             body={'username': 'maria_{{run}}', 'email': 'maria.{{run}}@example.com', 'password': '{{password}}',
+                   'firstname': 'Maria', 'lastname': 'Candidate', 'employmentStatusId': '{{employmentStatusId}}',
+                   'jobCategoryId': '{{categoryId}}'},
+             check={'role': 'CANDIDATE', 'username': 'maria_{{run}}'}),
+        step('The same username again', 'POST', '/api/auth/register', expect=409, code='UsernameAlreadyExists',
+             body={'username': 'maria_{{run}}', 'email': 'maria.other.{{run}}@example.com', 'password': '{{password}}',
+                   'firstname': 'Maria', 'lastname': 'Other', 'employmentStatusId': '{{employmentStatusId}}',
+                   'jobCategoryId': '{{categoryId}}'}),
+        step('Log in as the candidate (username)', 'POST', '/api/auth/login',
+             body={'username': 'maria_{{run}}', 'password': '{{password}}'}, save={CANDIDATE: 'token'}),
+        step('Log in as the recruiter (email)', 'POST', '/api/auth/login',
+             body={'username': 'recruiter.{{run}}@example.com', 'password': '{{password}}'}, save={RECRUITER: 'token'}),
+        step('Who am I', 'GET', '/api/auth/me', auth=CANDIDATE,
+             check={'username': 'maria_{{run}}', 'email': 'maria.{{run}}@example.com'}),
         step('Wrong password', 'POST', '/api/auth/login', expect=401, code='INVALID_CREDENTIALS',
-             body={'email': 'maria.{{run}}@example.com', 'password': 'Not-the-password1!'}),
+             body={'username': 'maria_{{run}}', 'password': 'Not-the-password1!'}),
+        step('Unknown user: the same answer', 'POST', '/api/auth/login', expect=401, code='INVALID_CREDENTIALS',
+             body={'username': 'nobody_{{run}}', 'password': 'Not-the-password1!'}),
     ]),
     ('3. Job postings', "The recruiter writes a draft and publishes it. A draft is visible only to the company's recruiters.", [
         step('Create a draft', 'POST', '/api/jobs', auth=RECRUITER, expect=201,
@@ -92,6 +105,10 @@ FOLDERS = [
                    'employmentType': 'FULL_TIME', 'openings': 1}),
         step('Admins do not see applications', 'GET', '/api/applications/{{applicationUuid}}', auth=ADMIN, expect=403),
         step('Only admins list users', 'GET', '/api/users', auth=RECRUITER, expect=403),
+    ]),
+    ('6. Logout', 'The logout ends every token of the user that was issued before it; the user_log gets a LOGOUT line.', [
+        step('Log out', 'POST', '/api/auth/logout', auth=CANDIDATE, expect=204),
+        step('The old token no longer works', 'GET', '/api/auth/me', auth=CANDIDATE, expect=401, code='TOKEN_REVOKED'),
     ]),
 ]
 
@@ -163,14 +180,15 @@ def write():
             '_postman_id': str(uuid.uuid5(uuid.NAMESPACE_URL, 'galaxis-postman')),
             'name': 'GalAxis',
             'description': 'The GalAxis API from start to finish: setup, accounts, job postings, the hiring '
-                           'pipeline and the access rules. Run the folders in order (Run collection). '
+                           'pipeline, the access rules and the logout. Run the folders in order (Run collection). '
                            'Choose the "GalAxis local" environment and fill in adminEmail and adminPassword.',
             'schema': 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
         },
         'item': [{'name': name, 'description': description, 'item': [postman_item(s) for s in steps]}
                  for name, description, steps in FOLDERS],
         'variable': [{'key': key, 'value': ''} for key in
-                     ('run', ADMIN, RECRUITER, CANDIDATE, 'categoryId', 'companyId', 'jobUuid', 'applicationUuid', 'interviewAt')],
+                     ('run', ADMIN, RECRUITER, CANDIDATE, 'categoryId', 'employmentStatusId', 'companyId', 'jobUuid',
+                      'applicationUuid', 'interviewAt')],
     }
     environment = {
         'id': str(uuid.uuid5(uuid.NAMESPACE_URL, 'galaxis-postman-local')),

@@ -53,4 +53,26 @@ describe('authInterceptor', () => {
     expect(TestBed.inject(AuthService).loggedIn()).toBe(false);
     expect(navigate).toHaveBeenCalledWith(['/login'], expect.objectContaining({ queryParams: expect.objectContaining({ expired: true }) }));
   });
+
+  it('does the same after a logout from another device (TOKEN_REVOKED), without calling the logout again', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    http.get(`${environment.apiUrl}/jobs`).subscribe({ error: () => undefined });
+    backend.expectOne(`${environment.apiUrl}/jobs`).flush({ code: 'TOKEN_REVOKED' }, { status: 401, statusText: 'Unauthorized' });
+
+    backend.expectNone(`${environment.apiUrl}/auth/logout`);
+    expect(TestBed.inject(AuthService).loggedIn()).toBe(false);
+    expect(navigate).toHaveBeenCalledWith(['/login'], expect.anything());
+  });
+
+  it('sends the logout with the token of the session that ends, and a 401 on it is not an expired session', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    TestBed.inject(AuthService).logout();
+    const request = backend.expectOne(`${environment.apiUrl}/auth/logout`);
+    expect(request.request.headers.get('Authorization')).toBe(`Bearer ${token}`);
+    request.flush({ code: 'TOKEN_REVOKED' }, { status: 401, statusText: 'Unauthorized' });
+
+    expect(navigate).not.toHaveBeenCalled();
+  });
 });

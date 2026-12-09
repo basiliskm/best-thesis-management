@@ -4,6 +4,7 @@ import gr.aueb.cf.galaxis.dto.ApplicationReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.ApplicationRefDTO;
 import gr.aueb.cf.galaxis.dto.ApplicationSummaryDTO;
 import gr.aueb.cf.galaxis.dto.CategoryReadOnlyDTO;
+import gr.aueb.cf.galaxis.dto.CodeListValueDTO;
 import gr.aueb.cf.galaxis.dto.CompanyReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.InterviewReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.JobPostingReadOnlyDTO;
@@ -13,7 +14,7 @@ import gr.aueb.cf.galaxis.dto.UserSummaryDTO;
 import gr.aueb.cf.galaxis.model.Application;
 import gr.aueb.cf.galaxis.model.ApplicationAction;
 import gr.aueb.cf.galaxis.model.ApplicationStatusChange;
-import gr.aueb.cf.galaxis.model.Category;
+import gr.aueb.cf.galaxis.model.CodeListValue;
 import gr.aueb.cf.galaxis.model.Company;
 import gr.aueb.cf.galaxis.model.Interview;
 import gr.aueb.cf.galaxis.model.JobPosting;
@@ -28,11 +29,18 @@ public class Mapper {
     public UserReadOnlyDTO mapToUserReadOnlyDTO(User user) {
         return new UserReadOnlyDTO(
                 user.getUuid().toString(),
+                user.getUsername(),
                 user.getEmail(),
                 user.getFirstname(),
                 user.getLastname(),
-                user.getRole().name(),
-                user.isActive());
+                user.getRole() == null ? null : user.getRole().name(),
+                user.isActive(),
+                ucodeOf(user.getEmploymentStatus()),
+                ucodeOf(user.getJobCategory()));
+    }
+
+    public CodeListValueDTO mapToCodeListValueDTO(CodeListValue value) {
+        return new CodeListValueDTO(value.getId(), value.getUcode(), value.getDescription());
     }
 
     public UserSummaryDTO mapToUserSummaryDTO(User user) {
@@ -43,8 +51,8 @@ public class Mapper {
         return new CompanyReadOnlyDTO(company.getId(), company.getName(), company.getDescription(), company.getWebsite());
     }
 
-    public CategoryReadOnlyDTO mapToCategoryReadOnlyDTO(Category category) {
-        return new CategoryReadOnlyDTO(category.getId(), category.getName());
+    public CategoryReadOnlyDTO mapToCategoryReadOnlyDTO(CodeListValue category) {
+        return new CategoryReadOnlyDTO(category.getId(), category.getDescription());
     }
 
     public JobPostingReadOnlyDTO mapToJobPostingReadOnlyDTO(JobPosting posting, LocalDate today) {
@@ -59,7 +67,7 @@ public class Mapper {
                 posting.getCompany().getId(),
                 posting.getCompany().getName(),
                 posting.getCategory().getId(),
-                posting.getCategory().getName(),
+                posting.getCategory().getDescription(),
                 posting.getLocation(),
                 posting.getWorkMode().name(),
                 posting.getEmploymentType().name(),
@@ -70,7 +78,7 @@ public class Mapper {
                 posting.getStatus().name(),
                 posting.isAcceptingApplications(today),
                 viewerCompany != null && posting.belongsTo(viewerCompany),
-                mapToUserSummaryDTO(posting.getCreatedBy()),
+                mapToUserSummaryDTO(posting.getAuthor()),
                 posting.getCreatedAt(),
                 null);
     }
@@ -121,6 +129,10 @@ public class Mapper {
                 mapToUserSummaryDTO(change.getChangedBy()),
                 change.getChangedAt(),
                 change.getComment());
+    }
+
+    private static String ucodeOf(CodeListValue value) {
+        return value == null ? null : value.getUcode();
     }
 
     public InterviewReadOnlyDTO mapToInterviewReadOnlyDTO(Interview interview) {

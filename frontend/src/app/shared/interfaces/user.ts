@@ -2,11 +2,14 @@ export type Role = 'CANDIDATE' | 'RECRUITER' | 'ADMIN';
 
 export interface User {
   uuid: string;
+  username: string;
   email: string;
   firstname: string;
   lastname: string;
   role: Role;
   active: boolean;
+  employmentStatus?: string | null;
+  jobCategory?: string | null;
 }
 
 export interface UserSummary {
@@ -21,8 +24,11 @@ export interface AuthResponse {
 }
 
 export interface RegisterRequest {
+  username: string;
   email: string;
   password: string;
   firstname: string;
   lastname: string;
+  employmentStatusId: number;
+  jobCategoryId: number;
 }

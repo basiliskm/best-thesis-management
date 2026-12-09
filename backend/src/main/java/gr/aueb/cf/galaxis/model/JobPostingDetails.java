@@ -5,7 +5,7 @@ import java.time.LocalDate;
 public record JobPostingDetails(
         String title,
         String description,
-        Category category,
+        CodeListValue category,
         String location,
         WorkMode workMode,
         EmploymentType employmentType,

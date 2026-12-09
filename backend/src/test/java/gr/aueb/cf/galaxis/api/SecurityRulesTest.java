@@ -6,12 +6,14 @@ import gr.aueb.cf.galaxis.authentication.JwtService;
 import gr.aueb.cf.galaxis.dto.CategoryReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.PageDTO;
 import gr.aueb.cf.galaxis.mapper.Mapper;
+import gr.aueb.cf.galaxis.model.CodeLists;
 import gr.aueb.cf.galaxis.model.Role;
 import gr.aueb.cf.galaxis.model.User;
 import gr.aueb.cf.galaxis.security.CustomAccessDeniedHandler;
 import gr.aueb.cf.galaxis.security.CustomAuthenticationEntryPoint;
 import gr.aueb.cf.galaxis.security.SecurityConfiguration;
 import gr.aueb.cf.galaxis.service.IApplicationService;
+import gr.aueb.cf.galaxis.service.ICodeListService;
 import gr.aueb.cf.galaxis.service.IJobPostingService;
 import gr.aueb.cf.galaxis.service.ILookupService;
 import gr.aueb.cf.galaxis.service.IUserService;
@@ -26,6 +28,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -39,7 +42,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = { UserRestController.class, LookupRestController.class, AuthRestController.class,
-        JobPostingRestController.class, ApplicationRestController.class })
+        JobPostingRestController.class, ApplicationRestController.class, CodeListRestController.class })
 @Import({ SecurityConfiguration.class, CustomAuthenticationEntryPoint.class, CustomAccessDeniedHandler.class,
         JwtService.class, Mapper.class })
 @TestPropertySource(properties = {
@@ -57,10 +60,11 @@ class SecurityRulesTest {
     @MockitoBean private AuthenticationService authenticationService;
     @MockitoBean private IJobPostingService jobPostingService;
     @MockitoBean private IApplicationService applicationService;
+    @MockitoBean private ICodeListService codeListService;
 
-    private final User admin = new User("admin@galaxis.local", "x", "System", "Administrator", Role.ADMIN);
-    private final User candidate = new User("maria@example.com", "x", "Maria", "Papadopoulou", Role.CANDIDATE);
-    private final User recruiter = new User("anna@acme.example", "x", "Anna", "Recruiter", Role.RECRUITER);
+    private final User admin = new User("admin", "admin@galaxis.local", "x", "System", "Administrator", Role.ADMIN);
+    private final User candidate = new User("maria", "maria@example.com", "x", "Maria", "Papadopoulou", Role.CANDIDATE);
+    private final User recruiter = new User("anna", "anna@acme.example", "x", "Anna", "Recruiter", Role.RECRUITER);
 
     @BeforeEach
     void setUp() {
@@ -71,10 +75,17 @@ class SecurityRulesTest {
     }
 
     private String bearer(User user) {
-        return "Bearer " + jwtService.generateToken(user.getUuid().toString(), user.getRole().name());
+        return "Bearer " + jwtService.generateToken(user.getUuid().toString(), user.getId(),
+                user.getRoles().stream().map(CodeLists.ROLE::ucodeOf).toList());
     }
 
     // ανοιχτά
+
+    @Test
+    void theCodeListsAreOpenForTheRegistrationForm() throws Exception {
+        mockMvc.perform(get("/api/code-lists/EMPLOYMENT_STATUS")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/code-lists/JOB_CATEGORY")).andExpect(status().isOk());
+    }
 
     @Test
     void categoriesAndCompaniesAreOpenForTheHomePage() throws Exception {
@@ -140,6 +151,31 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/users").header("Authorization", token))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("ACCOUNT_DISABLED"));
+    }
+
+    @Test
+    void logoutNeedsAToken() throws Exception {
+        mockMvc.perform(post("/api/auth/logout")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/auth/logout").header("Authorization", bearer(candidate)))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void aTokenIssuedBeforeTheLogoutStopsWorking() throws Exception {
+        String token = bearer(candidate);
+        candidate.getCredential().revokeTokens(Instant.now().plusSeconds(2));
+
+        mockMvc.perform(get("/api/auth/me").header("Authorization", token))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("TOKEN_REVOKED"));
+    }
+
+    @Test
+    void aTokenIssuedAfterTheLogoutWorks() throws Exception {
+        candidate.getCredential().revokeTokens(Instant.now().minusSeconds(5));
+
+        mockMvc.perform(get("/api/auth/me").header("Authorization", bearer(candidate)))
+                .andExpect(status().isOk());
     }
 
     @Test

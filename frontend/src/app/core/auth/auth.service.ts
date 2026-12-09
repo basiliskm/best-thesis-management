@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpContextToken } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { jwtDecode } from 'jwt-decode';
 import { Observable, map, tap } from 'rxjs';
@@ -30,8 +30,8 @@ export class AuthService {
     return role !== null && roles.includes(role);
   }
 
-  login(email: string, password: string): Observable<User> {
-    return this.http.post<AuthResponse>(`${this.apiUrl}/login`, { email, password }).pipe(
+  login(username: string, password: string): Observable<User> {
+    return this.http.post<AuthResponse>(`${this.apiUrl}/login`, { username, password }).pipe(
       tap((response) => {
         localStorage.setItem(TOKEN_STORAGE_KEY, response.token);
         localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(response.user));
@@ -46,10 +46,25 @@ export class AuthService {
   }
 
   logout(): void {
+    const token = this.token();
+    if (token) {
+      this.http
+        .post<void>(`${this.apiUrl}/logout`, null, {
+          headers: { Authorization: `Bearer ${token}` },
+          context: new HttpContext().set(SESSION_CALL, true),
+        })
+        .subscribe({ error: () => undefined });
+    }
+    this.clearSession();
+  }
+
+  clearSession(): void {
     clearStorage();
     this.currentUser.set(null);
   }
 }
+
+export const SESSION_CALL = new HttpContextToken<boolean>(() => false);
 
 function read(key: string): string | null {
   try {

@@ -19,7 +19,7 @@ export class Login {
   private readonly i18n = inject(I18nService);
 
   readonly form = inject(FormBuilder).nonNullable.group({
-    email: ['', [Validators.required, Validators.email]],
+    username: ['', [Validators.required, Validators.maxLength(150)]],
     password: ['', Validators.required],
   });
 
@@ -35,8 +35,8 @@ export class Login {
     }
     this.submitting.set(true);
     this.error.set(null);
-    const { email, password } = this.form.getRawValue();
-    this.auth.login(email, password).subscribe({
+    const { username, password } = this.form.getRawValue();
+    this.auth.login(username.trim(), password).subscribe({
       next: () => void this.router.navigateByUrl(this.returnUrl()),
       error: (error: unknown) => {
         this.error.set(error);

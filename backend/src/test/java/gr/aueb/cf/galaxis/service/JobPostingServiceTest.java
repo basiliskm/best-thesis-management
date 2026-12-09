@@ -9,7 +9,8 @@ import gr.aueb.cf.galaxis.dto.JobPostingReadOnlyDTO;
 import gr.aueb.cf.galaxis.mapper.Mapper;
 import gr.aueb.cf.galaxis.model.Application;
 import gr.aueb.cf.galaxis.model.ApplicationStatus;
-import gr.aueb.cf.galaxis.model.Category;
+import gr.aueb.cf.galaxis.model.CodeListValue;
+import gr.aueb.cf.galaxis.model.CodeLists;
 import gr.aueb.cf.galaxis.model.Company;
 import gr.aueb.cf.galaxis.model.EmploymentType;
 import gr.aueb.cf.galaxis.model.JobPosting;
@@ -21,7 +22,6 @@ import gr.aueb.cf.galaxis.model.StoredFile;
 import gr.aueb.cf.galaxis.model.User;
 import gr.aueb.cf.galaxis.model.WorkMode;
 import gr.aueb.cf.galaxis.repository.ApplicationRepository;
-import gr.aueb.cf.galaxis.repository.CategoryRepository;
 import gr.aueb.cf.galaxis.repository.JobPostingRepository;
 import gr.aueb.cf.galaxis.repository.RecruiterProfileRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -56,22 +56,22 @@ class JobPostingServiceTest {
     @Mock private JobPostingRepository postingRepository;
     @Mock private ApplicationRepository applicationRepository;
     @Mock private RecruiterProfileRepository recruiterProfileRepository;
-    @Mock private CategoryRepository categoryRepository;
+    @Mock private ICodeListService codeListService;
     @Spy private Mapper mapper;
 
     private JobPostingService service;
 
     private final Company acme = new Company("Acme", null, null);
-    private final Category backend = new Category("Backend");
+    private final CodeListValue backend = new CodeListValue(CodeLists.JOB_CATEGORY, "CAT_BACKEND", "Backend", 10);
     private final RecruiterProfile anna = new RecruiterProfile(
-            new User("anna@acme.example", "x", "Anna", "R", Role.RECRUITER), acme);
-    private final User maria = new User("maria@example.com", "x", "Maria", "P", Role.CANDIDATE);
-    private final User admin = new User("admin@galaxis.local", "x", "System", "Administrator", Role.ADMIN);
+            new User("anna", "anna@acme.example", "x", "Anna", "R", Role.RECRUITER), acme);
+    private final User maria = new User("maria", "maria@example.com", "x", "Maria", "P", Role.CANDIDATE);
+    private final User admin = new User("admin", "admin@galaxis.local", "x", "System", "Administrator", Role.ADMIN);
 
     @BeforeEach
     void setUp() {
         service = new JobPostingService(postingRepository, applicationRepository, recruiterProfileRepository,
-                categoryRepository, mapper, CLOCK);
+                codeListService, mapper, CLOCK);
     }
 
     private static JobPostingInsertDTO form(int openings, LocalDate deadline) {
@@ -93,7 +93,7 @@ class JobPostingServiceTest {
     @Test
     void aPostingIsCreatedForTheRecruitersCompany() throws Exception {
         when(recruiterProfileRepository.findByUser(anna.getUser())).thenReturn(Optional.of(anna));
-        when(categoryRepository.findById(1L)).thenReturn(Optional.of(backend));
+        when(codeListService.requireActiveValue(1L, CodeLists.JOB_CATEGORY, "Category")).thenReturn(backend);
 
         JobPostingReadOnlyDTO result = service.createJob(form(2, null), anna.getUser());
 
@@ -115,9 +115,10 @@ class JobPostingServiceTest {
     }
 
     @Test
-    void anUnknownCategoryIsRejected() {
+    void anUnknownCategoryIsRejected() throws Exception {
         when(recruiterProfileRepository.findByUser(anna.getUser())).thenReturn(Optional.of(anna));
-        when(categoryRepository.findById(1L)).thenReturn(Optional.empty());
+        when(codeListService.requireActiveValue(1L, CodeLists.JOB_CATEGORY, "Category"))
+                .thenThrow(new EntityInvalidArgumentException("Category", "Category 1 is not a value of list JOB_CATEGORY"));
 
         assertThatThrownBy(() -> service.createJob(form(1, null), anna.getUser()))
                 .isInstanceOf(EntityInvalidArgumentException.class);
@@ -161,7 +162,7 @@ class JobPostingServiceTest {
         Application stillWaiting = Application.apply(maria, posting, CV, null, TODAY);
         when(recruiterProfileRepository.findByUser(anna.getUser())).thenReturn(Optional.of(anna));
         when(postingRepository.findLockedByUuid(posting.getUuid())).thenReturn(Optional.of(posting));
-        when(categoryRepository.findById(1L)).thenReturn(Optional.of(backend));
+        when(codeListService.requireActiveValue(1L, CodeLists.JOB_CATEGORY, "Category")).thenReturn(backend);
         when(applicationRepository.countByPostingAndStatus(posting, ApplicationStatus.HIRED)).thenReturn(1L);
         when(applicationRepository.countByPostingAndStatus(posting, ApplicationStatus.OFFERED)).thenReturn(0L);
         when(applicationRepository.findAllByPostingAndStatusIn(posting, ApplicationStatus.ACTIVE))
