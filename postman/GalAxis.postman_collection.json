@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "4d6e40b9-1772-510b-bfd3-e59dd16228c7",
     "name": "GalAxis",
-    "description": "The GalAxis API from start to finish: setup, accounts, job postings, the hiring pipeline, the access rules and the logout. Run the folders in order (Run collection). Choose the \"GalAxis local\" environment and fill in adminEmail and adminPassword.",
+    "description": "The GalAxis API from start to finish: setup, accounts, job postings, the hiring pipeline, the access rules, the logout and the forgotten password. Run the folders in order (Run collection). Choose the \"GalAxis local\" environment and fill in adminEmail and adminPassword. The email codes are read from Mailpit: start it with docker compose.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -270,7 +270,7 @@
     },
     {
       "name": "2. Accounts",
-      "description": "A candidate signs up with values of the code lists; the candidate logs in with the username, the recruiter with the email. A wrong password and an unknown user get the same answer.",
+      "description": "A candidate signs up in three calls: the details ask for a code by email, the code gives a one-time token, and the token with the password creates the account. The code is read from Mailpit (http://localhost:8025). The candidate logs in with the username, the recruiter with the email. A wrong password and an unknown user get the same answer.",
       "item": [
         {
           "name": "Employment statuses (public)",
@@ -305,6 +305,214 @@
               "type": "noauth"
             },
             "description": "The values of a code list, for the dropdowns of the sign-up form. The job categories are the list JOB_CATEGORY (also served as /api/categories)."
+          }
+        },
+        {
+          "name": "Ask for a sign-up code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 202\", () => pm.response.to.have.status(202));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set(\"verificationId\", body.verificationId);",
+                  "pm.test(\"resendAfterSeconds is 60\", () => pm.expect(body.resendAfterSeconds).to.eql(60));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register/code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register",
+                "code"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"email\": \"maria.{{run}}@example.com\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Candidate\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryId\": {{categoryId}},\n  \"language\": \"en\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Checks the details (free username and email, values of the code lists) and emails a 5-digit code, valid for 10 minutes. No account exists yet."
+          }
+        },
+        {
+          "name": "Read the code from the email (Mailpit)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The email leaves after the commit, a moment later.",
+                  "setTimeout(() => {}, 1500);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const code = ((body.messages[0] || {}).Snippet || '').match(/\\b[0-9]{5}\\b/);",
+                  "pm.test(\"A 5-digit code in the email\", () => pm.expect(code).to.not.be.null);",
+                  "if (code) pm.collectionVariables.set(\"verificationCode\", code[0]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{mailpitUrl}}/api/v1/search?query=to:maria.{{run}}@example.com&limit=1",
+              "host": [
+                "{{mailpitUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "query",
+                  "value": "to:maria.{{run}}@example.com"
+                },
+                {
+                  "key": "limit",
+                  "value": "1"
+                }
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Mailpit (docker compose) catches every email of the backend; its API gives the newest one for the address, and the test keeps the 5-digit code. With a real mail server, read the code in the inbox and set {{verificationCode}} by hand."
+          }
+        },
+        {
+          "name": "A wrong code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error code VERIFICATION_CODE_INVALID\", () => pm.expect(body.code).to.eql(\"VERIFICATION_CODE_INVALID\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/verifications/{{verificationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "verifications",
+                "{{verificationId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"00000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "The codes are 10000-99999, so 00000 is always wrong. Five wrong codes block the code."
+          }
+        },
+        {
+          "name": "Confirm the code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set(\"signupToken\", body.verificationToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/verifications/{{verificationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "verifications",
+                "{{verificationId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{verificationCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "The right code gives a one-time token for the next call, valid for 15 minutes."
           }
         },
         {
@@ -347,7 +555,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"email\": \"maria.{{run}}@example.com\",\n  \"password\": \"{{password}}\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Candidate\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryId\": {{categoryId}}\n}",
+              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"email\": \"maria.{{run}}@example.com\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Candidate\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryId\": {{categoryId}},\n  \"password\": \"{{password}}\",\n  \"confirmPassword\": \"{{password}}\",\n  \"verificationToken\": \"{{signupToken}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -395,13 +603,62 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"email\": \"maria.other.{{run}}@example.com\",\n  \"password\": \"{{password}}\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Other\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryId\": {{categoryId}}\n}",
+              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"email\": \"maria.other.{{run}}@example.com\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Other\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryId\": {{categoryId}},\n  \"password\": \"{{password}}\",\n  \"confirmPassword\": \"{{password}}\",\n  \"verificationToken\": \"{{signupToken}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
+          }
+        },
+        {
+          "name": "A token works once",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error code VERIFICATION_TOKEN_INVALID\", () => pm.expect(body.code).to.eql(\"VERIFICATION_TOKEN_INVALID\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"maria2_{{run}}\",\n  \"email\": \"maria.other.{{run}}@example.com\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Candidate\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryId\": {{categoryId}},\n  \"password\": \"{{password}}\",\n  \"confirmPassword\": \"{{password}}\",\n  \"verificationToken\": \"{{signupToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "The token was used by the sign-up above; it is also bound to the email it was sent to."
           }
         },
         {
@@ -1722,6 +1979,356 @@
           }
         }
       ]
+    },
+    {
+      "name": "7. Forgotten password",
+      "description": "The same three calls give a new password. Every email gets the same 202, so the answer does not tell whether an account exists; only an active account gets the email. The new password ends every older token of the user.",
+      "item": [
+        {
+          "name": "Unknown email: the same answer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 202\", () => pm.response.to.have.status(202));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/password-reset/code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "password-reset",
+                "code"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nobody.{{run}}@example.com\",\n  \"language\": \"en\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ask for a reset code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 202\", () => pm.response.to.have.status(202));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set(\"verificationId\", body.verificationId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/password-reset/code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "password-reset",
+                "code"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"maria.{{run}}@example.com\",\n  \"language\": \"en\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Read the code from the email (Mailpit)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The email leaves after the commit, a moment later.",
+                  "setTimeout(() => {}, 1500);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const code = ((body.messages[0] || {}).Snippet || '').match(/\\b[0-9]{5}\\b/);",
+                  "pm.test(\"A 5-digit code in the email\", () => pm.expect(code).to.not.be.null);",
+                  "if (code) pm.collectionVariables.set(\"verificationCode\", code[0]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{mailpitUrl}}/api/v1/search?query=to:maria.{{run}}@example.com%20subject:reset&limit=1",
+              "host": [
+                "{{mailpitUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "query",
+                  "value": "to:maria.{{run}}@example.com%20subject:reset"
+                },
+                {
+                  "key": "limit",
+                  "value": "1"
+                }
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Mailpit (docker compose) catches every email of the backend; its API gives the newest one for the address, and the test keeps the 5-digit code. With a real mail server, read the code in the inbox and set {{verificationCode}} by hand."
+          }
+        },
+        {
+          "name": "Confirm the code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set(\"resetToken\", body.verificationToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/verifications/{{verificationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "verifications",
+                "{{verificationId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{verificationCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Set the new password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/password-reset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "password-reset"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"verificationToken\": \"{{resetToken}}\",\n  \"password\": \"{{newPassword}}\",\n  \"confirmPassword\": \"{{newPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "The old password no longer works",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error code INVALID_CREDENTIALS\", () => pm.expect(body.code).to.eql(\"INVALID_CREDENTIALS\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Log in with the new password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"user.username is maria_{{run}}\", () => pm.expect(body.user.username).to.eql(pm.variables.replaceIn(\"maria_{{run}}\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"password\": \"{{newPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   ],
   "variable": [
@@ -1763,6 +2370,22 @@
     },
     {
       "key": "interviewAt",
+      "value": ""
+    },
+    {
+      "key": "verificationId",
+      "value": ""
+    },
+    {
+      "key": "verificationCode",
+      "value": ""
+    },
+    {
+      "key": "signupToken",
+      "value": ""
+    },
+    {
+      "key": "resetToken",
       "value": ""
     }
   ]

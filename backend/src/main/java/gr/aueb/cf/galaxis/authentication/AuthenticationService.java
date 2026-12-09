@@ -1,12 +1,19 @@
 package gr.aueb.cf.galaxis.authentication;
 
+import gr.aueb.cf.galaxis.core.exceptions.VerificationException;
+import gr.aueb.cf.galaxis.core.exceptions.VerificationException.Reason;
 import gr.aueb.cf.galaxis.dto.AuthenticationRequestDTO;
 import gr.aueb.cf.galaxis.dto.AuthenticationResponseDTO;
+import gr.aueb.cf.galaxis.dto.PasswordResetDTO;
+import gr.aueb.cf.galaxis.dto.PasswordResetStartDTO;
+import gr.aueb.cf.galaxis.dto.VerificationStartedDTO;
 import gr.aueb.cf.galaxis.mapper.Mapper;
 import gr.aueb.cf.galaxis.model.CodeLists;
 import gr.aueb.cf.galaxis.model.LoginEvent;
 import gr.aueb.cf.galaxis.model.User;
 import gr.aueb.cf.galaxis.model.UserCredential;
+import gr.aueb.cf.galaxis.model.VerificationCode;
+import gr.aueb.cf.galaxis.model.VerificationPurpose;
 import gr.aueb.cf.galaxis.repository.UserRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -32,17 +39,20 @@ public class AuthenticationService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final LoginHistory loginHistory;
+    private final VerificationService verificationService;
     private final Mapper mapper;
     private final Clock clock;
 
     private final String dummyHash;
 
     public AuthenticationService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
-                                 LoginHistory loginHistory, Mapper mapper, Clock clock) {
+                                 LoginHistory loginHistory, VerificationService verificationService, Mapper mapper,
+                                 Clock clock) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.loginHistory = loginHistory;
+        this.verificationService = verificationService;
         this.mapper = mapper;
         this.clock = clock;
         this.dummyHash = passwordEncoder.encode("no-such-user-" + System.nanoTime());
@@ -94,6 +104,29 @@ public class AuthenticationService {
         User user = userRepository.findById(principal.getId()).orElseThrow();
         user.getCredential().revokeTokens(Instant.now(clock));
         loginHistory.record(user, LoginEvent.LOGOUT, client);
+    }
+
+    @Transactional(rollbackFor = VerificationException.class)
+    public VerificationStartedDTO startPasswordReset(PasswordResetStartDTO dto, ClientInfo client)
+            throws VerificationException {
+        Optional<User> user = userRepository.findByDetailsEmail(User.normalizeEmail(dto.email()))
+                .filter(User::isEnabled);
+        return verificationService.issue(VerificationPurpose.PASSWORD_RESET, dto.email(), user.orElse(null),
+                user.isPresent(), dto.language(), client);
+    }
+
+    @Transactional(rollbackFor = VerificationException.class)
+    public void resetPassword(PasswordResetDTO dto, ClientInfo client) throws VerificationException {
+        VerificationCode verification = verificationService.consume(dto.verificationToken(),
+                VerificationPurpose.PASSWORD_RESET, null);
+        User user = verification.getUser();
+        if (user == null || !user.isEnabled()) {
+            throw new VerificationException(Reason.TOKEN_INVALID);
+        }
+
+        user.getCredential().resetPassword(passwordEncoder.encode(dto.password()), Instant.now(clock));
+        loginHistory.record(user, LoginEvent.PASSWORD_RESET, client);
+        log.info("Password reset for user id={}", user.getId());
     }
 
     private Optional<User> findForLogin(String usernameOrEmail) {

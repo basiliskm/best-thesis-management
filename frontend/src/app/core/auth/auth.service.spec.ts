@@ -44,6 +44,53 @@ describe('AuthService', () => {
     expect(localStorage.getItem(TOKEN_STORAGE_KEY)).toBe(token);
   });
 
+  it('asks the server for a sign-up code and gives back where it went', () => {
+    const { auth, http } = create();
+    const started = { verificationId: 'v-1', expiresAt: '2026-12-09T10:10:00Z', resendAfterSeconds: 60 };
+    const request = {
+      username: 'maria',
+      email: 'maria@example.com',
+      firstname: 'Maria',
+      lastname: 'P',
+      employmentStatusId: 1,
+      jobCategoryId: 2,
+      language: 'el' as const,
+    };
+    const result = vi.fn();
+
+    auth.requestSignupCode(request).subscribe(result);
+    const call = http.expectOne(`${environment.apiUrl}/auth/register/code`);
+    expect(call.request.body).toEqual(request);
+    call.flush(started, { status: 202, statusText: 'Accepted' });
+
+    expect(result).toHaveBeenCalledWith(started);
+  });
+
+  it('turns a right code into the token, and posts the new password with it', () => {
+    const { auth, http } = create();
+    const token = vi.fn();
+
+    auth.verifyCode('v-1', '48213').subscribe(token);
+    const verify = http.expectOne(`${environment.apiUrl}/auth/verifications/v-1`);
+    expect(verify.request.body).toEqual({ code: '48213' });
+    verify.flush({ verificationToken: 'one-time' });
+    expect(token).toHaveBeenCalledWith('one-time');
+
+    auth.requestPasswordResetCode('maria@example.com', 'en').subscribe();
+    expect(http.expectOne(`${environment.apiUrl}/auth/password-reset/code`).request.body).toEqual({
+      email: 'maria@example.com',
+      language: 'en',
+    });
+
+    auth.resetPassword('one-time', 'Newer#456', 'Newer#456').subscribe();
+    expect(http.expectOne(`${environment.apiUrl}/auth/password-reset`).request.body).toEqual({
+      verificationToken: 'one-time',
+      password: 'Newer#456',
+      confirmPassword: 'Newer#456',
+    });
+    expect(auth.loggedIn()).toBe(false);
+  });
+
   it('restores a valid session on start', () => {
     localStorage.setItem(TOKEN_STORAGE_KEY, fakeToken(3600));
     localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(MARIA));

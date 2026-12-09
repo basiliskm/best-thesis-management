@@ -90,4 +90,11 @@ public class UserCredential extends AbstractEntity {
         this.passwordHash = newPasswordHash;
         this.passwordChanged = now;
     }
+
+    public void resetPassword(String newPasswordHash, Instant now) {
+        changePassword(newPasswordHash, now);
+        revokeTokens(now);
+        failedAttempts = 0;
+        lockedUntil = null;
+    }
 }

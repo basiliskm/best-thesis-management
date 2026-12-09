@@ -255,11 +255,12 @@ recruiters δεν τα έχουν. Στην εγγραφή υποψηφίου ε
 | `ACTIVE_STATUS` | `ACC_ACTIVE` · `ACC_INACTIVE` · `ACC_PENDING` · `ACC_LOCKED` |
 | `EMPLOYMENT_STATUS` | `EMP_FULL_TIME` · `EMP_PART_TIME` · `EMP_CONTRACTOR` · `EMP_FREELANCER` · `EMP_UNEMPLOYED` · `EMP_STUDENT` |
 | `JOB_CATEGORY` | οι 11 κατηγορίες του V2 (`CAT_BACKEND`, `CAT_DATA_AI`, …) + όσες είχε προσθέσει ο admin |
-| `LOGIN_EVENTS` | `LOGIN_OK` · `LOGIN_FAIL` · `LOGOUT` · `SIGNUP` |
+| `LOGIN_EVENTS` | `LOGIN_OK` · `LOGIN_FAIL` · `LOGOUT` · `SIGNUP` · `PASSWORD_RESET` (V9) |
 | `WORK_MODE` | `WM_ON_SITE` · `WM_HYBRID` · `WM_REMOTE` |
 | `EMPLOYMENT_TYPE` | `ET_FULL_TIME` · `ET_PART_TIME` · `ET_INTERNSHIP` |
 | `JOB_STATUS` | `JOB_DRAFT` · `JOB_OPEN` · `JOB_FILLED` · `JOB_CLOSED` |
 | `APPLICATION_STATUS` | `APPL_SUBMITTED` · `APPL_SCREENING` · `APPL_INTERVIEW` · `APPL_OFFERED` · `APPL_HIRED` · `APPL_DECLINED` · `APPL_REJECTED` · `APPL_WITHDRAWN` |
+| `VERIFICATION_PURPOSE` | `VER_SIGNUP` · `VER_PASSWORD_RESET` (V9, §12) |
 
 Ακριβής κατάλογος με σειρά και περιγραφές: `V3__code_lists.sql`. Στη Java, τα enums
 (`Role`, `AccountStatus`, `WorkMode`, …) αντιστοιχούν σε τιμές μέσω converters, με UCODE =
@@ -275,6 +276,7 @@ recruiters δεν τα έχουν. Στην εγγραφή υποψηφίου ε
 | `V6__audit_columns.sql` | τα audit πεδία σε όλους τους πίνακες, γεμάτα από τα υπάρχοντα δεδομένα· `created_by_id` → `author_id` |
 | `V7__audit_triggers.sql` | οι triggers του audit και ο έλεγχος λίστας |
 | `V8__comments.sql` | σχόλιο σε κάθε πίνακα και κάθε στήλη |
+| `V9__verification_codes.sql` | ο πίνακας `verification_codes` και η λίστα `VERIFICATION_PURPOSE`, για τον κωδικό στο email (§12) |
 | `db/checks/schema_check.sql` | μόνο ανάγνωση. Βρίσκει πίνακες ή στήλες χωρίς σχόλιο, πίνακες χωρίς audit πεδία ή χωρίς trigger, και στήλες ENUM / CHECK με λίστα κειμένου. Κενό αποτέλεσμα = OK. Το τρέχει το `SchemaCheckTest` σε κάθε build. |
 
 Κανένα `id` δεν αλλάζει. Όλα τα FK των υπαρχόντων δεδομένων μένουν όπως είναι, και τα
@@ -290,7 +292,11 @@ container της MySQL με το `--log-bin-trust-function-creators=1`, και �
 
 | endpoint | ποιος | τι κάνει |
 | --- | --- | --- |
-| `POST /api/auth/register` | όλοι | υποψήφιος με username, email, κωδικό, ονοματεπώνυμο, `employmentStatusId` και `jobCategoryId` → 201· γράφει SIGNUP |
+| `POST /api/auth/register/code` | όλοι | στοιχεία υποψηφίου (username, email, ονοματεπώνυμο, `employmentStatusId`, `jobCategoryId`) και `language` → 202· στέλνει κωδικό στο email (§12) |
+| `POST /api/auth/verifications/{verificationId}` | όλοι | `{code}` → token μίας χρήσης |
+| `POST /api/auth/register` | όλοι | τα ίδια στοιχεία, `password`, `confirmPassword` και `verificationToken` → 201· γράφει SIGNUP |
+| `POST /api/auth/password-reset/code` | όλοι | `{email, language}` → 202 για κάθε email· κωδικός φεύγει μόνο για ενεργό λογαριασμό |
+| `POST /api/auth/password-reset` | όλοι | `{verificationToken, password, confirmPassword}` → 204· ακυρώνει τα tokens, γράφει PASSWORD_RESET |
 | `POST /api/auth/login` | όλοι | `{username, password}`, όπου username = username ή email → token + χρήστης· γράφει LOGIN_OK / LOGIN_FAIL |
 | `POST /api/auth/logout` | συνδεδεμένοι | 204· ακυρώνει τα tokens, γράφει LOGOUT |
 | `GET /api/auth/me` | συνδεδεμένοι | ο χρήστης του token |
@@ -300,18 +306,20 @@ container της MySQL με το `--log-bin-trust-function-creators=1`, και �
 Νέοι κωδικοί σφάλματος:
 - `UsernameAlreadyExists` (409);
 - `EmploymentStatusInvalidArgument` / `JobCategoryInvalidArgument` (400), για τιμή εκτός λίστας ή ανενεργή·
-- `TOKEN_REVOKED` (401).
+- `TOKEN_REVOKED` (401)·
+- οι πέντε `VERIFICATION_*` του κωδικού στο email (§12).
 
 Το `INVALID_CREDENTIALS` λέει πλέον «Wrong username or password, or the account is temporarily locked.».
 
 ## 9. Frontend
 
 - **Login:** ένα πεδίο «Όνομα χρήστη ή email».
-- **Εγγραφή:**
-  - username·
-  - εργασιακή κατάσταση και ειδικότητα σε dropdowns, από το `/api/code-lists`·
-  - μετά την εγγραφή, login με το username.
+- **Εγγραφή** σε δύο βήματα (§12):
+  - στοιχεία: username, email, ονοματεπώνυμο, και εργασιακή κατάσταση και ειδικότητα σε dropdowns από το `/api/code-lists`·
+  - ο κωδικός του email σε popup, και μετά κωδικός πρόσβασης με επιβεβαίωση·
+  - στο τέλος, η οθόνη login με μήνυμα και το username ήδη γραμμένο.
   - Τα λάθη του server (`UsernameAlreadyExists`, `…InvalidArgument`) κοκκινίζουν το πεδίο τους.
+- **«Ξέχασες τον κωδικό;»** στο login: email → κωδικός σε popup → νέος κωδικός με επιβεβαίωση → login.
 - **Admin:** στήλη username στη λίστα χρηστών και πεδίο username στη φόρμα νέου recruiter.
 - **Logout:** καλεί τον server και καθαρίζει το session (§4.17).
 - **i18n:** EL / EN για όλα τα νέα κείμενα, και `codeList.EMP_*` για τις τιμές εργασιακής κατάστασης.
@@ -324,19 +332,115 @@ container της MySQL με το `--log-bin-trust-function-creators=1`, και �
 | `SchemaCheckTest` | μια βάση στο V2 με δεδομένα (`db/sample_v2_data.sql`: ελληνικό email, διπλά usernames, ανενεργός χρήστης, ελληνική κατηγορία) περνά στο V8 χωρίς απώλειες· το `schema_check.sql` είναι κενό· ένας «σπασμένος» πίνακας πιάνεται· οι triggers σφραγίζουν εγγραφή απ' έξω με 0 και αρνούνται τιμή άλλης λίστας |
 | `IdentityFlowIntegrationTest` | από HTTP ως τη MySQL. Καλύπτει: signup (4 πίνακες + SIGNUP με IP και browser, όλα με created_by 0, hash BCrypt)· ίδιο email ή username με άλλα κεφαλαία → 409· τιμή άλλης λίστας → 400· λάθος κωδικό και άγνωστο χρήστη (ίδια απάντηση, LOGIN_FAIL)· κλείδωμα μετά από 5 αποτυχίες· ανενεργό λογαριασμό· claims του token· logout με TOKEN_REVOKED και audit από τον ίδιο τον χρήστη· ανοιχτές λίστες |
 | unit / web slice | `UserServiceTest`, `AuthRestControllerTest`, `SecurityRulesTest` (logout, παλιό και νέο token, ανοιχτές λίστες), `JwtServiceTest` (claims) |
-| frontend | `auth.service` (logout στον server και τοπικά), `auth.interceptor` (TOKEN_REVOKED, 401 στο ίδιο το logout), `login`, `register` (λίστες, μεταφράσεις, λάθη ανά πεδίο), `admin` (username) |
+| κωδικός email (§12) | `VerificationServiceTest` (όρια, λήξη, μπλοκάρισμα, token μίας χρήσης, με σταθερό ρολόι)· `VerificationMailerTest` (θέμα και κείμενο ανά γλώσσα, αποτυχία SMTP χωρίς exception)· στο `IdentityFlowIntegrationTest` οι δύο ροές από το HTTP ως τη MySQL, με «γραμματοκιβώτιο» στη θέση του SMTP |
+| frontend | `verification-dialog` (μόνο ψηφία, λάθος κωδικός, αντίστροφη μέτρηση και νέος κωδικός, Esc), `email-verification` (ίδιος κωδικός όταν ξανανοίγει, νέος για άλλο email), `register` (δύο βήματα, token που μένει, λήξη), `forgot-password`, `password` (`passwordsMatch`)· `auth.service` (logout στον server και τοπικά), `auth.interceptor` (TOKEN_REVOKED, 401 στο ίδιο το logout), `login`, `register` (λίστες, μεταφράσεις, λάθη ανά πεδίο), `admin` (username) |
 
-09/12/2026: **backend 188 / 188**, **frontend 85 / 85**, `ng build` καθαρό.
+09/12/2026, μετά τον κωδικό στο email: **backend 225 / 225**, **frontend 116 / 116**, `ng build` καθαρό.
 
 **Postman:**
 - Ο φάκελος 1 στέλνει username στο login και στον recruiter.
-- Ο 2 έχει λίστα, εγγραφή με τιμές λίστας, διπλό username, login με username και με email, και άγνωστο χρήστη.
-- Ο 6 είναι νέος: logout και παλιό token.
-- Το `collection.py verify` **δεν έχει τρέξει**: θέλει Python και backend πάνω στη μεταφερμένη βάση.
+- Ο 2 κάνει την εγγραφή σε τρία αιτήματα, με τον κωδικό διαβασμένο από το Mailpit, λάθος κωδικό, διπλό username και token που ξαναχρησιμοποιείται· μετά login με username και με email, και άγνωστο χρήστη.
+- Ο 6: logout και παλιό token.
+- Ο 7: «Ξέχασες τον κωδικό;», με άγνωστο email, νέο κωδικό, και login με τον παλιό και με τον νέο.
+- **Ελέγχθηκε 09/12: 48 / 48** πάνω στο backend και στο Mailpit, με αντίγραφο του `collection.py verify` σε Node (στο laptop δεν υπάρχει Python).
 
 ## 11. Τι μένει για μετά
 
 - **Login με Google / Apple / GitHub**. Θα χρειαστεί πίνακα
   `user_identities` (πάροχος + id στον πάροχο → `user_id`). Το σχήμα τον χωρά χωρίς αλλαγές.
 - **Οθόνη ιστορικού** του `user_log` για τον admin, και ξεκλείδωμα / `ACC_LOCKED` από την οθόνη.
-- **Αλλαγή κωδικού**, με το `tokens_valid_after` να βγάζει τις άλλες συσκευές.
+- **Αλλαγή κωδικού** από τον συνδεδεμένο χρήστη, με το `tokens_valid_after` να βγάζει τις άλλες συσκευές. Το «Ξέχασες τον κωδικό;» υπάρχει ήδη (§12).
+- **Καθάρισμα του `verification_codes`:** οι γραμμές μένουν για ιστορικό. Μια προγραμματισμένη εργασία θα μπορούσε να σβήνει όσες είναι πάνω από, π.χ., 30 ημέρες.
+
+## 12. Κωδικός επιβεβαίωσης στο email
+
+*Προστέθηκε 09/12/2026, με αίτημα του χρήστη.* Η εγγραφή υποψηφίου και το «Ξέχασες τον κωδικό;»
+περνούν πλέον από έναν 5ψήφιο κωδικό που φτάνει στο email. Έτσι αποδεικνύεται ότι το email ανήκει
+σε αυτόν που το γράφει.
+
+**Η ροή, ίδια και στις δύο περιπτώσεις:**
+1. Τα στοιχεία (εγγραφή) ή το email (reset) πάνε στο `…/code` → 202 με `verificationId`, λήξη και
+   αναμονή για νέο κωδικό. Το backend γράφει γραμμή στο `verification_codes` και στέλνει το email.
+2. Ο χρήστης γράφει τον κωδικό σε popup → `POST /api/auth/verifications/{verificationId}` → token
+   μίας χρήσης.
+3. Οθόνη κωδικού πρόσβασης, με επιβεβαίωση. Μαζί με το token δίνει εγγραφή (201) ή νέο κωδικό (204).
+   Μετά, η οθόνη login με μήνυμα και το username / email ήδη γραμμένο.
+
+**Οι αποφάσεις του χρήστη (09/12):**
+- Τα email πάνε στο **Mailpit στο Docker** όσο αναπτύσσουμε. Για πραγματικό SMTP αλλάζουν μόνο τα
+  `MAIL_*` του `.env`.
+- Ο λογαριασμός γράφεται στη βάση **μόνο στο 3ο βήμα**. Ως τότε δεν υπάρχει γραμμή στο `users`, άρα
+  ούτε μισοτελειωμένοι λογαριασμοί που πιάνουν username και email.
+- Ο κωδικός πρόσβασης κρατά τον κανόνα που υπάρχει (`PasswordRule`): 8+ χαρακτήρες, με πεζό,
+  κεφαλαίο, ψηφίο και ένα από τα `!@#$%^&+=`.
+- Νέος πίνακας `verification_codes`, με BCrypt hash του κωδικού.
+
+**Οι κανόνες, και γιατί:**
+
+| κανόνας | γιατί |
+| --- | --- |
+| ο κωδικός αποθηκεύεται μόνο ως BCrypt, το token μόνο ως SHA-256 | όποιος διαβάζει τη βάση δεν μπορεί να ολοκληρώσει εγγραφή ή reset για ξένο email. Ο κωδικός έχει μόνο 90.000 τιμές και θέλει αργό hash· το token είναι 32 τυχαία bytes και αρκεί γρήγορο |
+| ισχύει 10 λεπτά· 5 λάθη τον μπλοκάρουν | με 5 προσπάθειες σε 90.000 τιμές, η πιθανότητα να τον μαντέψει κανείς είναι 1 στις 18.000 |
+| νέος κωδικός μετά από 60″, το πολύ 5 την ώρα ανά email και σκοπό (429) | να μη γίνει το backend εργαλείο για spam σε ξένα email |
+| ο νέος κωδικός ακυρώνει τους παλιούς του ίδιου email και σκοπού | ισχύει μόνο ο τελευταίος που έφτασε |
+| το token: μία χρήση, 15 λεπτά· στην εγγραφή, δεμένο στο email του κωδικού | ένα token δεν φτιάχνει λογαριασμό με άλλο email |
+| reset: η ίδια απάντηση 202 για κάθε email | η απάντηση δεν προδίδει ποια email έχουν λογαριασμό. Γράφεται γραμμή και για άγνωστο ή ανενεργό email, χωρίς να φύγει email, ώστε να ισχύουν τα ίδια όρια |
+| το email φεύγει μετά το commit, σε άλλο νήμα (`@Async` + `@TransactionalEventListener`) | ο χρόνος απάντησης δεν δείχνει αν στάλθηκε email. Ένας αργός SMTP δεν κρατά ανοιχτή τη συναλλαγή, και αν η συναλλαγή γυρίσει πίσω δεν φεύγει κωδικός που δεν υπάρχει |
+| το token καταναλώνεται μέσα στη συναλλαγή της εγγραφής ή του reset | αν η εγγραφή αποτύχει (π.χ. username που πιάστηκε στο μεταξύ), το token μένει έγκυρο και ο χρήστης δεν ζητά νέο κωδικό |
+| ο νέος κωδικός πρόσβασης ακυρώνει όλα τα παλιά tokens και ξεκλειδώνει τον λογαριασμό | όποιος κρατούσε ένα session το χάνει. Γράφεται `PASSWORD_RESET` στο `user_log` |
+| στα logs: μόνο uuid, σκοπός και αν στάλθηκε email | ποτέ ο κωδικός ή το email |
+
+**Κωδικοί σφάλματος** (`VerificationException`):
+
+| κωδικός | HTTP | πότε |
+| --- | --- | --- |
+| `VERIFICATION_CODE_INVALID` | 400 | λάθος κωδικός |
+| `VERIFICATION_BLOCKED` | 400 | 5 λάθη στον ίδιο κωδικό |
+| `VERIFICATION_EXPIRED` | 400 | ο κωδικός έληξε, αντικαταστάθηκε από νεότερο ή επιβεβαιώθηκε ήδη |
+| `VERIFICATION_TOKEN_INVALID` | 400 | το token χρησιμοποιήθηκε, έληξε ή είναι άλλου email |
+| `VERIFICATION_TOO_MANY_REQUESTS` | 429 | νέος κωδικός πριν από τα 60″ ή πάνω από 5 την ώρα |
+
+**Ο πίνακας `verification_codes`** (`V9`). Μία γραμμή = ένας κωδικός που στάλθηκε.
+
+| στήλη | τύπος | σχόλιο |
+| --- | --- | --- |
+| uuid | BINARY(16) UNIQUE | Ο δημόσιος κωδικός του αιτήματος· ο browser τον στέλνει πίσω με τον κωδικό |
+| purpose_id | BIGINT FK | List: VERIFICATION_PURPOSE |
+| email | VARCHAR(150) | Σε πεζά |
+| user_id | BIGINT FK, κενό | Ο λογαριασμός του reset· κενό στην εγγραφή και σε άγνωστο email |
+| code_hash | VARCHAR(100) | BCrypt του κωδικού |
+| expires_at | DATETIME(6) | 10 λεπτά μετά την αποστολή· νεότερος κωδικός το φέρνει στο τώρα |
+| attempts | INT | Λάθος κωδικοί· στους 5 μπλοκάρει |
+| verified_at | DATETIME(6), κενό | Πότε γράφτηκε ο σωστός κωδικός |
+| token_hash | CHAR(64) UNIQUE, κενό | SHA-256 του token μίας χρήσης |
+| used_at | DATETIME(6), κενό | Πότε ολοκληρώθηκε το 3ο βήμα· μετά η γραμμή δεν ξαναχρησιμοποιείται |
+| ip, user_agent | VARCHAR | Από πού ζητήθηκε ο κωδικός |
+
+Index (`email`, `purpose_id`, `created`) για τα όρια, και triggers `bi_` / `bu_` όπως στο V7.
+
+**Frontend:**
+- `components/verification-dialog`:
+  - το popup (CDK Dialog) με ένα πεδίο. Κρατά μόνο ψηφία, άρα δουλεύει και μια επικόλληση «48 213».
+    Έχει αντίστροφη μέτρηση για νέο κωδικό, και κλείνει με Άκυρο ή Esc.
+  - `EmailVerification`: στέλνει τον κωδικό και ανοίγει το popup. Αν ο χρήστης το κλείσει και
+    ξαναπατήσει «Συνέχεια» για το ίδιο email, ανοίγει πάλι τον ίδιο κωδικό. Αλλιώς θα έπεφτε στο
+    όριο των 60″.
+- `components/new-password-fields`: κωδικός και επιβεβαίωση, κοινά για εγγραφή και reset, με τον
+  έλεγχο `passwordsMatch` του `shared/password.ts`.
+- Εγγραφή σε δύο βήματα («Βήμα 1 από 2»). Με το «Αλλαγή στοιχείων» το token μένει, όσο δεν αλλάζει
+  το email.
+- Νέα σελίδα `/forgot-password`, με σύνδεσμο από το login.
+- Μετά: `/login?registered=1` ή `?reset=1`. Το username περνά στο state της πλοήγησης, όχι στο URL.
+
+**Mailpit:**
+- Το `docker compose up -d` το σηκώνει μαζί με τη MySQL (container `galaxis-mailpit`).
+- Τα email: http://localhost:8025. Το backend στέλνει στο SMTP του, στη θύρα 1025.
+- Για πραγματικά email, π.χ. Gmail με app password στην παρουσίαση, στο `.env` αλλάζουν τα
+  `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SMTP_AUTH`, `MAIL_STARTTLS` και
+  `MAIL_FROM`. Υπάρχει παράδειγμα στο `.env.example`.
+
+**Έλεγχος 09/12:**
+- Οι δύο ροές πέρασαν στον browser, με πραγματικό email στο Mailpit:
+  - λάθος και σωστός κωδικός· κωδικοί που διαφέρουν· αδύναμος κωδικός·
+  - login με τον νέο κωδικό· άγνωστο email χωρίς email στο Mailpit· Esc.
+- Και στα δύο θέματα, το popup και οι σελίδες έχουν αντίθεση τουλάχιστον 5,5:1.

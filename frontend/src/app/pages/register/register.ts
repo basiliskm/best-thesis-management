@@ -1,36 +1,38 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { forkJoin, switchMap } from 'rxjs';
+import { finalize, forkJoin } from 'rxjs';
 
+import { EmailVerification } from '../../components/verification-dialog/email-verification';
+import { NewPasswordFields } from '../../components/new-password-fields/new-password-fields';
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorBody, apiErrorMessage } from '../../core/http/api-error';
 import { TranslatePipe } from '../../core/i18n/i18n.pipes';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { CodeListValue } from '../../shared/interfaces/code-list';
 import { LookupService } from '../../shared/services/lookup.service';
-import { PASSWORD_PATTERN } from '../../shared/password';
+import { PASSWORD_PATTERN, passwordsMatch } from '../../shared/password';
 import { USERNAME_PATTERN } from '../../shared/username';
 
-type RegisterField =
-  | 'username'
-  | 'firstname'
-  | 'lastname'
-  | 'email'
-  | 'password'
-  | 'employmentStatusId'
-  | 'jobCategoryId';
+type DetailsField = 'username' | 'firstname' | 'lastname' | 'email' | 'employmentStatusId' | 'jobCategoryId';
 
-const SERVER_FIELDS: Record<string, RegisterField> = {
+const SERVER_FIELDS: Record<string, DetailsField> = {
   Username: 'username',
   Email: 'email',
   EmploymentStatus: 'employmentStatusId',
   JobCategory: 'jobCategoryId',
 };
 
+const PASSWORD_FIELDS: Record<string, 'password' | 'confirmPassword'> = {
+  password: 'password',
+  confirmPassword: 'confirmPassword',
+  passwordConfirmed: 'confirmPassword',
+};
+
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, NewPasswordFields],
+  providers: [EmailVerification],
   templateUrl: './register.html',
 })
 export class Register implements OnInit {
@@ -38,16 +40,29 @@ export class Register implements OnInit {
   private readonly lookup = inject(LookupService);
   private readonly router = inject(Router);
   private readonly i18n = inject(I18nService);
+  private readonly verification = inject(EmailVerification);
+  private readonly fb = inject(FormBuilder).nonNullable;
 
-  readonly form = inject(FormBuilder).nonNullable.group({
+  readonly form = this.fb.group({
     username: ['', [Validators.required, Validators.pattern(USERNAME_PATTERN)]],
     firstname: ['', [Validators.required, Validators.maxLength(100)]],
     lastname: ['', [Validators.required, Validators.maxLength(100)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
-    password: ['', [Validators.required, Validators.pattern(PASSWORD_PATTERN)]],
     employmentStatusId: [null as number | null, Validators.required],
     jobCategoryId: [null as number | null, Validators.required],
   });
+
+  readonly passwordForm = this.fb.group(
+    {
+      password: ['', [Validators.required, Validators.pattern(PASSWORD_PATTERN)]],
+      confirmPassword: ['', Validators.required],
+    },
+    { validators: passwordsMatch },
+  );
+
+  readonly step = signal<'details' | 'password'>('details');
+  readonly verifiedEmail = signal<string | null>(null);
+  private token: string | null = null;
 
   readonly employmentStatuses = signal<CodeListValue[]>([]);
   readonly jobCategories = signal<CodeListValue[]>([]);
@@ -74,36 +89,97 @@ export class Register implements OnInit {
     return this.i18n.has(key) ? this.i18n.t(key) : value.description;
   }
 
-  submit(): void {
+  continue(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
+    const details = this.details();
+    const email = details.email.toLowerCase();
+    if (this.token && this.verifiedEmail() === email) {
+      this.error.set(null);
+      this.step.set('password');
+      return;
+    }
+    this.token = null;
     this.submitting.set(true);
     this.error.set(null);
-    const value = this.form.getRawValue();
-    const request = { ...value, employmentStatusId: value.employmentStatusId!, jobCategoryId: value.jobCategoryId! };
-    this.auth
-      .register(request)
-      .pipe(switchMap(() => this.auth.login(request.username, request.password)))
+    this.verification
+      .verify(email, 'signup', () => this.auth.requestSignupCode({ ...details, language: this.i18n.lang() }))
+      .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
-        next: () => void this.router.navigate(['/jobs']),
+        next: (token) => {
+          this.token = token;
+          this.verifiedEmail.set(email);
+          this.step.set('password');
+        },
         error: (error: unknown) => {
           this.error.set(error);
           this.markServerErrors(error);
-          this.submitting.set(false);
         },
       });
   }
 
-  invalid(name: RegisterField): boolean {
+  submit(): void {
+    if (this.passwordForm.invalid || !this.token) {
+      this.passwordForm.markAllAsTouched();
+      return;
+    }
+    this.submitting.set(true);
+    this.error.set(null);
+    const details = this.details();
+    const { password, confirmPassword } = this.passwordForm.getRawValue();
+    this.auth
+      .register({ ...details, password, confirmPassword, verificationToken: this.token })
+      .pipe(finalize(() => this.submitting.set(false)))
+      .subscribe({
+        next: () =>
+          void this.router.navigate(['/login'], {
+            queryParams: { registered: 1 },
+            state: { username: details.username },
+          }),
+        error: (error: unknown) => this.registrationFailed(error),
+      });
+  }
+
+  back(): void {
+    this.error.set(null);
+    this.step.set('details');
+  }
+
+  invalid(name: DetailsField): boolean {
     const control = this.form.controls[name];
     return control.touched && control.invalid;
   }
 
-  private markServerErrors(error: unknown): void {
+  private details() {
+    const value = this.form.getRawValue();
+    return { ...value, employmentStatusId: value.employmentStatusId!, jobCategoryId: value.jobCategoryId! };
+  }
+
+  private registrationFailed(error: unknown): void {
+    this.error.set(error);
     const body = apiErrorBody(error);
-    const names = Object.keys(body?.errors ?? {});
+    if (body?.code === 'VERIFICATION_TOKEN_INVALID') {
+      this.token = null;
+      this.verifiedEmail.set(null);
+      this.verification.forget();
+      this.step.set('details');
+      return;
+    }
+    for (const name of Object.keys(body?.errors ?? {}).filter((field) => field in PASSWORD_FIELDS)) {
+      const control = this.passwordForm.controls[PASSWORD_FIELDS[name]];
+      control.setErrors({ server: true });
+      control.markAsTouched();
+    }
+    if (this.markServerErrors(error)) {
+      this.step.set('details');
+    }
+  }
+
+  private markServerErrors(error: unknown): boolean {
+    const body = apiErrorBody(error);
+    const names: string[] = Object.keys(body?.errors ?? {}).filter((name) => name in this.form.controls);
     const match = /^(\w+?)(AlreadyExists|InvalidArgument)$/.exec(body?.code ?? '');
     if (match && SERVER_FIELDS[match[1]]) {
       names.push(SERVER_FIELDS[match[1]]);
@@ -113,5 +189,6 @@ export class Register implements OnInit {
       control?.setErrors({ server: true });
       control?.markAsTouched();
     }
+    return names.length > 0;
   }
 }

@@ -4,7 +4,14 @@ import { jwtDecode } from 'jwt-decode';
 import { Observable, map, tap } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { AuthResponse, RegisterRequest, Role, User } from '../../shared/interfaces/user';
+import {
+  AuthResponse,
+  RegisterRequest,
+  Role,
+  SignupRequest,
+  User,
+  VerificationStarted,
+} from '../../shared/interfaces/user';
 
 export const TOKEN_STORAGE_KEY = 'gx.token';
 export const USER_STORAGE_KEY = 'gx.user';
@@ -41,8 +48,28 @@ export class AuthService {
     );
   }
 
+  requestSignupCode(request: SignupRequest): Observable<VerificationStarted> {
+    return this.http.post<VerificationStarted>(`${this.apiUrl}/register/code`, request);
+  }
+
+  requestPasswordResetCode(email: string, language: 'el' | 'en'): Observable<VerificationStarted> {
+    return this.http.post<VerificationStarted>(`${this.apiUrl}/password-reset/code`, { email, language });
+  }
+
+  verifyCode(verificationId: string, code: string): Observable<string> {
+    return this.http
+      .post<{ verificationToken: string }>(`${this.apiUrl}/verifications/${encodeURIComponent(verificationId)}`, {
+        code,
+      })
+      .pipe(map((response) => response.verificationToken));
+  }
+
   register(request: RegisterRequest): Observable<User> {
     return this.http.post<User>(`${this.apiUrl}/register`, request);
+  }
+
+  resetPassword(verificationToken: string, password: string, confirmPassword: string): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/password-reset`, { verificationToken, password, confirmPassword });
   }
 
   logout(): void {

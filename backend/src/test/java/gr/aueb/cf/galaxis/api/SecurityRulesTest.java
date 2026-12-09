@@ -3,6 +3,7 @@ package gr.aueb.cf.galaxis.api;
 import gr.aueb.cf.galaxis.authentication.AuthenticationService;
 import gr.aueb.cf.galaxis.authentication.CustomUserDetailsService;
 import gr.aueb.cf.galaxis.authentication.JwtService;
+import gr.aueb.cf.galaxis.authentication.VerificationService;
 import gr.aueb.cf.galaxis.dto.CategoryReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.PageDTO;
 import gr.aueb.cf.galaxis.mapper.Mapper;
@@ -58,6 +59,7 @@ class SecurityRulesTest {
     @MockitoBean private IUserService userService;
     @MockitoBean private ILookupService lookupService;
     @MockitoBean private AuthenticationService authenticationService;
+    @MockitoBean private VerificationService verificationService;
     @MockitoBean private IJobPostingService jobPostingService;
     @MockitoBean private IApplicationService applicationService;
     @MockitoBean private ICodeListService codeListService;
@@ -85,6 +87,20 @@ class SecurityRulesTest {
     void theCodeListsAreOpenForTheRegistrationForm() throws Exception {
         mockMvc.perform(get("/api/code-lists/EMPLOYMENT_STATUS")).andExpect(status().isOk());
         mockMvc.perform(get("/api/code-lists/JOB_CATEGORY")).andExpect(status().isOk());
+    }
+
+    @Test
+    void theEmailCodeStepsAreOpen() throws Exception {
+        mockMvc.perform(post("/api/auth/register/code").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/auth/verifications/" + UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\": \"12345\"}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/auth/password-reset/code").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\": \"maria@example.com\"}"))
+                .andExpect(status().isAccepted());
+        mockMvc.perform(post("/api/auth/password-reset").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

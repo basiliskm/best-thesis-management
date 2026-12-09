@@ -1,4 +1,4 @@
-import datetime, io, json, pathlib, re, sys, uuid
+import datetime, io, json, pathlib, re, sys, time, uuid
 import urllib.error, urllib.request
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
@@ -9,9 +9,25 @@ NUMERIC = {'companyId', 'categoryId', 'employmentStatusId'}
 CANDIDATE, RECRUITER, ADMIN = 'candidateToken', 'recruiterToken', 'adminToken'
 
 def step(name, method, path, *, auth=None, body=None, form=None, expect=200, save=None, check=None,
-         code=None, pre=None, description=None, binary=False):
+         code=None, pre=None, description=None, binary=False, base='baseUrl', mail_code=None):
     return dict(name=name, method=method, path=path, auth=auth, body=body, form=form, expect=expect,
-                save=save or {}, check=check or {}, code=code, pre=pre, description=description, binary=binary)
+                save=save or {}, check=check or {}, code=code, pre=pre, description=description, binary=binary,
+                base=base, mail_code=mail_code)
+
+WAIT_FOR_MAIL = "// The email leaves after the commit, a moment later.\nsetTimeout(() => {}, 1500);"
+
+def read_code(email, var, subject=None):
+
+    query = 'to:' + email + ('%20subject:' + subject if subject else '')
+    return step('Read the code from the email (Mailpit)', 'GET', '/api/v1/search?query=' + query + '&limit=1',
+                base='mailpitUrl', pre=WAIT_FOR_MAIL, mail_code=var,
+                description='Mailpit (docker compose) catches every email of the backend; its API gives the newest one '
+                            'for the address, and the test keeps the 5-digit code. With a real mail server, read the '
+                            'code in the inbox and set {{' + var + '}} by hand.')
+
+SIGNUP = {'username': 'maria_{{run}}', 'email': 'maria.{{run}}@example.com', 'firstname': 'Maria',
+          'lastname': 'Candidate', 'employmentStatusId': '{{employmentStatusId}}', 'jobCategoryId': '{{categoryId}}'}
+PASSWORDS = {'password': '{{password}}', 'confirmPassword': '{{password}}'}
 
 INTERVIEW_AT = "pm.collectionVariables.set('interviewAt', new Date(Date.now() + 7 * 86400000).toISOString());"
 
@@ -34,21 +50,36 @@ FOLDERS = [
              check={'role': 'RECRUITER', 'username': 'recruiter_{{run}}', 'active': True}),
         step('Recruiter accounts', 'GET', '/api/users?role=RECRUITER&page=0&size=20', auth=ADMIN),
     ]),
-    ('2. Accounts', 'A candidate signs up with values of the code lists; the candidate logs in with the username, '
-                    'the recruiter with the email. A wrong password and an unknown user get the same answer.', [
+    ('2. Accounts', 'A candidate signs up in three calls: the details ask for a code by email, the code gives a '
+                    'one-time token, and the token with the password creates the account. The code is read from '
+                    'Mailpit (http://localhost:8025). The candidate logs in with the username, the recruiter with '
+                    'the email. A wrong password and an unknown user get the same answer.', [
         step('Employment statuses (public)', 'GET', '/api/code-lists/EMPLOYMENT_STATUS',
              save={'employmentStatusId': '0.id'},
              description='The values of a code list, for the dropdowns of the sign-up form. The job categories are '
                          'the list JOB_CATEGORY (also served as /api/categories).'),
+        step('Ask for a sign-up code', 'POST', '/api/auth/register/code', expect=202,
+             body={**SIGNUP, 'language': 'en'}, save={'verificationId': 'verificationId'},
+             check={'resendAfterSeconds': 60},
+             description='Checks the details (free username and email, values of the code lists) and emails a '
+                         '5-digit code, valid for 10 minutes. No account exists yet.'),
+        read_code('maria.{{run}}@example.com', 'verificationCode'),
+        step('A wrong code', 'POST', '/api/auth/verifications/{{verificationId}}', expect=400,
+             code='VERIFICATION_CODE_INVALID', body={'code': '00000'},
+             description='The codes are 10000-99999, so 00000 is always wrong. Five wrong codes block the code.'),
+        step('Confirm the code', 'POST', '/api/auth/verifications/{{verificationId}}',
+             body={'code': '{{verificationCode}}'}, save={'signupToken': 'verificationToken'},
+             description='The right code gives a one-time token for the next call, valid for 15 minutes.'),
         step('Register as a candidate', 'POST', '/api/auth/register', expect=201,
-             body={'username': 'maria_{{run}}', 'email': 'maria.{{run}}@example.com', 'password': '{{password}}',
-                   'firstname': 'Maria', 'lastname': 'Candidate', 'employmentStatusId': '{{employmentStatusId}}',
-                   'jobCategoryId': '{{categoryId}}'},
+             body={**SIGNUP, **PASSWORDS, 'verificationToken': '{{signupToken}}'},
              check={'role': 'CANDIDATE', 'username': 'maria_{{run}}'}),
         step('The same username again', 'POST', '/api/auth/register', expect=409, code='UsernameAlreadyExists',
-             body={'username': 'maria_{{run}}', 'email': 'maria.other.{{run}}@example.com', 'password': '{{password}}',
-                   'firstname': 'Maria', 'lastname': 'Other', 'employmentStatusId': '{{employmentStatusId}}',
-                   'jobCategoryId': '{{categoryId}}'}),
+             body={**SIGNUP, 'email': 'maria.other.{{run}}@example.com', 'lastname': 'Other', **PASSWORDS,
+                   'verificationToken': '{{signupToken}}'}),
+        step('A token works once', 'POST', '/api/auth/register', expect=400, code='VERIFICATION_TOKEN_INVALID',
+             body={**SIGNUP, 'username': 'maria2_{{run}}', 'email': 'maria.other.{{run}}@example.com', **PASSWORDS,
+                   'verificationToken': '{{signupToken}}'},
+             description='The token was used by the sign-up above; it is also bound to the email it was sent to.'),
         step('Log in as the candidate (username)', 'POST', '/api/auth/login',
              body={'username': 'maria_{{run}}', 'password': '{{password}}'}, save={CANDIDATE: 'token'}),
         step('Log in as the recruiter (email)', 'POST', '/api/auth/login',
@@ -110,6 +141,25 @@ FOLDERS = [
         step('Log out', 'POST', '/api/auth/logout', auth=CANDIDATE, expect=204),
         step('The old token no longer works', 'GET', '/api/auth/me', auth=CANDIDATE, expect=401, code='TOKEN_REVOKED'),
     ]),
+    ('7. Forgotten password', 'The same three calls give a new password. Every email gets the same 202, so the answer '
+                              'does not tell whether an account exists; only an active account gets the email. The new '
+                              'password ends every older token of the user.', [
+        step('Unknown email: the same answer', 'POST', '/api/auth/password-reset/code', expect=202,
+             body={'email': 'nobody.{{run}}@example.com', 'language': 'en'}),
+        step('Ask for a reset code', 'POST', '/api/auth/password-reset/code', expect=202,
+             body={'email': 'maria.{{run}}@example.com', 'language': 'en'}, save={'verificationId': 'verificationId'}),
+        read_code('maria.{{run}}@example.com', 'verificationCode', subject='reset'),
+        step('Confirm the code', 'POST', '/api/auth/verifications/{{verificationId}}',
+             body={'code': '{{verificationCode}}'}, save={'resetToken': 'verificationToken'}),
+        step('Set the new password', 'POST', '/api/auth/password-reset', expect=204,
+             body={'verificationToken': '{{resetToken}}', 'password': '{{newPassword}}',
+                   'confirmPassword': '{{newPassword}}'}),
+        step('The old password no longer works', 'POST', '/api/auth/login', expect=401, code='INVALID_CREDENTIALS',
+             body={'username': 'maria_{{run}}', 'password': '{{password}}'}),
+        step('Log in with the new password', 'POST', '/api/auth/login',
+             body={'username': 'maria_{{run}}', 'password': '{{newPassword}}'},
+             check={'user.username': 'maria_{{run}}'}),
+    ]),
 ]
 
 # Postman
@@ -131,8 +181,12 @@ def tests(s):
     if s['binary']:
         lines.append('pm.test("A PDF attachment", () => pm.expect(pm.response.headers.get("Content-Disposition")).to.include("attachment"));')
         return lines
-    if s['save'] or s['check'] or s['code']:
+    if s['save'] or s['check'] or s['code'] or s['mail_code']:
         lines.append('const body = pm.response.json();')
+    if s['mail_code']:
+        lines.append("const code = ((body.messages[0] || {}).Snippet || '').match(/\\b[0-9]{5}\\b/);")
+        lines.append('pm.test("A 5-digit code in the email", () => pm.expect(code).to.not.be.null);')
+        lines.append(f'if (code) pm.collectionVariables.set("{s["mail_code"]}", code[0]);')
     for var, path in s['save'].items():
         lines.append(f'pm.collectionVariables.set("{var}", {js_path(path)});')
     for path, value in s['check'].items():
@@ -147,7 +201,8 @@ def tests(s):
 
 def postman_item(s):
     path, _, query = s['path'].partition('?')
-    url = {'raw': '{{baseUrl}}' + s['path'], 'host': ['{{baseUrl}}'], 'path': [p for p in path.split('/') if p]}
+    base = '{{' + s['base'] + '}}'
+    url = {'raw': base + s['path'], 'host': [base], 'path': [p for p in path.split('/') if p]}
     if query:
         url['query'] = [dict(zip(('key', 'value'), q.split('=', 1))) for q in query.split('&')]
     request = {'method': s['method'], 'url': url, 'header': []}
@@ -180,24 +235,28 @@ def write():
             '_postman_id': str(uuid.uuid5(uuid.NAMESPACE_URL, 'galaxis-postman')),
             'name': 'GalAxis',
             'description': 'The GalAxis API from start to finish: setup, accounts, job postings, the hiring '
-                           'pipeline, the access rules and the logout. Run the folders in order (Run collection). '
-                           'Choose the "GalAxis local" environment and fill in adminEmail and adminPassword.',
+                           'pipeline, the access rules, the logout and the forgotten password. Run the folders in '
+                           'order (Run collection). Choose the "GalAxis local" environment and fill in adminEmail '
+                           'and adminPassword. The email codes are read from Mailpit: start it with docker compose.',
             'schema': 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
         },
         'item': [{'name': name, 'description': description, 'item': [postman_item(s) for s in steps]}
                  for name, description, steps in FOLDERS],
         'variable': [{'key': key, 'value': ''} for key in
                      ('run', ADMIN, RECRUITER, CANDIDATE, 'categoryId', 'employmentStatusId', 'companyId', 'jobUuid',
-                      'applicationUuid', 'interviewAt')],
+                      'applicationUuid', 'interviewAt', 'verificationId', 'verificationCode', 'signupToken',
+                      'resetToken')],
     }
     environment = {
         'id': str(uuid.uuid5(uuid.NAMESPACE_URL, 'galaxis-postman-local')),
         'name': 'GalAxis local',
         'values': [
             {'key': 'baseUrl', 'value': 'http://localhost:8080', 'type': 'default', 'enabled': True},
+            {'key': 'mailpitUrl', 'value': 'http://localhost:8025', 'type': 'default', 'enabled': True},
             {'key': 'adminEmail', 'value': '', 'type': 'default', 'enabled': True},
             {'key': 'adminPassword', 'value': '', 'type': 'secret', 'enabled': True},
             {'key': 'password', 'value': 'Postman#2027', 'type': 'default', 'enabled': True},
+            {'key': 'newPassword', 'value': 'Postman#2028', 'type': 'default', 'enabled': True},
         ],
     }
     (OUT / 'GalAxis.postman_collection.json').write_text(json.dumps(collection, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
@@ -232,8 +291,9 @@ def sample_pdf():
 def verify(env_path):
     env = dict(line.split('=', 1) for line in pathlib.Path(env_path).read_text(encoding='utf-8').splitlines()
                if '=' in line and not line.startswith('#'))
-    variables = {'baseUrl': 'http://localhost:8080', 'adminEmail': env['ADMIN_EMAIL'].strip(),
-                 'adminPassword': env['ADMIN_PASSWORD'].strip(), 'password': 'Postman#2027'}
+    variables = {'baseUrl': 'http://localhost:8080', 'mailpitUrl': 'http://localhost:8025',
+                 'adminEmail': env['ADMIN_EMAIL'].strip(), 'adminPassword': env['ADMIN_PASSWORD'].strip(),
+                 'password': 'Postman#2027', 'newPassword': 'Postman#2028'}
     secret = variables['adminPassword']
 
     def fill(text):
@@ -253,6 +313,8 @@ def verify(env_path):
             if s['pre'] and 'interviewAt' in s['pre']:
                 variables['interviewAt'] = (datetime.datetime.now(datetime.timezone.utc)
                                             + datetime.timedelta(days=7)).isoformat().replace('+00:00', 'Z')
+            if s['pre'] and 'setTimeout' in s['pre']:
+                time.sleep(1.5)
             headers = {}
             data = None
             if s['auth']:
@@ -272,7 +334,8 @@ def verify(env_path):
                 parts.append(f'--{boundary}--\r\n'.encode())
                 data = b''.join(parts)
                 headers['Content-Type'] = 'multipart/form-data; boundary=' + boundary
-            request = urllib.request.Request(fill('{{baseUrl}}' + s['path']), data=data, method=s['method'], headers=headers)
+            request = urllib.request.Request(fill('{{' + s['base'] + '}}' + s['path']), data=data, method=s['method'],
+                                             headers=headers)
             try:
                 with urllib.request.urlopen(request) as response:
                     status, raw, response_headers = response.status, response.read(), response.headers
@@ -295,6 +358,12 @@ def verify(env_path):
                         problems.append(f'{path} = {get(body, path)!r}, expected {expected!r}')
                 if s['code'] and (body or {}).get('code') != s['code']:
                     problems.append(f'code {(body or {}).get("code")}, expected {s["code"]}')
+                if s['mail_code']:
+                    found = re.search(r'\b[0-9]{5}\b', ((body or {}).get('messages') or [{}])[0].get('Snippet', ''))
+                    if found:
+                        variables[s['mail_code']] = found.group(0)
+                    else:
+                        problems.append('no 5-digit code in the email')
             report = ('PASS ' if not problems else 'FAIL ') + s['name'] + ('' if not problems else '  ' + '; '.join(problems))
             print(report.replace(secret, '***'))
             failures += bool(problems)

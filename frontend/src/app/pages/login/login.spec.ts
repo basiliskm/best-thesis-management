@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Navigation, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
@@ -8,7 +8,11 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { Login } from './login';
 
 describe('Login', () => {
-  function render(login: () => Observable<unknown>, query: Record<string, string> = {}) {
+  function render(
+    login: () => Observable<unknown>,
+    query: Record<string, string> = {},
+    state?: Record<string, unknown>,
+  ) {
     localStorage.clear();
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -21,7 +25,11 @@ describe('Login', () => {
     });
     const i18n = TestBed.inject(I18nService);
     i18n.setLang('en');
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    if (state) {
+      vi.spyOn(router, 'currentNavigation').mockReturnValue({ extras: { state } } as unknown as Navigation);
+    }
     const fixture = TestBed.createComponent(Login);
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
@@ -67,6 +75,27 @@ describe('Login', () => {
 
     expect(login).toHaveBeenNthCalledWith(1, 'maria', 'secret');
     expect(login).toHaveBeenNthCalledWith(2, 'Maria@Example.com', 'secret');
+  });
+
+  it('links to the forgotten password page', () => {
+    const { page } = render(() => of({}));
+
+    const link = Array.from(page.querySelectorAll('a')).find((a) => a.textContent?.includes('Forgot your password?'));
+    expect(link?.getAttribute('href')).toBe('/forgot-password');
+  });
+
+  it('after the sign-up, says so and has the username filled in', () => {
+    const { fixture, page } = render(() => of({}), { registered: '1' }, { username: 'maria_p' });
+
+    expect(page.querySelector('.alert-success')?.textContent).toContain('You are signed up.');
+    expect(fixture.componentInstance.form.controls.username.value).toBe('maria_p');
+    expect(fixture.componentInstance.form.controls.password.value).toBe('');
+  });
+
+  it('after a new password, says so', () => {
+    const { page } = render(() => of({}), { reset: '1' }, { username: 'maria@example.com' });
+
+    expect(page.querySelector('.alert-success')?.textContent).toContain('Your password has been changed.');
   });
 
   it('returns to the page the user came from, but never to another site', () => {

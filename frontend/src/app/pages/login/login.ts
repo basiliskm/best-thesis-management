@@ -19,7 +19,7 @@ export class Login {
   private readonly i18n = inject(I18nService);
 
   readonly form = inject(FormBuilder).nonNullable.group({
-    username: ['', [Validators.required, Validators.maxLength(150)]],
+    username: [this.arrivedWith('username'), [Validators.required, Validators.maxLength(150)]],
     password: ['', Validators.required],
   });
 
@@ -27,6 +27,11 @@ export class Login {
   private readonly error = signal<unknown>(null);
   readonly errorMessage = computed(() => (this.error() ? apiErrorMessage(this.error(), this.i18n) : null));
   readonly sessionExpired = this.route.snapshot.queryParamMap.get('expired') === 'true';
+  readonly notice = this.route.snapshot.queryParamMap.has('registered')
+    ? 'login.registered'
+    : this.route.snapshot.queryParamMap.has('reset')
+      ? 'login.passwordReset'
+      : null;
 
   submit(): void {
     if (this.form.invalid) {
@@ -43,6 +48,11 @@ export class Login {
         this.submitting.set(false);
       },
     });
+  }
+
+  private arrivedWith(key: string): string {
+    const value = this.router.currentNavigation()?.extras.state?.[key];
+    return typeof value === 'string' ? value : '';
   }
 
   private returnUrl(): string {

@@ -1,11 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Observable, map, of, throwError } from 'rxjs';
 
+import { EmailVerification } from '../../components/verification-dialog/email-verification';
 import { AuthService } from '../../core/auth/auth.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { CodeListValue } from '../../shared/interfaces/code-list';
+import { VerificationStarted } from '../../shared/interfaces/user';
 import { LookupService } from '../../shared/services/lookup.service';
 import { Register } from './register';
 
@@ -22,25 +24,38 @@ const VALID = {
   username: 'maria_p',
   firstname: 'Maria',
   lastname: 'P',
-  email: 'maria@example.com',
-  password: 'Str0ng!pass',
+  email: 'Maria@Example.com',
   employmentStatusId: 11,
   jobCategoryId: 22,
 };
 
+const STARTED: VerificationStarted = { verificationId: 'v-1', expiresAt: '2099-01-01T00:00:00Z', resendAfterSeconds: 60 };
+
+function apiError(status: number, code: string, errors?: Record<string, string>): HttpErrorResponse {
+  return new HttpErrorResponse({ status, error: { code, description: code, errors } });
+}
+
 describe('Register', () => {
-  function render(register = vi.fn(() => of({}))) {
+  function render(options: { register?: () => Observable<unknown>; requestSignupCode?: () => Observable<unknown> } = {}) {
     localStorage.clear();
     TestBed.resetTestingModule();
     const getCodeList = vi.fn((code: string) => of(code === 'EMPLOYMENT_STATUS' ? STATUSES : CATEGORIES));
-    const login = vi.fn(() => of({}));
+    const register = vi.fn(options.register ?? (() => of({})));
+    const requestSignupCode = vi.fn(options.requestSignupCode ?? (() => of(STARTED)));
+    const verify = vi.fn((_email: string, _purpose: string, send: () => Observable<VerificationStarted>) =>
+      send().pipe(map(() => 'token-1')),
+    );
+    const forget = vi.fn();
     TestBed.configureTestingModule({
       imports: [Register],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { register, login } },
+        { provide: AuthService, useValue: { register, requestSignupCode } },
         { provide: LookupService, useValue: { getCodeList } },
       ],
+    });
+    TestBed.overrideComponent(Register, {
+      set: { providers: [{ provide: EmailVerification, useValue: { verify, forget } }] },
     });
     const i18n = TestBed.inject(I18nService);
     i18n.setLang('en');
@@ -48,9 +63,23 @@ describe('Register', () => {
     const fixture = TestBed.createComponent(Register);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    const options = (id: string) =>
+    const page = fixture.componentInstance;
+    const options$ = (id: string) =>
       Array.from(element.querySelectorAll<HTMLOptionElement>(`#${id} option`)).map((o) => o.textContent?.trim());
-    return { fixture, page: fixture.componentInstance, element, i18n, navigate, register, login, getCodeList, options };
+    const toPasswordStep = () => {
+      page.form.setValue(VALID);
+      page.continue();
+      fixture.detectChanges();
+    };
+    const setPasswords = (password: string, confirmPassword: string) => {
+      page.passwordForm.setValue({ password, confirmPassword });
+      page.submit();
+      fixture.detectChanges();
+    };
+    return {
+      fixture, page, element, i18n, navigate, register, requestSignupCode, verify, forget, getCodeList,
+      options: options$, toPasswordStep, setPasswords,
+    };
   }
 
   it('fills both dropdowns from the code lists, translated where a translation exists', () => {
@@ -66,43 +95,115 @@ describe('Register', () => {
     expect(options('employmentStatus')).toEqual(['Επίλεξε…', 'Πλήρης απασχόληση', 'Φοιτητής / φοιτήτρια']);
   });
 
-  it('does not call the server until every field is valid', () => {
-    const { page, register } = render();
+  it('sends no code until every field is valid', () => {
+    const { page, verify } = render();
 
-    page.submit();
+    page.continue();
     page.form.setValue({ ...VALID, username: 'maria@example' });
-    page.submit();
+    page.continue();
     page.form.setValue({ ...VALID, jobCategoryId: null as unknown as number });
-    page.submit();
+    page.continue();
 
-    expect(register).not.toHaveBeenCalled();
+    expect(verify).not.toHaveBeenCalled();
     expect(page.invalid('jobCategoryId')).toBe(true);
   });
 
-  it('registers with the ids of the chosen values and then logs in with the username', () => {
-    const { page, register, login, navigate } = render();
+  it('asks for a code with the details and the language of the screen, then asks for the password', () => {
+    const { page, element, requestSignupCode, verify, toPasswordStep } = render();
 
-    page.form.setValue(VALID);
-    page.submit();
+    toPasswordStep();
 
-    expect(register).toHaveBeenCalledWith(expect.objectContaining({ username: 'maria_p', employmentStatusId: 11, jobCategoryId: 22 }));
-    expect(login).toHaveBeenCalledWith('maria_p', 'Str0ng!pass');
-    expect(navigate).toHaveBeenCalledWith(['/jobs']);
+    expect(verify).toHaveBeenCalledWith('maria@example.com', 'signup', expect.any(Function));
+    expect(requestSignupCode).toHaveBeenCalledWith({ ...VALID, language: 'en' });
+    expect(page.step()).toBe('password');
+    expect(element.textContent).toContain('Step 2 of 2');
+    expect(element.textContent).toContain('Your email maria@example.com is confirmed.');
+    expect(element.querySelector('#confirmPassword')).not.toBeNull();
   });
 
-  it('marks the field the server refused', () => {
-    const taken = new HttpErrorResponse({
-      status: 409,
-      error: { code: 'UsernameAlreadyExists', description: 'Username maria_p already exists' },
+  it('does not register while the two passwords differ', () => {
+    const { register, element, toPasswordStep, setPasswords } = render();
+    toPasswordStep();
+
+    setPasswords('Str0ng!pass', 'Str0ng!pasS');
+
+    expect(register).not.toHaveBeenCalled();
+    expect(element.querySelector('.invalid-feedback')?.textContent).toContain('The two passwords are not the same.');
+  });
+
+  it('registers with the token and goes to the login with the username filled in', () => {
+    const { register, navigate, toPasswordStep, setPasswords } = render();
+    toPasswordStep();
+
+    setPasswords('Str0ng!pass', 'Str0ng!pass');
+
+    expect(register).toHaveBeenCalledWith({
+      ...VALID,
+      password: 'Str0ng!pass',
+      confirmPassword: 'Str0ng!pass',
+      verificationToken: 'token-1',
     });
-    const { page, element, fixture } = render(vi.fn(() => throwError(() => taken)));
+    expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { registered: 1 }, state: { username: 'maria_p' } });
+  });
+
+  it('marks the field the server refused before any code is sent', () => {
+    const { page, element, fixture } = render({
+      requestSignupCode: () => throwError(() => apiError(409, 'UsernameAlreadyExists')),
+    });
 
     page.form.setValue(VALID);
-    page.submit();
+    page.continue();
     fixture.detectChanges();
 
+    expect(page.step()).toBe('details');
     expect(element.querySelector('.alert-danger')?.textContent).toContain('This username is already taken.');
     expect(page.form.controls.username.hasError('server')).toBe(true);
     expect(page.form.controls.email.valid).toBe(true);
+  });
+
+  it('goes back for a username taken meanwhile, and keeps the confirmed email', () => {
+    const { page, verify, toPasswordStep, setPasswords, register } = render({
+      register: () => throwError(() => apiError(409, 'UsernameAlreadyExists')),
+    });
+    toPasswordStep();
+
+    setPasswords('Str0ng!pass', 'Str0ng!pass');
+    expect(page.step()).toBe('details');
+    expect(page.form.controls.username.hasError('server')).toBe(true);
+
+    page.form.controls.username.setValue('maria_p2');
+    page.continue();
+    expect(page.step()).toBe('password');
+    expect(verify).toHaveBeenCalledOnce();
+
+    setPasswords('Str0ng!pass', 'Str0ng!pass');
+    expect(register).toHaveBeenLastCalledWith(expect.objectContaining({ username: 'maria_p2', verificationToken: 'token-1' }));
+  });
+
+  it('starts again with a new code when the confirmation has expired', () => {
+    const { page, element, verify, forget, toPasswordStep, setPasswords } = render({
+      register: () => throwError(() => apiError(400, 'VERIFICATION_TOKEN_INVALID')),
+    });
+    toPasswordStep();
+
+    setPasswords('Str0ng!pass', 'Str0ng!pass');
+
+    expect(page.step()).toBe('details');
+    expect(element.querySelector('.alert-danger')?.textContent).toContain('Please start again.');
+    expect(forget).toHaveBeenCalled();
+    page.continue();
+    expect(verify).toHaveBeenCalledTimes(2);
+  });
+
+  it('a new email needs a new code', () => {
+    const { page, verify, toPasswordStep } = render();
+    toPasswordStep();
+
+    page.back();
+    page.form.controls.email.setValue('other@example.com');
+    page.continue();
+
+    expect(verify).toHaveBeenCalledTimes(2);
+    expect(verify).toHaveBeenLastCalledWith('other@example.com', 'signup', expect.any(Function));
   });
 });

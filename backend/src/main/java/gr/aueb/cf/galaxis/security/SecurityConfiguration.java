@@ -39,7 +39,9 @@ public class SecurityConfiguration {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(req -> req
-                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/register/code", "/api/auth/login",
+                                "/api/auth/verifications/*", "/api/auth/password-reset",
+                                "/api/auth/password-reset/code").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/categories", "/api/companies", "/api/code-lists/*")
                                 .permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()

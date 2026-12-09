@@ -1,0 +1,41 @@
+<div class="card shadow gx-verification">
+  <div class="card-body p-4">
+    <h2 id="verification-title" class="h5 mb-2">{{ 'verify.title' | t }}</h2>
+    <p class="text-body-secondary small mb-3">
+      {{ (data.purpose === 'reset' ? 'verify.sentIfExists' : 'verify.sent') | t: { email: data.email } }}
+    </p>
+
+    @if (resent()) {
+      <div class="alert alert-info py-2 small" role="status">{{ 'verify.resent' | t }}</div>
+    }
+    @if (errorMessage(); as message) {
+      <div class="alert alert-danger py-2 small" role="alert">{{ message }}</div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="confirm()" novalidate>
+      <label class="form-label" for="verification-code">{{ 'verify.code' | t }}</label>
+      <input id="verification-code" class="form-control form-control-lg text-center gx-code" formControlName="code"
+             inputmode="numeric" autocomplete="one-time-code" spellcheck="false"
+             aria-describedby="verification-hint" cdkFocusInitial
+             [class.is-invalid]="code.touched && code.invalid" />
+      @if (code.touched && code.invalid) {
+        <div class="invalid-feedback">{{ 'verify.codeFormat' | t }}</div>
+      }
+      <div id="verification-hint" class="form-text">{{ 'verify.validFor' | t: { minutes: minutes() } }}</div>
+
+      <div class="d-flex gap-2 justify-content-end mt-4">
+        <button type="button" class="btn btn-outline-secondary" (click)="cancel()">{{ 'verify.cancel' | t }}</button>
+        <button type="submit" class="btn btn-gx" [disabled]="submitting()">{{ 'verify.confirm' | t }}</button>
+      </div>
+    </form>
+
+    <p class="small text-body-secondary mt-3 mb-0">
+      @if (secondsLeft() > 0) {
+        {{ 'verify.resendIn' | t: { seconds: secondsLeft() } }}
+      } @else {
+        <button type="button" class="btn btn-link p-0 align-baseline" [disabled]="submitting()"
+                (click)="resend()">{{ 'verify.resend' | t }}</button>
+      }
+    </p>
+  </div>
+</div>

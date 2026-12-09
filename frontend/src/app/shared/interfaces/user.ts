@@ -23,12 +23,24 @@ export interface AuthResponse {
   user: User;
 }
 
-export interface RegisterRequest {
+export interface SignupRequest {
   username: string;
   email: string;
-  password: string;
   firstname: string;
   lastname: string;
   employmentStatusId: number;
   jobCategoryId: number;
+  language: 'el' | 'en';
+}
+
+export interface RegisterRequest extends Omit<SignupRequest, 'language'> {
+  password: string;
+  confirmPassword: string;
+  verificationToken: string;
+}
+
+export interface VerificationStarted {
+  verificationId: string;
+  expiresAt: string;
+  resendAfterSeconds: number;
 }

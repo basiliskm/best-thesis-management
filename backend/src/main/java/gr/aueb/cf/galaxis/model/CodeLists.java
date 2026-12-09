@@ -12,6 +12,7 @@ public final class CodeLists {
     public static final String EMPLOYMENT_TYPE = "EMPLOYMENT_TYPE";
     public static final String JOB_STATUS = "JOB_STATUS";
     public static final String APPLICATION_STATUS = "APPLICATION_STATUS";
+    public static final String VERIFICATION_PURPOSE = "VERIFICATION_PURPOSE";
 
     public static final String JOB_CATEGORY_PREFIX = "CAT_";
 
@@ -35,9 +36,11 @@ public final class CodeLists {
             new EnumBinding<>(JobPostingStatus.class, JOB_STATUS, "JOB_");
     public static final EnumBinding<ApplicationStatus> APPLICATION_STATUS_ENUM =
             new EnumBinding<>(ApplicationStatus.class, APPLICATION_STATUS, "APPL_");
+    public static final EnumBinding<VerificationPurpose> VERIFICATION_PURPOSE_ENUM =
+            new EnumBinding<>(VerificationPurpose.class, VERIFICATION_PURPOSE, "VER_");
 
     public static final List<EnumBinding<?>> ENUMS = List.of(ROLE, ACCOUNT_STATUS, LOGIN_EVENT, WORK_MODE_ENUM,
-            EMPLOYMENT_TYPE_ENUM, JOB_STATUS_ENUM, APPLICATION_STATUS_ENUM);
+            EMPLOYMENT_TYPE_ENUM, JOB_STATUS_ENUM, APPLICATION_STATUS_ENUM, VERIFICATION_PURPOSE_ENUM);
 
     private CodeLists() {
     }

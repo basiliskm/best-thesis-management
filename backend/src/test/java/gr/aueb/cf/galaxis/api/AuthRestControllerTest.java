@@ -4,9 +4,14 @@ import gr.aueb.cf.galaxis.authentication.AuthenticationService;
 import gr.aueb.cf.galaxis.authentication.ClientInfo;
 import gr.aueb.cf.galaxis.authentication.CustomUserDetailsService;
 import gr.aueb.cf.galaxis.authentication.JwtService;
+import gr.aueb.cf.galaxis.authentication.VerificationService;
 import gr.aueb.cf.galaxis.core.exceptions.EntityAlreadyExistsException;
+import gr.aueb.cf.galaxis.core.exceptions.VerificationException;
+import gr.aueb.cf.galaxis.core.exceptions.VerificationException.Reason;
 import gr.aueb.cf.galaxis.dto.AuthenticationResponseDTO;
 import gr.aueb.cf.galaxis.dto.UserReadOnlyDTO;
+import gr.aueb.cf.galaxis.dto.VerificationStartedDTO;
+import gr.aueb.cf.galaxis.dto.VerificationTokenDTO;
 import gr.aueb.cf.galaxis.mapper.Mapper;
 import gr.aueb.cf.galaxis.service.IUserService;
 import org.junit.jupiter.api.Test;
@@ -21,8 +26,12 @@ import org.springframework.security.authentication.DisabledException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.Instant;
+import java.util.UUID;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -40,11 +49,20 @@ class AuthRestControllerTest {
     @MockitoBean private AuthenticationService authenticationService;
     @MockitoBean private JwtService jwtService;
     @MockitoBean private CustomUserDetailsService userDetailsService;
+    @MockitoBean private VerificationService verificationService;
 
     private static final String VALID_REGISTRATION = """
-            {"username": "maria", "email": "maria@example.com", "password": "Secret#123", "firstname": "Maria",
-             "lastname": "Papadopoulou", "employmentStatusId": 1, "jobCategoryId": 12}
+            {"username": "maria", "email": "maria@example.com", "password": "Secret#123",
+             "confirmPassword": "Secret#123", "firstname": "Maria", "lastname": "Papadopoulou",
+             "employmentStatusId": 1, "jobCategoryId": 12, "verificationToken": "token-from-the-email-step"}
             """;
+
+    private static final String VALID_SIGNUP = """
+            {"username": "maria", "email": "maria@example.com", "firstname": "Maria", "lastname": "Papadopoulou",
+             "employmentStatusId": 1, "jobCategoryId": 12, "language": "el"}
+            """;
+
+    private static final UUID VERIFICATION_ID = UUID.fromString("0b7e4f3a-0000-4000-8000-000000000009");
 
     private static final UserReadOnlyDTO MARIA = new UserReadOnlyDTO("8f6c1c1e-0000-4000-8000-000000000001",
             "maria", "maria@example.com", "Maria", "Papadopoulou", "CANDIDATE", true, "EMP_FULL_TIME", "CAT_BACKEND");
@@ -94,6 +112,122 @@ class AuthRestControllerTest {
                 .andExpect(jsonPath("$.errors.employmentStatusId").exists())
                 .andExpect(jsonPath("$.errors.jobCategoryId").exists());
         verify(userService, never()).registerCandidate(any(), any());
+    }
+
+    @Test
+    void theTwoPasswordsMustBeTheSame() throws Exception {
+        String different = VALID_REGISTRATION.replace("\"confirmPassword\": \"Secret#123\"",
+                "\"confirmPassword\": \"Secret#124\"");
+
+        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(different))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.passwordConfirmed").exists())
+                .andExpect(jsonPath("$.errors.passwordConfirmed").value("the two passwords must be the same"));
+        verify(userService, never()).registerCandidate(any(), any());
+    }
+
+    @Test
+    void registerWithoutTheEmailTokenIs400() throws Exception {
+        String noToken = VALID_REGISTRATION.replace("\"verificationToken\": \"token-from-the-email-step\"",
+                "\"verificationToken\": \"\"");
+
+        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(noToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.verificationToken").exists());
+    }
+
+    @Test
+    void anExpiredEmailTokenIs400WithItsCode() throws Exception {
+        when(userService.registerCandidate(any(), any())).thenThrow(new VerificationException(Reason.TOKEN_INVALID));
+
+        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(VALID_REGISTRATION))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VERIFICATION_TOKEN_INVALID"));
+    }
+
+    @Test
+    void theSignupCodeStepIs202WithTheVerificationId() throws Exception {
+        when(userService.startCandidateSignup(any(), any()))
+                .thenReturn(new VerificationStartedDTO(VERIFICATION_ID, Instant.parse("2026-12-09T10:10:00Z"), 60));
+
+        mockMvc.perform(post("/api/auth/register/code").contentType(MediaType.APPLICATION_JSON).content(VALID_SIGNUP))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.verificationId").value(VERIFICATION_ID.toString()))
+                .andExpect(jsonPath("$.resendAfterSeconds").value(60))
+                // Ο κωδικός φεύγει ΜΟΝΟ με email.
+                .andExpect(jsonPath("$.code").doesNotExist());
+    }
+
+    @Test
+    void tooManyCodesIs429() throws Exception {
+        when(userService.startCandidateSignup(any(), any()))
+                .thenThrow(new VerificationException(Reason.TOO_MANY_REQUESTS));
+
+        mockMvc.perform(post("/api/auth/register/code").contentType(MediaType.APPLICATION_JSON).content(VALID_SIGNUP))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("VERIFICATION_TOO_MANY_REQUESTS"));
+    }
+
+    @Test
+    void theRightCodeReturnsTheToken() throws Exception {
+        when(verificationService.verify(VERIFICATION_ID, "12345")).thenReturn(new VerificationTokenDTO("one-time"));
+
+        mockMvc.perform(post("/api/auth/verifications/" + VERIFICATION_ID).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\": \"12345\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verificationToken").value("one-time"));
+    }
+
+    @Test
+    void aWrongCodeIs400WithItsCode() throws Exception {
+        when(verificationService.verify(eq(VERIFICATION_ID), any()))
+                .thenThrow(new VerificationException(Reason.CODE_INVALID));
+
+        mockMvc.perform(post("/api/auth/verifications/" + VERIFICATION_ID).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\": \"54321\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VERIFICATION_CODE_INVALID"));
+    }
+
+    @Test
+    void aCodeThatIsNotFiveDigitsNeverReachesTheService() throws Exception {
+        mockMvc.perform(post("/api/auth/verifications/" + VERIFICATION_ID).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\": \"12a4\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.code").exists());
+        verify(verificationService, never()).verify(any(), any());
+    }
+
+    @Test
+    void thePasswordResetCodeStepIs202() throws Exception {
+        when(authenticationService.startPasswordReset(any(), any()))
+                .thenReturn(new VerificationStartedDTO(VERIFICATION_ID, Instant.parse("2026-12-09T10:10:00Z"), 60));
+
+        mockMvc.perform(post("/api/auth/password-reset/code").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\": \"maria@example.com\", \"language\": \"en\"}"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.verificationId").value(VERIFICATION_ID.toString()));
+    }
+
+    @Test
+    void theNewPasswordIs204() throws Exception {
+        mockMvc.perform(post("/api/auth/password-reset").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"verificationToken": "one-time", "password": "Newer#456", "confirmPassword": "Newer#456"}
+                                """))
+                .andExpect(status().isNoContent());
+        verify(authenticationService).resetPassword(any(), any());
+    }
+
+    @Test
+    void aWeakNewPasswordIs400() throws Exception {
+        mockMvc.perform(post("/api/auth/password-reset").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"verificationToken": "one-time", "password": "short", "confirmPassword": "short"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.password").exists());
+        verify(authenticationService, never()).resetPassword(any(), any());
     }
 
     @Test

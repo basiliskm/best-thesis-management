@@ -3,13 +3,18 @@
     <div class="card shadow-sm">
       <div class="card-body p-4">
         <h1 class="h4 mb-1">{{ 'register.title' | t }}</h1>
-        <p class="text-body-secondary small">{{ 'register.lead' | t }}</p>
+        <p class="small fw-semibold gx-step mb-1">
+          {{ (step() === 'details' ? 'register.stepDetails' : 'register.stepPassword') | t }}
+        </p>
+        @if (step() === 'details') {
+          <p class="text-body-secondary small">{{ 'register.lead' | t }}</p>
+        }
 
         @if (errorMessage(); as message) {
           <div class="alert alert-danger py-2" role="alert">{{ message }}</div>
         }
 
-        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <form [formGroup]="form" (ngSubmit)="continue()" novalidate [hidden]="step() !== 'details'">
           <div class="row g-3 mb-3">
             <div class="col-sm-6">
               <label class="form-label" for="firstname">{{ 'register.firstname' | t }}</label>
@@ -103,25 +108,24 @@
             </div>
           </div>
 
-          <div class="mb-4">
-            <label class="form-label" for="password">{{ 'register.password' | t }}</label>
-            <input id="password" type="password" class="form-control" formControlName="password"
-                   autocomplete="new-password" aria-describedby="password-hint"
-                   [class.is-invalid]="invalid('password')" />
-            @if (invalid('password')) {
-              <div class="invalid-feedback">
-                @if (form.controls.password.hasError('required')) {
-                  {{ 'validation.required' | t }}
-                } @else if (form.controls.password.hasError('pattern')) {
-                  {{ 'validation.password' | t }}
-                }
-              </div>
-            }
-            <div id="password-hint" class="form-text">{{ 'register.passwordHint' | t }}</div>
-          </div>
-
-          <button type="submit" class="btn btn-gx w-100" [disabled]="submitting()">{{ 'register.submit' | t }}</button>
+          <p class="form-text mb-3">{{ 'register.codeHint' | t }}</p>
+          <button type="submit" class="btn btn-gx w-100" [disabled]="submitting()">{{ 'register.continue' | t }}</button>
         </form>
+
+        @if (step() === 'password') {
+        <div class="alert alert-success py-2 small" role="status">
+          {{ 'register.emailVerified' | t: { email: verifiedEmail() ?? '' } }}
+        </div>
+        <form [formGroup]="passwordForm" (ngSubmit)="submit()" novalidate>
+          <input type="text" class="d-none" autocomplete="username" [value]="form.controls.username.value"
+                 aria-hidden="true" tabindex="-1" readonly />
+          <app-new-password-fields [group]="passwordForm" />
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary" (click)="back()">{{ 'register.back' | t }}</button>
+            <button type="submit" class="btn btn-gx flex-grow-1" [disabled]="submitting()">{{ 'register.submit' | t }}</button>
+          </div>
+        </form>
+        }
 
         <p class="text-body-secondary small mt-3 mb-0">
           {{ 'register.haveAccount' | t }} <a routerLink="/login">{{ 'register.login' | t }}</a>

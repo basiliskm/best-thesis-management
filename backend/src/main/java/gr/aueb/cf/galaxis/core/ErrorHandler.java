@@ -6,6 +6,7 @@ import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidStateException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityNotAuthorizedException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityNotFoundException;
+import gr.aueb.cf.galaxis.core.exceptions.VerificationException;
 import gr.aueb.cf.galaxis.dto.ErrorResponseDTO;
 import gr.aueb.cf.galaxis.dto.ValidationErrorResponseDTO;
 import lombok.extern.slf4j.Slf4j;
@@ -77,6 +78,11 @@ public class ErrorHandler extends ResponseEntityExceptionHandler {
         };
         log.warn("Authentication failed: {}", body.code());
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(body);
+    }
+
+    @ExceptionHandler(VerificationException.class)
+    public ResponseEntity<ErrorResponseDTO> handleVerification(VerificationException e) {
+        return respond(e.getStatus(), e);
     }
 
     @ExceptionHandler(AccessDeniedException.class)

@@ -3,14 +3,21 @@ package gr.aueb.cf.galaxis;
 import com.jayway.jsonpath.JsonPath;
 import gr.aueb.cf.galaxis.authentication.AuthenticationService;
 import gr.aueb.cf.galaxis.authentication.JwtService;
+import gr.aueb.cf.galaxis.authentication.VerificationService;
+import gr.aueb.cf.galaxis.model.User;
 import io.jsonwebtoken.Claims;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mail.MailSender;
+import org.springframework.mail.SimpleMailMessage;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -18,9 +25,16 @@ import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -51,6 +65,42 @@ class IdentityFlowIntegrationTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private JwtService jwtService;
+    @Autowired private RecordingMailSender mailbox;
+
+    static class RecordingMailSender implements MailSender {
+        private final Map<String, BlockingQueue<SimpleMailMessage>> inboxes = new ConcurrentHashMap<>();
+
+        @Override
+        public void send(SimpleMailMessage message) {
+            for (String to : message.getTo()) {
+                inbox(to).add(message);
+            }
+        }
+
+        @Override
+        public void send(SimpleMailMessage... messages) {
+            for (SimpleMailMessage message : messages) {
+                send(message);
+            }
+        }
+
+        SimpleMailMessage next(String to, Duration wait) throws InterruptedException {
+            return inbox(to).poll(wait.toMillis(), TimeUnit.MILLISECONDS);
+        }
+
+        private BlockingQueue<SimpleMailMessage> inbox(String to) {
+            return inboxes.computeIfAbsent(to, address -> new LinkedBlockingQueue<>());
+        }
+    }
+
+    @TestConfiguration
+    static class MailboxConfig {
+        @Bean
+        @Primary
+        RecordingMailSender recordingMailSender() {
+            return new RecordingMailSender();
+        }
+    }
 
     // βοηθητικά
 
@@ -62,13 +112,75 @@ class IdentityFlowIntegrationTest {
         return jdbc.queryForObject("SELECT id FROM code_list_values WHERE ucode = ?", Long.class, ucode);
     }
 
-    private ResultActions register(String username, String email) throws Exception {
+    private ResultActions requestSignupCode(String username, String email) throws Exception {
         String body = """
-                {"username": "%s", "email": "%s", "password": "%s", "firstname": "Maria",
-                 "lastname": "Papadopoulou", "employmentStatusId": %d, "jobCategoryId": %d}
-                """.formatted(username, email, PASSWORD, valueId("EMP_FULL_TIME"), valueId("CAT_BACKEND"));
+                {"username": "%s", "email": "%s", "firstname": "Maria", "lastname": "Papadopoulou",
+                 "employmentStatusId": %d, "jobCategoryId": %d, "language": "el"}
+                """.formatted(username, email, valueId("EMP_FULL_TIME"), valueId("CAT_BACKEND"));
+        return mockMvc.perform(post("/api/auth/register/code").contentType(MediaType.APPLICATION_JSON).content(body)
+                .header("User-Agent", BROWSER));
+    }
+
+    private ResultActions requestResetCode(String email, String language) throws Exception {
+        return mockMvc.perform(post("/api/auth/password-reset/code").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\": \"%s\", \"language\": \"%s\"}".formatted(email, language))
+                .header("User-Agent", BROWSER));
+    }
+
+    private static String verificationId(ResultActions started) throws Exception {
+        return JsonPath.read(started.andReturn().getResponse().getContentAsString(), "$.verificationId");
+    }
+
+    private SimpleMailMessage mailTo(String email, Duration wait) throws InterruptedException {
+        return mailbox.next(User.normalizeEmail(email), wait);
+    }
+
+    private static String codeIn(SimpleMailMessage mail) {
+        assertThat(mail).as("the email with the code").isNotNull();
+        Matcher digits = Pattern.compile("[0-9]{5}").matcher(mail.getText());
+        assertThat(digits.find()).as("a 5-digit code in the email").isTrue();
+        return digits.group();
+    }
+
+    private String codeSentTo(String email) throws InterruptedException {
+        return codeIn(mailTo(email, Duration.ofSeconds(10)));
+    }
+
+    private ResultActions verify(String verificationId, String code) throws Exception {
+        return mockMvc.perform(post("/api/auth/verifications/" + verificationId)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"code\": \"%s\"}".formatted(code)));
+    }
+
+    private String verifiedToken(String verificationId, String email) throws Exception {
+        ResultActions verified = verify(verificationId, codeSentTo(email)).andExpect(status().isOk());
+        return JsonPath.read(verified.andReturn().getResponse().getContentAsString(), "$.verificationToken");
+    }
+
+    private ResultActions completeRegistration(String username, String email, String token) throws Exception {
+        String body = """
+                {"username": "%s", "email": "%s", "password": "%s", "confirmPassword": "%s", "firstname": "Maria",
+                 "lastname": "Papadopoulou", "employmentStatusId": %d, "jobCategoryId": %d, "verificationToken": "%s"}
+                """.formatted(username, email, PASSWORD, PASSWORD, valueId("EMP_FULL_TIME"), valueId("CAT_BACKEND"),
+                token);
         return mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(body)
                 .header("User-Agent", BROWSER));
+    }
+
+    private ResultActions register(String username, String email) throws Exception {
+        String id = verificationId(requestSignupCode(username, email).andExpect(status().isAccepted()));
+        return completeRegistration(username, email, verifiedToken(id, email));
+    }
+
+    private ResultActions resetPassword(String token, String password, String confirm) throws Exception {
+        return mockMvc.perform(post("/api/auth/password-reset").contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"verificationToken": "%s", "password": "%s", "confirmPassword": "%s"}
+                        """.formatted(token, password, confirm))
+                .header("User-Agent", BROWSER));
+    }
+
+    private static String wrongCode(String right) {
+        return right.equals("11111") ? "22222" : "11111";
     }
 
     private ResultActions login(String username, String password) throws Exception {
@@ -140,28 +252,145 @@ class IdentityFlowIntegrationTest {
     }
 
     @Test
-    void theSameEmailOrUsernameCannotRegisterTwice() throws Exception {
+    void theSameEmailOrUsernameIsRefusedBeforeAnyCodeIsSent() throws Exception {
         String username = unique("eleni");
         register(username, username + "@example.com").andExpect(status().isCreated());
+        String otherEmail = unique("other") + "@example.com";
 
-        register(unique("other"), username.toUpperCase() + "@EXAMPLE.COM")
+        requestSignupCode(unique("other"), username.toUpperCase() + "@EXAMPLE.COM")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("EmailAlreadyExists"));
-        register(username.toUpperCase(), unique("other") + "@example.com")
+        requestSignupCode(username.toUpperCase(), otherEmail)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("UsernameAlreadyExists"));
+
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM verification_codes WHERE email = ?", Integer.class,
+                otherEmail)).isZero();
+        assertThat(mailTo(otherEmail, Duration.ofMillis(500))).isNull();
     }
 
     @Test
     void aValueOfTheWrongListIsRefused() throws Exception {
         String body = """
-                {"username": "%s", "email": "%s@example.com", "password": "%s", "firstname": "A", "lastname": "B",
+                {"username": "%s", "email": "%s@example.com", "firstname": "A", "lastname": "B",
                  "employmentStatusId": %d, "jobCategoryId": %d}
-                """.formatted(unique("x"), unique("x"), PASSWORD, valueId("ROLE_ADMIN"), valueId("CAT_BACKEND"));
+                """.formatted(unique("x"), unique("x"), valueId("ROLE_ADMIN"), valueId("CAT_BACKEND"));
 
-        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
+        mockMvc.perform(post("/api/auth/register/code").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("EmploymentStatusInvalidArgument"));
+    }
+
+    // ο κωδικός του email
+
+    @Test
+    void theCodeArrivesByEmailInTheLanguageOfTheScreenAndOnlyItsHashIsStored() throws Exception {
+        String username = unique("sofia");
+        String email = username + "@Example.com";
+
+        String id = verificationId(requestSignupCode(username, email)
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.resendAfterSeconds").value(VerificationService.RESEND_AFTER.toSeconds()))
+                .andExpect(jsonPath("$.expiresAt").exists()));
+        SimpleMailMessage mail = mailTo(email, Duration.ofSeconds(10));
+        String code = codeIn(mail);
+
+        assertThat(mail.getTo()).containsExactly(email.toLowerCase());
+        assertThat(mail.getSubject()).contains("εγγραφής");
+        assertThat(mail.getText()).contains("10 λεπτά");
+
+        Map<String, Object> row = jdbc.queryForMap("""
+                SELECT p.ucode AS purpose, v.code_hash, v.user_id, v.attempts, v.verified_at, v.used_at, v.ip,
+                       v.user_agent, v.created_by
+                FROM verification_codes v JOIN code_list_values p ON p.id = v.purpose_id
+                WHERE v.uuid = UUID_TO_BIN(?)""", id);
+        assertThat(row.get("purpose")).isEqualTo("VER_SIGNUP");
+        assertThat((String) row.get("code_hash")).startsWith("$2").doesNotContain(code);
+        assertThat(row.get("user_id")).as("no user before the last step").isNull();
+        assertThat(number(row, "attempts")).isZero();
+        assertThat(row.get("verified_at")).isNull();
+        assertThat(row.get("ip")).isEqualTo("127.0.0.1");
+        assertThat(row.get("user_agent")).isEqualTo(BROWSER);
+        assertThat(number(row, "created_by")).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM user_credentials WHERE username = ?", Integer.class,
+                username)).isZero();
+
+        String token = JsonPath.read(verify(id, code).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString(), "$.verificationToken");
+        completeRegistration(username, email, token).andExpect(status().isCreated());
+
+        Map<String, Object> used = jdbc.queryForMap("""
+                SELECT verified_at, used_at, token_hash FROM verification_codes WHERE uuid = UUID_TO_BIN(?)""", id);
+        assertThat(used.get("verified_at")).isNotNull();
+        assertThat(used.get("used_at")).isNotNull();
+        assertThat((String) used.get("token_hash")).hasSize(64).isNotEqualTo(token);
+    }
+
+    @Test
+    void fiveWrongCodesBlockTheCodeEvenForTheRightOne() throws Exception {
+        String username = unique("petros");
+        String email = username + "@example.com";
+        String id = verificationId(requestSignupCode(username, email).andExpect(status().isAccepted()));
+        String right = codeSentTo(email);
+
+        for (int i = 1; i < VerificationService.MAX_ATTEMPTS; i++) {
+            verify(id, wrongCode(right))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VERIFICATION_CODE_INVALID"));
+        }
+        verify(id, wrongCode(right))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VERIFICATION_BLOCKED"));
+        verify(id, right)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VERIFICATION_BLOCKED"));
+
+        assertThat(jdbc.queryForObject("SELECT attempts FROM verification_codes WHERE uuid = UUID_TO_BIN(?)",
+                Integer.class, id)).isEqualTo(VerificationService.MAX_ATTEMPTS);
+    }
+
+    @Test
+    void anUnknownVerificationIsReportedAsExpired() throws Exception {
+        verify(UUID.randomUUID().toString(), "12345")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VERIFICATION_EXPIRED"));
+    }
+
+    @Test
+    void aNewCodeOnlyAfterAMinute() throws Exception {
+        String username = unique("dimitra");
+        String email = username + "@example.com";
+        String id = verificationId(requestSignupCode(username, email).andExpect(status().isAccepted()));
+
+        requestSignupCode(username, email)
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("VERIFICATION_TOO_MANY_REQUESTS"));
+
+        // Η άρνηση δεν χαλά τον κωδικό που ήδη έφυγε.
+        verify(id, codeSentTo(email)).andExpect(status().isOk());
+    }
+
+    @Test
+    void theEmailTokenIsForTheVerifiedEmailOnly() throws Exception {
+        String username = unique("lena");
+        String email = username + "@example.com";
+        String token = verifiedToken(verificationId(requestSignupCode(username, email)
+                .andExpect(status().isAccepted())), email);
+
+        completeRegistration(username, unique("someone-else") + "@example.com", token)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VERIFICATION_TOKEN_INVALID"));
+        // Ούτε για «Ξέχασες τον κωδικό;»: το token είναι μόνο για εγγραφή.
+        resetPassword(token, "Newer#456", "Newer#456")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VERIFICATION_TOKEN_INVALID"));
+
+        String taken = unique("taken");
+        register(taken, taken + "@example.com").andExpect(status().isCreated());
+        completeRegistration(taken, email, token)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("UsernameAlreadyExists"));
+        completeRegistration(username, email, token).andExpect(status().isCreated());
     }
 
     // login
@@ -263,6 +492,74 @@ class IdentityFlowIntegrationTest {
                 SELECT l.created_by FROM user_log l JOIN code_list_values v ON v.id = l.event_id
                 WHERE l.user_id = ? AND v.ucode = 'LOGOUT'""", Long.class, id))
                 .isEqualTo(id);
+    }
+
+    // «Ξέχασες τον κωδικό;»
+
+    @Test
+    void aPasswordResetChangesThePasswordLogsEveryoneOutAndLiftsTheLock() throws Exception {
+        String username = unique("christos");
+        String email = username + "@example.com";
+        register(username, email).andExpect(status().isCreated());
+        long id = userId(username);
+        String oldToken = tokenOf(login(username, PASSWORD).andExpect(status().isOk()));
+        for (int i = 0; i < AuthenticationService.MAX_FAILED_ATTEMPTS; i++) {
+            login(username, "Wrong#123").andExpect(status().isUnauthorized());
+        }
+
+        SimpleMailMessage mail;
+        String verification = verificationId(requestResetCode(email.toUpperCase(), "en")
+                .andExpect(status().isAccepted()));
+        mail = mailTo(email, Duration.ofSeconds(10));
+        assertThat(mail.getSubject()).isEqualTo("GalAxis: your password reset code");
+        String token = JsonPath.read(verify(verification, codeIn(mail)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.verificationToken");
+
+        resetPassword(token, "Newer#456", "Newer#457")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.passwordConfirmed").exists());
+        resetPassword(token, "Newer#456", "Newer#456").andExpect(status().isNoContent());
+        resetPassword(token, "Third#789", "Third#789")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VERIFICATION_TOKEN_INVALID"));
+
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + oldToken))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("TOKEN_REVOKED"));
+        login(username, PASSWORD).andExpect(status().isUnauthorized());
+        // Ο λογαριασμός ήταν κλειδωμένος: με τον νέο κωδικό μπαίνει αμέσως.
+        login(username, "Newer#456").andExpect(status().isOk());
+
+        assertThat(events(id)).contains("PASSWORD_RESET");
+        assertThat(jdbc.queryForObject("""
+                SELECT v.user_id FROM verification_codes v WHERE v.uuid = UUID_TO_BIN(?)""", Long.class, verification))
+                .isEqualTo(id);
+    }
+
+    @Test
+    void anUnknownEmailGetsTheSameAnswerButNoEmail() throws Exception {
+        String email = unique("nobody") + "@example.com";
+
+        String verification = verificationId(requestResetCode(email, "el")
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.resendAfterSeconds").value(VerificationService.RESEND_AFTER.toSeconds())));
+
+        assertThat(mailTo(email, Duration.ofSeconds(1))).isNull();
+        assertThat(jdbc.queryForObject("SELECT user_id FROM verification_codes WHERE uuid = UUID_TO_BIN(?)",
+                Long.class, verification)).isNull();
+        requestResetCode(email, "el").andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void anInactiveAccountGetsNoResetEmail() throws Exception {
+        String username = unique("vasso");
+        String email = username + "@example.com";
+        register(username, email).andExpect(status().isCreated());
+        jdbc.update("UPDATE user_details SET active_id = ? WHERE user_id = ?", valueId("ACC_INACTIVE"), userId(username));
+
+        requestResetCode(email, "en").andExpect(status().isAccepted());
+
+        assertThat(mailTo(email, Duration.ofSeconds(1))).isNull();
     }
 
     @Test

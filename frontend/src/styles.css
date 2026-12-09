@@ -302,6 +302,11 @@ a:hover {
   color: var(--gx-tone-red-fg);
 }
 
+/* «Βήμα 1 από 2» πάνω από μια φόρμα σε βήματα. */
+.gx-step {
+  color: var(--gx-text-primary);
+}
+
 /* κατηγορίες (αρχική, διαχείριση) */
 
 .gx-sky {

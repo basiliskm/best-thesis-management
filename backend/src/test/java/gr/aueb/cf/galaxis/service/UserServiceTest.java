@@ -2,12 +2,17 @@ package gr.aueb.cf.galaxis.service;
 
 import gr.aueb.cf.galaxis.authentication.ClientInfo;
 import gr.aueb.cf.galaxis.authentication.LoginHistory;
+import gr.aueb.cf.galaxis.authentication.VerificationService;
 import gr.aueb.cf.galaxis.core.exceptions.EntityAlreadyExistsException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityNotFoundException;
+import gr.aueb.cf.galaxis.core.exceptions.VerificationException;
+import gr.aueb.cf.galaxis.core.exceptions.VerificationException.Reason;
 import gr.aueb.cf.galaxis.dto.CandidateRegisterDTO;
+import gr.aueb.cf.galaxis.dto.CandidateSignupDTO;
 import gr.aueb.cf.galaxis.dto.RecruiterInsertDTO;
 import gr.aueb.cf.galaxis.dto.UserReadOnlyDTO;
+import gr.aueb.cf.galaxis.dto.VerificationStartedDTO;
 import gr.aueb.cf.galaxis.mapper.Mapper;
 import gr.aueb.cf.galaxis.model.CodeListValue;
 import gr.aueb.cf.galaxis.model.CodeLists;
@@ -16,6 +21,7 @@ import gr.aueb.cf.galaxis.model.LoginEvent;
 import gr.aueb.cf.galaxis.model.RecruiterProfile;
 import gr.aueb.cf.galaxis.model.Role;
 import gr.aueb.cf.galaxis.model.User;
+import gr.aueb.cf.galaxis.model.VerificationPurpose;
 import gr.aueb.cf.galaxis.repository.CompanyRepository;
 import gr.aueb.cf.galaxis.repository.RecruiterProfileRepository;
 import gr.aueb.cf.galaxis.repository.UserRepository;
@@ -29,11 +35,18 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.Instant;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -48,6 +61,7 @@ class UserServiceTest {
     @Mock private CompanyRepository companyRepository;
     @Mock private ICodeListService codeListService;
     @Mock private LoginHistory loginHistory;
+    @Mock private VerificationService verificationService;
     @Mock private PasswordEncoder passwordEncoder;
     @Spy private Mapper mapper;
 
@@ -62,11 +76,16 @@ class UserServiceTest {
     @BeforeEach
     void setUp() {
         userService = new UserService(userRepository, recruiterProfileRepository, companyRepository,
-                codeListService, loginHistory, passwordEncoder, mapper);
+                codeListService, loginHistory, verificationService, passwordEncoder, mapper);
     }
 
     private static CandidateRegisterDTO candidate(String username, String email) {
-        return new CandidateRegisterDTO(username, email, "Secret#123", "Maria", "Papadopoulou", 1L, 2L);
+        return new CandidateRegisterDTO(username, email, "Secret#123", "Secret#123", "Maria", "Papadopoulou",
+                1L, 2L, "token");
+    }
+
+    private static CandidateSignupDTO signup(String username, String email) {
+        return new CandidateSignupDTO(username, email, "Maria", "Papadopoulou", 1L, 2L, "el");
     }
 
     private static RecruiterInsertDTO recruiter(Long companyId) {
@@ -86,6 +105,8 @@ class UserServiceTest {
 
         UserReadOnlyDTO result = userService.registerCandidate(candidate("Maria.P", "Maria@Example.com"), CLIENT);
 
+        // Το token πρέπει να είναι της εγγραφής ΚΑΙ του ίδιου email.
+        verify(verificationService).consume("token", VerificationPurpose.SIGNUP, "Maria@Example.com");
         ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(saved.capture());
         assertThat(saved.getValue().getPassword()).isEqualTo("{bcrypt}hash");
@@ -130,6 +151,39 @@ class UserServiceTest {
                 .isInstanceOf(EntityInvalidArgumentException.class);
         verify(userRepository, never()).save(any());
         verifyNoInteractions(loginHistory);
+    }
+
+    @Test
+    void aTokenThatDoesNotMatchStopsTheRegistration() throws Exception {
+        listsAccept();
+        doThrow(new VerificationException(Reason.TOKEN_INVALID)).when(verificationService)
+                .consume(anyString(), eq(VerificationPurpose.SIGNUP), anyString());
+
+        assertThatThrownBy(() -> userService.registerCandidate(candidate("maria", "maria@example.com"), CLIENT))
+                .isInstanceOf(VerificationException.class)
+                .hasFieldOrPropertyWithValue("code", "VERIFICATION_TOKEN_INVALID");
+        verify(userRepository, never()).save(any());
+        verifyNoInteractions(loginHistory);
+    }
+
+    @Test
+    void theSignupCodeIsSentOnlyAfterTheSameChecksAsTheRegistration() throws Exception {
+        listsAccept();
+        VerificationStartedDTO started = new VerificationStartedDTO(UUID.randomUUID(), Instant.now(), 60);
+        when(verificationService.issue(VerificationPurpose.SIGNUP, "maria@example.com", null, true, "el", CLIENT))
+                .thenReturn(started);
+
+        assertThat(userService.startCandidateSignup(signup("maria", "maria@example.com"), CLIENT)).isSameAs(started);
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void noSignupCodeForAnEmailInUse() throws Exception {
+        when(userRepository.existsByDetailsEmail("maria@example.com")).thenReturn(true);
+
+        assertThatThrownBy(() -> userService.startCandidateSignup(signup("maria", "maria@example.com"), CLIENT))
+                .isInstanceOf(EntityAlreadyExistsException.class);
+        verify(verificationService, never()).issue(any(), anyString(), isNull(), anyBoolean(), anyString(), any());
     }
 
     @Test

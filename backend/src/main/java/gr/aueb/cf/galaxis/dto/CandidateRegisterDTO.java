@@ -1,10 +1,14 @@
 package gr.aueb.cf.galaxis.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+
+import java.util.Objects;
 
 public record CandidateRegisterDTO(
 
@@ -19,6 +23,9 @@ public record CandidateRegisterDTO(
         @Pattern(regexp = PasswordRule.REGEX, message = PasswordRule.MESSAGE)
         String password,
 
+        @NotNull
+        String confirmPassword,
+
         @NotBlank @Size(max = 100)
         String firstname,
 
@@ -29,6 +36,14 @@ public record CandidateRegisterDTO(
         Long employmentStatusId,
 
         @NotNull
-        Long jobCategoryId
+        Long jobCategoryId,
+
+        @NotBlank @Size(max = 100)
+        String verificationToken
 ) {
+    @JsonIgnore
+    @AssertTrue(message = "the two passwords must be the same")
+    public boolean isPasswordConfirmed() {
+        return Objects.equals(password, confirmPassword);
+    }
 }

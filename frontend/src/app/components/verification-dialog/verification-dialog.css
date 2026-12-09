@@ -1,0 +1,5 @@
+.gx-code {
+  letter-spacing: 0.5em;
+  font-variant-numeric: tabular-nums;
+  padding-left: calc(0.75rem + 0.5em);
+}

@@ -74,14 +74,19 @@ Errors map to HTTP status codes in `core/ErrorHandler`:
 
 ### Authentication
 
-- `POST /api/auth/register` creates a **candidate** account; public registration cannot create any other role. It takes a username, an email, a password, the name, and an employment status and a specialty from the code lists.
+- Sign-up takes three calls, and the account is created only at the last one:
+  1. `POST /api/auth/register/code` checks the details (a username, an email, the name, and an employment status and a specialty from the code lists) and emails a 5-digit code.
+  2. `POST /api/auth/verifications/{verificationId}` takes the code and returns a one-time token.
+  3. `POST /api/auth/register` takes the same details, the password twice and the token, and creates a **candidate** account. Public registration cannot create any other role.
+- **Forgotten password:** `POST /api/auth/password-reset/code`, the same verification, then `POST /api/auth/password-reset` with the new password. Every email gets the same answer, so the API does not reveal which accounts exist. The new password ends every older token.
+- An email code is stored only as a BCrypt hash. It is valid for 10 minutes and allows 5 wrong tries. A new code can be asked after 60 seconds, at most 5 per hour. Details: [docs/02 §12](docs/02-identity-and-audit.md).
 - `POST /api/auth/login` takes `{username, password}`, where `username` may also be the email. It returns a JWT, valid for 3 hours, with the claims `sub` (the user's uuid), `userId` and `roles`.
   - Send it as `Authorization: Bearer <token>`.
   - In Swagger, use the **Authorize** button.
   - Passwords are stored as BCrypt hashes.
   - A wrong password, an unknown user and a temporarily locked account all get the same `INVALID_CREDENTIALS`. Five failures in a row lock the login for 15 minutes.
 - `POST /api/auth/logout` ends every token of the user issued before it; an old token then gets `401 TOKEN_REVOKED`.
-- Every signup, login (successful or not) and logout is written to `user_log`, with the IP and the browser.
+- Every signup, login (successful or not), logout and password reset is written to `user_log`, with the IP and the browser.
 - An admin creates companies (`POST /api/companies`) and then recruiters for them (`POST /api/users/recruiters`).
 - The first admin is created at start-up from `ADMIN_USERNAME` (default `admin`), `ADMIN_EMAIL` and `ADMIN_PASSWORD`, only if no admin exists yet.
 - Every table records who created and last changed each row (`created_by`, `updated_by`); writes without a logged-in user are signed by the system user (id 0). Details: [docs/02-identity-and-audit.md](docs/02-identity-and-audit.md).
@@ -157,7 +162,7 @@ A posting or application that someone may not see returns **404**, not 403, so i
 | Route | Who | What |
 | --- | --- | --- |
 | `/` | everyone | categories and companies hiring |
-| `/login`, `/register` | visitors | log in, sign up as a candidate |
+| `/login`, `/register`, `/forgot-password` | visitors | log in; sign up as a candidate, with the email code in a popup; set a new password |
 | `/jobs` | logged in | the catalogue: search, filters and paging, kept in the URL so a search can be shared |
 | `/jobs/:uuid` | logged in | the posting. A candidate applies with a PDF or sees their application. A recruiter of the company publishes, closes or deletes it, and sees its statistics and its applications per stage |
 | `/jobs/new`, `/jobs/:uuid/edit` | recruiter | the posting form. A new posting is a draft until it is published; the openings cannot drop below the hires and open offers |
@@ -200,6 +205,8 @@ The language is switched from the navbar, at once and without a reload, and the 
 
    MySQL runs on `localhost:3307`. Flyway creates the schema on the first backend start.
 
+   Mailpit catches every email the backend sends: the sign-up and password codes are at http://localhost:8025. To send real emails, set the `MAIL_*` values in `.env` (there is an example in `.env.example`).
+
 3. **Backend** (http://localhost:8080):
 
    ```bash
@@ -229,7 +236,7 @@ The repository tests start a real MySQL with Testcontainers. Without Docker they
 
 ## Postman
 
-[postman/](postman/) holds a collection of 31 requests that walks through the whole API in order: the admin creates a company and a recruiter, a candidate signs up, the recruiter publishes a job, the candidate applies with [sample-cv.pdf](postman/sample-cv.pdf), and the application goes through screening, an interview and an offer until the job is filled. A last folder checks what each role may not do (401, 403, 404).
+[postman/](postman/) holds a collection of 48 requests that walks through the whole API in order: the admin creates a company and a recruiter, a candidate signs up with the code from the email, the recruiter publishes a job, the candidate applies with [sample-cv.pdf](postman/sample-cv.pdf), and the application goes through screening, an interview and an offer until the job is filled. Then a folder checks what each role may not do (401, 403, 404), and the last two log out and set a new password. The email codes are read from Mailpit, so it must be running (`docker compose up -d`).
 
 1. Import `GalAxis.postman_collection.json` and `GalAxis.local.postman_environment.json`, and choose the **GalAxis local** environment.
 2. Set `adminEmail` and `adminPassword` to the values of `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env`.

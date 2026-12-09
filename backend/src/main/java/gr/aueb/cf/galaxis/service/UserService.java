@@ -2,13 +2,17 @@ package gr.aueb.cf.galaxis.service;
 
 import gr.aueb.cf.galaxis.authentication.ClientInfo;
 import gr.aueb.cf.galaxis.authentication.LoginHistory;
+import gr.aueb.cf.galaxis.authentication.VerificationService;
 import gr.aueb.cf.galaxis.core.exceptions.EntityAlreadyExistsException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityNotFoundException;
+import gr.aueb.cf.galaxis.core.exceptions.VerificationException;
 import gr.aueb.cf.galaxis.dto.CandidateRegisterDTO;
+import gr.aueb.cf.galaxis.dto.CandidateSignupDTO;
 import gr.aueb.cf.galaxis.dto.PageDTO;
 import gr.aueb.cf.galaxis.dto.RecruiterInsertDTO;
 import gr.aueb.cf.galaxis.dto.UserReadOnlyDTO;
+import gr.aueb.cf.galaxis.dto.VerificationStartedDTO;
 import gr.aueb.cf.galaxis.mapper.Mapper;
 import gr.aueb.cf.galaxis.model.CodeListValue;
 import gr.aueb.cf.galaxis.model.CodeLists;
@@ -17,6 +21,7 @@ import gr.aueb.cf.galaxis.model.LoginEvent;
 import gr.aueb.cf.galaxis.model.RecruiterProfile;
 import gr.aueb.cf.galaxis.model.Role;
 import gr.aueb.cf.galaxis.model.User;
+import gr.aueb.cf.galaxis.model.VerificationPurpose;
 import gr.aueb.cf.galaxis.repository.CompanyRepository;
 import gr.aueb.cf.galaxis.repository.RecruiterProfileRepository;
 import gr.aueb.cf.galaxis.repository.UserRepository;
@@ -39,23 +44,31 @@ public class UserService implements IUserService {
     private final CompanyRepository companyRepository;
     private final ICodeListService codeListService;
     private final LoginHistory loginHistory;
+    private final VerificationService verificationService;
     private final PasswordEncoder passwordEncoder;
     private final Mapper mapper;
 
     @Override
-    @Transactional(rollbackFor = { EntityAlreadyExistsException.class, EntityInvalidArgumentException.class })
+    @Transactional(rollbackFor = { EntityAlreadyExistsException.class, EntityInvalidArgumentException.class,
+            VerificationException.class })
+    public VerificationStartedDTO startCandidateSignup(CandidateSignupDTO dto, ClientInfo client)
+            throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException {
+        checkCandidate(dto.username(), dto.email(), dto.employmentStatusId(), dto.jobCategoryId());
+        return verificationService.issue(VerificationPurpose.SIGNUP, dto.email(), null, true, dto.language(), client);
+    }
+
+    @Override
+    @Transactional(rollbackFor = { EntityAlreadyExistsException.class, EntityInvalidArgumentException.class,
+            VerificationException.class })
     public UserReadOnlyDTO registerCandidate(CandidateRegisterDTO dto, ClientInfo client)
-            throws EntityAlreadyExistsException, EntityInvalidArgumentException {
-        ensureUsernameIsFree(dto.username());
-        ensureEmailIsFree(dto.email());
-        CodeListValue employmentStatus = codeListService.requireActiveValue(
-                dto.employmentStatusId(), CodeLists.EMPLOYMENT_STATUS, "EmploymentStatus");
-        CodeListValue jobCategory = codeListService.requireActiveValue(
-                dto.jobCategoryId(), CodeLists.JOB_CATEGORY, "JobCategory");
+            throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException {
+        CandidateLists lists = checkCandidate(dto.username(), dto.email(), dto.employmentStatusId(),
+                dto.jobCategoryId());
+        verificationService.consume(dto.verificationToken(), VerificationPurpose.SIGNUP, dto.email());
 
         User user = new User(dto.username(), dto.email(), passwordEncoder.encode(dto.password()),
                 dto.firstname(), dto.lastname(), Role.CANDIDATE);
-        user.changeProfile(employmentStatus, jobCategory);
+        user.changeProfile(lists.employmentStatus(), lists.jobCategory());
         user = userRepository.save(user);
         loginHistory.record(user, LoginEvent.SIGNUP, client);
 
@@ -109,6 +122,18 @@ public class UserService implements IUserService {
         }
         log.info("User uuid={} active={} by admin uuid={}", uuid, active, actor.getUuid());
         return mapper.mapToUserReadOnlyDTO(user);
+    }
+
+    private record CandidateLists(CodeListValue employmentStatus, CodeListValue jobCategory) {
+    }
+
+    private CandidateLists checkCandidate(String username, String email, Long employmentStatusId, Long jobCategoryId)
+            throws EntityAlreadyExistsException, EntityInvalidArgumentException {
+        ensureUsernameIsFree(username);
+        ensureEmailIsFree(email);
+        return new CandidateLists(
+                codeListService.requireActiveValue(employmentStatusId, CodeLists.EMPLOYMENT_STATUS, "EmploymentStatus"),
+                codeListService.requireActiveValue(jobCategoryId, CodeLists.JOB_CATEGORY, "JobCategory"));
     }
 
     private void ensureUsernameIsFree(String username) throws EntityAlreadyExistsException {
