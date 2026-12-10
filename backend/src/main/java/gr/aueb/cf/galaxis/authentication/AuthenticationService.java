@@ -4,7 +4,13 @@ import gr.aueb.cf.galaxis.core.exceptions.VerificationException;
 import gr.aueb.cf.galaxis.core.exceptions.VerificationException.Reason;
 import gr.aueb.cf.galaxis.dto.AuthenticationRequestDTO;
 import gr.aueb.cf.galaxis.dto.AuthenticationResponseDTO;
+import gr.aueb.cf.galaxis.core.exceptions.EntityAlreadyExistsException;
+import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
+import gr.aueb.cf.galaxis.dto.EmailChangeDTO;
+import gr.aueb.cf.galaxis.dto.EmailChangeStartDTO;
+import gr.aueb.cf.galaxis.dto.PasswordChangeDTO;
 import gr.aueb.cf.galaxis.dto.PasswordResetDTO;
+import gr.aueb.cf.galaxis.dto.UserReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.PasswordResetStartDTO;
 import gr.aueb.cf.galaxis.dto.VerificationStartedDTO;
 import gr.aueb.cf.galaxis.mapper.Mapper;
@@ -127,6 +133,59 @@ public class AuthenticationService {
         user.getCredential().resetPassword(passwordEncoder.encode(dto.password()), Instant.now(clock));
         loginHistory.record(user, LoginEvent.PASSWORD_RESET, client);
         log.info("Password reset for user id={}", user.getId());
+    }
+
+    // Οι άλλες συσκευές αποσυνδέονται· αυτή παίρνει νέο token.
+    @Transactional(rollbackFor = EntityInvalidArgumentException.class)
+    public AuthenticationResponseDTO changePassword(User principal, PasswordChangeDTO dto, ClientInfo client)
+            throws EntityInvalidArgumentException {
+        User user = userRepository.findById(principal.getId()).orElseThrow();
+        UserCredential credential = user.getCredential();
+        if (!passwordEncoder.matches(dto.currentPassword(), credential.getPasswordHash())) {
+            throw new EntityInvalidArgumentException("CurrentPassword", "The current password is wrong");
+        }
+        credential.resetPassword(passwordEncoder.encode(dto.password()), Instant.now(clock));
+        loginHistory.record(user, LoginEvent.PASSWORD_CHANGE, client);
+        log.info("Password changed for user id={}", user.getId());
+
+        List<String> roles = user.getRoles().stream().map(CodeLists.ROLE::ucodeOf).toList();
+        String token = jwtService.generateToken(user.getUuid().toString(), user.getId(), roles,
+                credential.getTokensValidAfter());
+        return new AuthenticationResponseDTO(token, jwtService.getExpirationMillis() / 1000,
+                mapper.mapToUserReadOnlyDTO(user));
+    }
+
+    // Ο κωδικός πηγαίνει στο νέο email· ένα email που υπάρχει ήδη απαντά αμέσως με 409.
+    @Transactional(rollbackFor = { EntityAlreadyExistsException.class, VerificationException.class })
+    public VerificationStartedDTO startEmailChange(User principal, EmailChangeStartDTO dto, ClientInfo client)
+            throws EntityAlreadyExistsException, VerificationException {
+        User user = userRepository.findById(principal.getId()).orElseThrow();
+        ensureEmailIsFree(dto.email());
+        return verificationService.issue(VerificationPurpose.EMAIL_CHANGE, dto.email(), user, true, dto.language(),
+                client);
+    }
+
+    @Transactional(rollbackFor = { EntityAlreadyExistsException.class, VerificationException.class })
+    public UserReadOnlyDTO changeEmail(User principal, EmailChangeDTO dto, ClientInfo client)
+            throws EntityAlreadyExistsException, VerificationException {
+        User user = userRepository.findById(principal.getId()).orElseThrow();
+        VerificationCode verification = verificationService.consume(dto.verificationToken(),
+                VerificationPurpose.EMAIL_CHANGE, null);
+        if (verification.getUser() == null || !verification.getUser().getId().equals(user.getId())) {
+            throw new VerificationException(Reason.TOKEN_INVALID);
+        }
+        ensureEmailIsFree(verification.getEmail());
+        user.changeEmail(verification.getEmail());
+        userRepository.saveAndFlush(user);
+        loginHistory.record(user, LoginEvent.EMAIL_CHANGE, client);
+        log.info("Email changed for user id={}", user.getId());
+        return mapper.mapToUserReadOnlyDTO(user);
+    }
+
+    private void ensureEmailIsFree(String email) throws EntityAlreadyExistsException {
+        if (userRepository.existsByDetailsEmail(User.normalizeEmail(email))) {
+            throw new EntityAlreadyExistsException("Email", "Email " + email + " is already registered");
+        }
     }
 
     private Optional<User> findForLogin(String usernameOrEmail) {

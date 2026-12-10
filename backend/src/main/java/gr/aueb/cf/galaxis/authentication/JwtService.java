@@ -25,7 +25,12 @@ public class JwtService {
     private long jwtExpiration;
 
     public String generateToken(String subject, Long userId, List<String> roles) {
-        long now = System.currentTimeMillis();
+        return generateToken(subject, userId, roles, java.time.Instant.now());
+    }
+
+    // Μετά από αλλαγή κωδικού το token ξεκινά από το tokensValidAfter, που μπορεί να είναι ως 1″ μπροστά.
+    public String generateToken(String subject, Long userId, List<String> roles, java.time.Instant issuedAt) {
+        long now = Math.max(System.currentTimeMillis(), issuedAt.toEpochMilli());
         return Jwts.builder()
                 .claim(CLAIM_USER_ID, userId)
                 .claim(CLAIM_ROLES, roles)

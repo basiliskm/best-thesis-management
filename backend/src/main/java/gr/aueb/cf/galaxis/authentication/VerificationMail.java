@@ -38,6 +38,18 @@ public record VerificationMail(String subject, String html, String text) {
                     + "GalAxis. Ο κωδικός επιβεβαίωσης είναι:"),
             Map.entry("PASSWORD_RESET.ignore", "Αν δεν το ζήτησες εσύ, αγνόησε αυτό το μήνυμα: ο κωδικός "
                     + "πρόσβασής σου δεν αλλάζει."),
+            // αλλαγή email
+            Map.entry("EMAIL_CHANGE.subject", "GalAxis: επιβεβαίωσε το νέο σου email"),
+            Map.entry("EMAIL_CHANGE.headline", "Νέα διεύθυνση στο σύμπαν"),
+            Map.entry("EMAIL_CHANGE.intro", "Ζητήθηκε αυτό το email να γίνει το νέο email του λογαριασμού σου "
+                    + "στο GalAxis."),
+            Map.entry("EMAIL_CHANGE.codeLabel", "Κωδικός επιβεβαίωσης"),
+            Map.entry("EMAIL_CHANGE.howTo", "Γράψε τον στη σελίδα «Ο λογαριασμός μου», εκεί όπου τον ζήτησες."),
+            Map.entry("EMAIL_CHANGE.preheader", "Ο κωδικός επιβεβαίωσης: %s"),
+            Map.entry("EMAIL_CHANGE.textIntro", "ζητήθηκε αυτό το email να γίνει το νέο email του λογαριασμού σου "
+                    + "στο GalAxis. Ο κωδικός επιβεβαίωσης είναι:"),
+            Map.entry("EMAIL_CHANGE.ignore", "Αν δεν το ζήτησες εσύ, αγνόησε αυτό το μήνυμα: κανένας "
+                    + "λογαριασμός δεν αλλάζει."),
             Map.entry("hi", "Γεια σου,"),
             Map.entry("textValidity", "Ισχύει για %d λεπτά."));
 
@@ -67,6 +79,15 @@ public record VerificationMail(String subject, String html, String text) {
             Map.entry("PASSWORD_RESET.textIntro", "a new password was requested for your GalAxis account. "
                     + "Your confirmation code is:"),
             Map.entry("PASSWORD_RESET.ignore", "If it was not you, ignore this email: your password does not change."),
+            Map.entry("EMAIL_CHANGE.subject", "GalAxis: confirm your new email"),
+            Map.entry("EMAIL_CHANGE.headline", "A new address in the universe"),
+            Map.entry("EMAIL_CHANGE.intro", "This email was asked to become the new email of your GalAxis account."),
+            Map.entry("EMAIL_CHANGE.codeLabel", "Confirmation code"),
+            Map.entry("EMAIL_CHANGE.howTo", "Type it on the \"My account\" page, where you asked for it."),
+            Map.entry("EMAIL_CHANGE.preheader", "Your confirmation code: %s"),
+            Map.entry("EMAIL_CHANGE.textIntro", "this email was asked to become the new email of your GalAxis "
+                    + "account. Your confirmation code is:"),
+            Map.entry("EMAIL_CHANGE.ignore", "If it was not you, ignore this email: no account changes."),
             Map.entry("hi", "Hi,"),
             Map.entry("textValidity", "It is valid for %d minutes."));
 

@@ -1,0 +1,122 @@
+<h1 class="h3 mb-4">{{ 'nav.myAccount' | t }}</h1>
+
+@if (user(); as me) {
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <section class="card h-100" aria-labelledby="account-details">
+        <div class="card-body p-4">
+          <h2 id="account-details" class="h5 mb-4">{{ 'account.details' | t }}</h2>
+
+          <app-image-upload class="d-block mb-4" label="account.photo" [image]="me.avatar ?? null" [initial]="initials()"
+                            [busy]="busy() === 'avatar'" [error]="error('avatar')"
+                            (chosen)="uploadAvatar($event)" (removed)="removeAvatar()" />
+
+          <form [formGroup]="profile" (ngSubmit)="saveProfile()" novalidate>
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="form-label" for="username">{{ 'register.username' | t }}</label>
+                <input id="username" class="form-control" [value]="me.username" disabled />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="firstname">{{ 'register.firstname' | t }}</label>
+                <input id="firstname" class="form-control" formControlName="firstname" autocomplete="given-name"
+                       [class.is-invalid]="invalid(profile.controls.firstname)" />
+                <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="lastname">{{ 'register.lastname' | t }}</label>
+                <input id="lastname" class="form-control" formControlName="lastname" autocomplete="family-name"
+                       [class.is-invalid]="invalid(profile.controls.lastname)" />
+                <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
+              </div>
+
+              @if (candidate()) {
+                <div class="col-12">
+                  <label class="form-label" for="employmentStatusId">{{ 'register.employmentStatus' | t }}</label>
+                  <select id="employmentStatusId" class="form-select" formControlName="employmentStatusId"
+                          [class.is-invalid]="profile.controls.employmentStatusId.touched && profile.controls.employmentStatusId.value === null">
+                    <option [ngValue]="null" disabled>—</option>
+                    @for (value of statuses(); track value.id) {
+                      <option [ngValue]="value.id">{{ name(value) }}</option>
+                    }
+                  </select>
+                  <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
+                </div>
+                <div class="col-12">
+                  <app-category-choice legendId="account-categories" [options]="categoryOptions()" [max]="maxCategories"
+                                       [invalid]="categoriesInvalid()" [selected]="profile.controls.jobCategoryIds.value"
+                                       (selectedChange)="profile.controls.jobCategoryIds.setValue($event)"
+                                       (touched)="profile.controls.jobCategoryIds.markAsTouched()" />
+                </div>
+              }
+            </div>
+
+            @if (error('profile'); as message) {
+              <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">{{ message }}</div>
+            }
+            <div class="d-flex align-items-center justify-content-end gap-3 mt-4">
+              @if (done() === 'profile') {
+                <span class="gx-text-success small" role="status">{{ 'account.saved' | t }}</span>
+              }
+              <button type="submit" class="btn btn-gx" [disabled]="busy() === 'profile'">{{ 'account.save' | t }}</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-lg-5 d-flex flex-column gap-4">
+      <section class="card" aria-labelledby="account-email">
+        <div class="card-body p-4">
+          <h2 id="account-email" class="h5 mb-3">{{ 'register.email' | t }}</h2>
+          <form [formGroup]="emailForm" (ngSubmit)="changeEmail()" novalidate>
+            <label class="visually-hidden" for="email">{{ 'register.email' | t }}</label>
+            <input id="email" type="email" class="form-control" autocomplete="email" formControlName="email"
+                   [class.is-invalid]="invalid(email)" />
+            <div class="invalid-feedback">{{ 'validation.email' | t }}</div>
+            @if (error('email'); as message) {
+              <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">{{ message }}</div>
+            }
+            <div class="d-flex align-items-center justify-content-end gap-3 mt-3">
+              @if (done() === 'email') {
+                <span class="gx-text-success small" role="status">{{ 'account.emailChanged' | t }}</span>
+              }
+              <button type="submit" class="btn btn-outline-gx"
+                      [disabled]="busy() === 'email' || sameEmail()">
+                {{ 'account.changeEmail' | t }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="account-password">
+        <div class="card-body p-4">
+          <h2 id="account-password" class="h5 mb-3">{{ 'account.password' | t }}</h2>
+          <form [formGroup]="password" (ngSubmit)="changePassword()" novalidate>
+            <div class="mb-3">
+              <label class="form-label" for="currentPassword">{{ 'account.currentPassword' | t }}</label>
+              <input id="currentPassword" type="password" class="form-control" formControlName="currentPassword"
+                     autocomplete="current-password" [class.is-invalid]="invalid(password.controls.currentPassword)" />
+              <div class="invalid-feedback">
+                {{ (password.controls.currentPassword.hasError('server') ? 'error.CurrentPasswordInvalidArgument' : 'validation.required') | t }}
+              </div>
+            </div>
+            <app-new-password-fields [group]="password.controls.next" passwordLabel="account.newPassword" />
+            @if (error('password'); as message) {
+              <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">{{ message }}</div>
+            }
+            <div class="d-flex align-items-center justify-content-end gap-3 mt-3">
+              @if (done() === 'password') {
+                <span class="gx-text-success small" role="status">{{ 'account.passwordChanged' | t }}</span>
+              }
+              <button type="submit" class="btn btn-outline-gx" [disabled]="busy() === 'password'">
+                {{ 'account.changePassword' | t }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+  </div>
+}

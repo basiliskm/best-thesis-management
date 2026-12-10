@@ -1,8 +1,18 @@
 package gr.aueb.cf.galaxis.api;
 
+import gr.aueb.cf.galaxis.authentication.AuthenticationService;
+import gr.aueb.cf.galaxis.authentication.ClientInfo;
+import gr.aueb.cf.galaxis.core.exceptions.EntityAlreadyExistsException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityNotFoundException;
+import gr.aueb.cf.galaxis.core.exceptions.VerificationException;
+import gr.aueb.cf.galaxis.dto.AccountUpdateDTO;
+import gr.aueb.cf.galaxis.dto.AuthenticationResponseDTO;
+import gr.aueb.cf.galaxis.dto.EmailChangeDTO;
+import gr.aueb.cf.galaxis.dto.EmailChangeStartDTO;
 import gr.aueb.cf.galaxis.dto.ErrorResponseDTO;
+import gr.aueb.cf.galaxis.dto.PasswordChangeDTO;
+import gr.aueb.cf.galaxis.dto.VerificationStartedDTO;
 import gr.aueb.cf.galaxis.dto.UserReadOnlyDTO;
 import gr.aueb.cf.galaxis.model.User;
 import gr.aueb.cf.galaxis.service.IAccountService;
@@ -12,12 +22,17 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
@@ -30,6 +45,64 @@ import org.springframework.web.multipart.MultipartFile;
 @SecurityRequirement(name = "Bearer Authentication")
 public class AccountRestController {
     private final IAccountService accountService;
+    private final AuthenticationService authenticationService;
+
+    @Operation(summary = "Change one's name, and for a candidate the employment status and 1 to 3 specialties",
+            responses = {
+            @ApiResponse(responseCode = "200", description = "The account"),
+            @ApiResponse(responseCode = "400", description = "Invalid fields, or a value that is not active",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    @PutMapping
+    public ResponseEntity<UserReadOnlyDTO> update(@Valid @RequestBody AccountUpdateDTO dto,
+                                                  @AuthenticationPrincipal User viewer)
+            throws EntityNotFoundException, EntityInvalidArgumentException {
+        return ResponseEntity.ok(accountService.update(viewer, dto));
+    }
+
+    @Operation(summary = "Change the password",
+            description = "Needs the current password. Every other session is logged out; the answer carries a new "
+                    + "token for this one.",
+            responses = {
+            @ApiResponse(responseCode = "200", description = "A new token"),
+            @ApiResponse(responseCode = "400", description = "Wrong current password (CurrentPasswordInvalidArgument), "
+                    + "or a weak or unconfirmed new one",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    @PutMapping("/password")
+    public ResponseEntity<AuthenticationResponseDTO> changePassword(@Valid @RequestBody PasswordChangeDTO dto,
+                                                                    @AuthenticationPrincipal User viewer,
+                                                                    HttpServletRequest request)
+            throws EntityInvalidArgumentException {
+        return ResponseEntity.ok(authenticationService.changePassword(viewer, dto, ClientInfo.of(request)));
+    }
+
+    @Operation(summary = "Step 1 of an email change: a code goes to the new email",
+            description = "Then POST /api/auth/verifications/{verificationId} with the code, and PUT /api/account/email "
+                    + "with the token it returns.",
+            responses = {
+            @ApiResponse(responseCode = "202", description = "The code was sent"),
+            @ApiResponse(responseCode = "409", description = "The email belongs to another account (EmailAlreadyExists)",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "429", description = "Too many codes",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    @PostMapping("/email/code")
+    public ResponseEntity<VerificationStartedDTO> startEmailChange(@Valid @RequestBody EmailChangeStartDTO dto,
+                                                                   @AuthenticationPrincipal User viewer,
+                                                                   HttpServletRequest request)
+            throws EntityAlreadyExistsException, VerificationException {
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(authenticationService.startEmailChange(viewer, dto, ClientInfo.of(request)));
+    }
+
+    @Operation(summary = "Step 2 of an email change: the new email takes effect")
+    @PutMapping("/email")
+    public ResponseEntity<UserReadOnlyDTO> changeEmail(@Valid @RequestBody EmailChangeDTO dto,
+                                                       @AuthenticationPrincipal User viewer, HttpServletRequest request)
+            throws EntityAlreadyExistsException, VerificationException {
+        return ResponseEntity.ok(authenticationService.changeEmail(viewer, dto, ClientInfo.of(request)));
+    }
 
     @Operation(summary = "Upload a profile picture",
             description = "PNG, JPEG or WebP, at most 2 MB; the type is checked from the file's first bytes. "

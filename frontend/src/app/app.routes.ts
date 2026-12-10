@@ -58,6 +58,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/company/company').then((m) => m.CompanyPage),
   },
   {
+    path: 'account',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/account/account').then((m) => m.AccountPage),
+  },
+  {
     path: 'companies/:id/edit',
     canActivate: [authGuard],
     loadComponent: () => import('./pages/company-form/company-form').then((m) => m.CompanyFormPage),

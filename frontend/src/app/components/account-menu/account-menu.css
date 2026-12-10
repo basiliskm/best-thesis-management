@@ -1,0 +1,92 @@
+.account-menu {
+  position: relative;
+}
+
+.account-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.15rem 0.4rem 0.15rem 0.15rem;
+  border: 1px solid transparent;
+  border-radius: 2rem;
+  background: none;
+  color: #fff;
+  font-size: 0.875rem;
+}
+
+.account-toggle:hover,
+.account-toggle[aria-expanded='true'] {
+  border-color: rgb(255 255 255 / 35%);
+  background: rgb(255 255 255 / 8%);
+}
+
+.account-toggle:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #9fb0ff;
+  color: #141a4a;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.role {
+  opacity: 0.8;
+}
+
+.caret {
+  width: 0.7rem;
+  height: 0.7rem;
+  transition: transform 0.2s ease;
+}
+
+.caret path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.caret.up {
+  transform: rotate(180deg);
+}
+
+.account-list {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  left: auto;
+  min-width: 12rem;
+  z-index: 1050;
+}
+
+.account-list .material-symbols-outlined {
+  font-size: 1.2rem;
+}
+
+.account-list .dropdown-item:active {
+  background: var(--gx-btn-bg);
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caret {
+    transition: none;
+  }
+}

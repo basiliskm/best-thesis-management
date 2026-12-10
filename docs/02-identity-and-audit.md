@@ -363,6 +363,7 @@ URLs και στο `sub` του JWT), `firstname`, `lastname`.
 | `V16__greek_name_for_every_list_value.sql` | «Όνομα (GR)» σε κάθε λίστα: σχόλια των δύο στηλών, και τα ελληνικά ονόματα όλων των αρχικών τιμών (μόνο όπου είναι κενά) |
 | `V17__company_approval.sql` | η λίστα `APPROVAL_STATUS` (κλειδωμένη) και `approval_id` στο `companies` και στο `recruiter_profiles`· ό,τι υπάρχει ήδη, κι ό,τι γράφεται χωρίς τιμή, είναι εγκεκριμένο (§14) |
 | `V18__company_profile.sql` | `companies.mission` και `size_id` (λίστα `COMPANY_SIZE`), οι πίνακες `company_sectors` (λίστα `SECTOR`, έως 5) και `company_offices` (λίστα `CITY`)· οι δύο νέες λίστες τις αλλάζει ο admin (§15) |
+| `V19__account_changes.sql` | μόνο δεδομένα και σχόλια: `VER_EMAIL_CHANGE` στη λίστα `VERIFICATION_PURPOSE`, `PASSWORD_CHANGE` και `EMAIL_CHANGE` στη λίστα `LOGIN_EVENTS` (§17) |
 | `db/checks/schema_check.sql` | μόνο ανάγνωση. Βρίσκει πίνακες ή στήλες χωρίς σχόλιο, πίνακες χωρίς audit πεδία ή χωρίς trigger, και στήλες ENUM / CHECK με λίστα κειμένου. Κενό αποτέλεσμα = OK. Το τρέχει το `SchemaCheckTest` σε κάθε build. |
 
 Κανένα `id` δεν αλλάζει. Όλα τα FK των υπαρχόντων δεδομένων μένουν όπως είναι, και τα
@@ -629,3 +630,18 @@ Tests: `EmployerSignupIntegrationTest` (νέα εταιρεία, ένταξη μ
 - **Frontend:** το component `image-upload` (ανεβαίνει μόλις διαλεχτεί η εικόνα· ο browser κόβει
   ήδη άλλους τύπους και αρχεία πάνω από 2 MB). Ο πλανήτης δείχνει το λογότυπο της εταιρείας·
   αλλιώς, όπως πριν, το favicon του ιστότοπού της.
+
+## 17. Ο λογαριασμός μου
+
+- **Μενού:** στο navbar, η φωτογραφία (ή τα αρχικά), το όνομα και ο ρόλος ανοίγουν μενού με «Ο
+  λογαριασμός μου» και «Αποσύνδεση» (Escape ή κλικ έξω το κλείνουν).
+- **Σελίδα `/account`:** φωτογραφία (§16)· όνομα και επώνυμο· για τον υποψήφιο και εργασιακή
+  κατάσταση και 1 έως 3 ειδικότητες. Το username δεν αλλάζει.
+- **Κωδικός πρόσβασης:** χρειάζεται τον τωρινό (`CurrentPasswordInvalidArgument` αλλιώς). Οι άλλες
+  συσκευές αποσυνδέονται (`tokens_valid_after`), και η σελίδα παίρνει νέο token στην απάντηση.
+- **Email:** ο κωδικός πηγαίνει στο **νέο** email (σκοπός `EMAIL_CHANGE`), με το ίδιο popup και τα
+  ίδια όρια με την εγγραφή. Email άλλου λογαριασμού → `EmailAlreadyExists`. Το token του κωδικού
+  περνά μόνο για τον χρήστη που τον ζήτησε, μία φορά.
+- **Ιστορικό:** το `user_log` γράφει `PASSWORD_CHANGE` και `EMAIL_CHANGE`.
+- **API:** `PUT /api/account`, `PUT /api/account/password`, `POST /api/account/email/code`, και μετά
+  `POST /api/auth/verifications/{id}` και `PUT /api/account/email`.

@@ -17,6 +17,13 @@ export interface User {
   avatar?: string | null;
 }
 
+export interface AccountUpdate {
+  firstname: string;
+  lastname: string;
+  employmentStatusId: number | null;
+  jobCategoryIds: number[];
+}
+
 export type Approval = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 export interface UserCompany {

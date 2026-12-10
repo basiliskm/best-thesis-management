@@ -143,6 +143,15 @@ public class User extends AbstractEntity implements UserDetails {
         return details == null ? null : details.getAccountStatus();
     }
 
+    public void changeName(String firstname, String lastname) {
+        this.firstname = firstname.strip();
+        this.lastname = lastname.strip();
+    }
+
+    public void changeEmail(String email) {
+        details.changeEmail(email);
+    }
+
     public void changeAvatar(String avatarPath) {
         details.changeAvatar(avatarPath);
     }

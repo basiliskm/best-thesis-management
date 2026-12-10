@@ -369,6 +369,126 @@ class EmployerSignupIntegrationTest {
         upload("/api/account/avatar", null, PNG, "me.png").andExpect(status().isUnauthorized());
     }
 
+    // ο λογαριασμός μου: στοιχεία, κωδικός πρόσβασης, email
+
+    @Test
+    void aCandidateChangesNameStatusAndSpecialtiesAndAnEmployerOnlyTheName() throws Exception {
+        String candidate = "Bearer " + token("stef", StandingUsers.PASSWORD);
+        account(candidate, "Stefania", "Pappa", valueId("EMP_FREELANCER"), List.of("CAT_FRONTEND", "CAT_DEVOPS_CLOUD"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.firstname").value("Stefania"))
+                .andExpect(jsonPath("$.employmentStatus").value("EMP_FREELANCER"))
+                .andExpect(jsonPath("$.jobCategories").value(org.hamcrest.Matchers.containsInAnyOrder("CAT_FRONTEND", "CAT_DEVOPS_CLOUD")));
+        account(candidate, "Stefania", "Pappa", valueId("EMP_FREELANCER"), List.of())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("JobCategoryInvalidArgument"));
+        account(candidate, "Stefania", "Pappa", valueId("CITY_ATHENS"), List.of("CAT_FRONTEND"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("EmploymentStatusInvalidArgument"));
+        account(candidate, " ", "Pappa", valueId("EMP_FREELANCER"), List.of("CAT_FRONTEND"))
+                .andExpect(status().isBadRequest());
+
+        String username = unique("dimitra");
+        register(username, "Pulsar " + username, vat()).andExpect(status().isCreated());
+        account("Bearer " + token(username, PASSWORD), "Dimitra", "Kosta", null, List.of())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lastname").value("Kosta"))
+                .andExpect(jsonPath("$.jobCategories").isEmpty());
+    }
+
+    @Test
+    void aNewPasswordLogsOutTheOtherSessionsButNotThisOne() throws Exception {
+        String username = unique("giorgos");
+        register(username, "Zenith " + username, vat()).andExpect(status().isCreated());
+        String other = "Bearer " + token(username, PASSWORD);
+        String mine = "Bearer " + token(username, PASSWORD);
+
+        password(mine, "Wrong#123", "Newer#1234").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("CurrentPasswordInvalidArgument"));
+        password(mine, PASSWORD, "weak").andExpect(status().isBadRequest());
+        String fresh = "Bearer " + JsonPath.read(password(mine, PASSWORD, "Newer#1234").andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.token");
+
+        mockMvc.perform(get("/api/auth/me").header("Authorization", other)).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/auth/me").header("Authorization", fresh)).andExpect(status().isOk());
+        token(username, "Newer#1234");
+    }
+
+    @Test
+    void theNewEmailIsConfirmedWithACodeSentToIt() throws Exception {
+        String username = unique("anna");
+        register(username, "Vega " + username, vat()).andExpect(status().isCreated());
+        String user = "Bearer " + token(username, PASSWORD);
+
+        startEmail(user, "stef@example.com").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("EmailAlreadyExists"));
+
+        String address = username + ".new@example.com";
+        String started = startEmail(user, address).andExpect(status().isAccepted())
+                .andReturn().getResponse().getContentAsString();
+        IdentityFlowIntegrationTest.Mail mail = mailbox.next(address, Duration.ofSeconds(10));
+        assertThat(mail).as("the code goes to the new email").isNotNull();
+        Matcher digits = Pattern.compile("[0-9]{5}").matcher(mail.text());
+        assertThat(digits.find()).isTrue();
+        String verified = mockMvc.perform(post("/api/auth/verifications/" + JsonPath.read(started, "$.verificationId"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"code\": \"%s\"}".formatted(digits.group())))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String body = "{\"verificationToken\": \"%s\"}".formatted((String) JsonPath.read(verified, "$.verificationToken"));
+
+        String stranger = "Bearer " + token("stef", StandingUsers.PASSWORD);
+        mockMvc.perform(put("/api/account/email").header("Authorization", stranger)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VERIFICATION_TOKEN_INVALID"));
+        // η απόπειρα του ξένου αναιρείται· ο κωδικός μένει του κατόχου του, για μία χρήση
+        mockMvc.perform(put("/api/account/email").header("Authorization", user)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(address.toLowerCase()));
+        mockMvc.perform(put("/api/account/email").header("Authorization", user)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+
+        String second = startEmailAndVerify(user, username + ".other@example.com");
+        mockMvc.perform(put("/api/account/email").header("Authorization", user)
+                        .contentType(MediaType.APPLICATION_JSON).content(second))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(username.toLowerCase() + ".other@example.com"));
+        token(username.toLowerCase() + ".other@example.com", PASSWORD);
+    }
+
+    private String startEmailAndVerify(String token, String address) throws Exception {
+        String started = startEmail(token, address).andExpect(status().isAccepted())
+                .andReturn().getResponse().getContentAsString();
+        Matcher digits = Pattern.compile("[0-9]{5}").matcher(mailbox.next(address, Duration.ofSeconds(10)).text());
+        assertThat(digits.find()).isTrue();
+        String verified = mockMvc.perform(post("/api/auth/verifications/" + JsonPath.read(started, "$.verificationId"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"code\": \"%s\"}".formatted(digits.group())))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return "{\"verificationToken\": \"%s\"}".formatted((String) JsonPath.read(verified, "$.verificationToken"));
+    }
+
+    private ResultActions account(String token, String first, String last, Long statusId, List<String> categories)
+            throws Exception {
+        String ids = String.join(", ", categories.stream().map(ucode -> String.valueOf(valueId(ucode))).toList());
+        return mockMvc.perform(put("/api/account").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"firstname\": \"%s\", \"lastname\": \"%s\", \"employmentStatusId\": %s, \"jobCategoryIds\": [%s]}"
+                        .formatted(first, last, statusId, ids)));
+    }
+
+    private ResultActions password(String token, String current, String next) throws Exception {
+        return mockMvc.perform(put("/api/account/password").header("Authorization", token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"currentPassword\": \"%s\", \"password\": \"%s\", \"confirmPassword\": \"%s\"}"
+                        .formatted(current, next, next)));
+    }
+
+    private ResultActions startEmail(String token, String address) throws Exception {
+        return mockMvc.perform(post("/api/account/email/code").header("Authorization", token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\": \"%s\", \"language\": \"en\"}".formatted(address)));
+    }
+
     private ResultActions upload(String url, String token, byte[] bytes, String name) throws Exception {
         var request = multipart(org.springframework.http.HttpMethod.PUT, url)
                 .file(new org.springframework.mock.web.MockMultipartFile("file", name, "image/png", bytes));

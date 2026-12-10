@@ -49,6 +49,10 @@ public class UserDetail extends AbstractEntity {
         this.accountStatus = AccountStatus.ACTIVE;
     }
 
+    void changeEmail(String email) {
+        this.email = User.normalizeEmail(email);
+    }
+
     void changeAvatar(String avatarPath) {
         this.avatarPath = avatarPath;
     }

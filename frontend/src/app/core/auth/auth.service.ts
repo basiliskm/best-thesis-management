@@ -5,6 +5,7 @@ import { Observable, map, tap } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import {
+  AccountUpdate,
   AuthResponse,
   EmployerRegisterRequest,
   EmployerSignupRequest,
@@ -22,6 +23,7 @@ export const USER_STORAGE_KEY = 'gx.user';
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiUrl}/auth`;
+  private readonly accountUrl = `${environment.apiUrl}/account`;
 
   private readonly currentUser = signal<User | null>(restoreUser());
 
@@ -64,6 +66,46 @@ export class AuthService {
 
   registerEmployer(request: EmployerRegisterRequest): Observable<User> {
     return this.http.post<User>(`${this.apiUrl}/register/employer`, request);
+  }
+
+  updateAccount(request: AccountUpdate): Observable<User> {
+    return this.http.put<User>(`${this.accountUrl}`, request).pipe(tap((user) => this.store(user)));
+  }
+
+  uploadAvatar(file: File): Observable<User> {
+    const body = new FormData();
+    body.append('file', file);
+    return this.http.put<User>(`${this.accountUrl}/avatar`, body).pipe(tap((user) => this.store(user)));
+  }
+
+  removeAvatar(): Observable<User> {
+    return this.http.delete<User>(`${this.accountUrl}/avatar`).pipe(tap((user) => this.store(user)));
+  }
+
+  // Οι άλλες συσκευές αποσυνδέονται· αυτή κρατά το νέο token.
+  changePassword(currentPassword: string, password: string, confirmPassword: string): Observable<User> {
+    return this.http
+      .put<AuthResponse>(`${this.accountUrl}/password`, { currentPassword, password, confirmPassword })
+      .pipe(
+        tap((response) => {
+          localStorage.setItem(TOKEN_STORAGE_KEY, response.token);
+          this.store(response.user);
+        }),
+        map((response) => response.user),
+      );
+  }
+
+  requestEmailChangeCode(email: string, language: 'el' | 'en'): Observable<VerificationStarted> {
+    return this.http.post<VerificationStarted>(`${this.accountUrl}/email/code`, { email, language });
+  }
+
+  changeEmail(verificationToken: string): Observable<User> {
+    return this.http.put<User>(`${this.accountUrl}/email`, { verificationToken }).pipe(tap((user) => this.store(user)));
+  }
+
+  private store(user: User): void {
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+    this.currentUser.set(user);
   }
 
   // Φέρνει ξανά τον χρήστη, π.χ. όταν ο admin εγκρίνει την εταιρεία του.

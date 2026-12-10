@@ -1,0 +1,131 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
+
+import { EmailVerification } from '../../components/verification-dialog/email-verification';
+import { AuthService } from '../../core/auth/auth.service';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { CodeListValue } from '../../shared/interfaces/code-list';
+import { User } from '../../shared/interfaces/user';
+import { LookupService } from '../../shared/services/lookup.service';
+import { AccountPage } from './account';
+
+const value = (id: number, ucode: string, description: string): CodeListValue => ({
+  id, ucode, description, descriptionEl: null, icon: null, mapX: null, mapY: null,
+});
+const STATUSES = [value(1, 'EMP_EMPLOYED', 'Employed'), value(2, 'EMP_FREELANCER', 'Freelancer')];
+const CATEGORIES = [value(11, 'CAT_BACKEND', 'Backend'), value(12, 'CAT_FRONTEND', 'Frontend')];
+
+const STEF: User = {
+  uuid: 'u-2', username: 'stef', email: 'stef@example.com', firstname: 'Stef', lastname: 'Pappa',
+  type: 'CANDIDATE', admin: false, active: true, employmentStatus: 'EMP_FREELANCER', jobCategories: ['CAT_FRONTEND'],
+  avatar: null,
+};
+
+describe('AccountPage', () => {
+  function render(user: User, overrides: Partial<Record<keyof AuthService, unknown>> = {}) {
+    TestBed.resetTestingModule();
+    const auth = {
+      user: signal(user),
+      updateAccount: vi.fn(() => of(user)),
+      changePassword: vi.fn(() => of(user)),
+      requestEmailChangeCode: vi.fn(() => of({ verificationId: 'v', expiresAt: '', resendAfterSeconds: 60 })),
+      changeEmail: vi.fn(() => of({ ...user, email: 'new@example.com' })),
+      uploadAvatar: vi.fn(() => of(user)),
+      removeAvatar: vi.fn(() => of(user)),
+      ...overrides,
+    };
+    const verify = vi.fn(() => of('token-1'));
+    TestBed.configureTestingModule({
+      imports: [AccountPage],
+      providers: [
+        { provide: AuthService, useValue: auth },
+        { provide: LookupService, useValue: { getCodeList: (code: string) => of(code === 'JOB_CATEGORY' ? CATEGORIES : STATUSES) } },
+      ],
+    });
+    TestBed.overrideComponent(AccountPage, { set: { providers: [{ provide: EmailVerification, useValue: { verify } }] } });
+    TestBed.inject(I18nService).setLang('en');
+    const fixture = TestBed.createComponent(AccountPage);
+    fixture.detectChanges();
+    return { fixture, page: fixture.componentInstance, element: fixture.nativeElement as HTMLElement, auth, verify };
+  }
+
+  it('fills in the candidate with the status and specialties by their ids', () => {
+    const { page, element } = render(STEF);
+
+    expect(page.profile.getRawValue()).toEqual({
+      firstname: 'Stef', lastname: 'Pappa', employmentStatusId: 2, jobCategoryIds: [12],
+    });
+    expect((element.querySelector('#username') as HTMLInputElement).disabled).toBe(true);
+    expect(element.querySelector('app-category-choice')).toBeTruthy();
+  });
+
+  it('saves the details, and an employer only the name', () => {
+    const candidate = render(STEF);
+    candidate.page.profile.controls.firstname.setValue(' Stefania ');
+    candidate.page.saveProfile();
+    expect(candidate.auth.updateAccount).toHaveBeenCalledWith({
+      firstname: 'Stefania', lastname: 'Pappa', employmentStatusId: 2, jobCategoryIds: [12],
+    });
+    candidate.fixture.detectChanges();
+    expect(candidate.element.querySelector('[role="status"]')?.textContent).toContain('Saved');
+
+    const employer = render({ ...STEF, type: 'RECRUITER', employmentStatus: null, jobCategories: [] });
+    expect(employer.element.querySelector('app-category-choice')).toBeNull();
+    employer.page.saveProfile();
+    expect(employer.auth.updateAccount).toHaveBeenCalledWith({
+      firstname: 'Stef', lastname: 'Pappa', employmentStatusId: null, jobCategoryIds: [],
+    });
+  });
+
+  it('does not save a candidate without specialties', () => {
+    const { page, auth } = render(STEF);
+    page.profile.controls.jobCategoryIds.setValue([]);
+    page.saveProfile();
+
+    expect(auth.updateAccount).not.toHaveBeenCalled();
+    expect(page.categoriesInvalid()).toBe(true);
+  });
+
+  it('changes the email through the code sent to the new address', () => {
+    const { page, auth, verify, fixture, element } = render(STEF);
+
+    page.email.setValue('new@example.com');
+    fixture.detectChanges();
+    const form = element.querySelector('#email')!.closest('form')!;
+    const submitted = new Event('submit', { cancelable: true });
+    form.dispatchEvent(submitted);
+    fixture.detectChanges();
+
+    // η φόρμα δεν φεύγει με τον τρόπο του browser (θα ξαναφόρτωνε τη σελίδα)
+    expect(submitted.defaultPrevented).toBe(true);
+
+    expect(verify).toHaveBeenCalledWith('new@example.com', 'signup', expect.any(Function));
+    expect(auth.changeEmail).toHaveBeenCalledWith('token-1');
+    expect(element.querySelector('[role="status"]')?.textContent).toContain('The email changed');
+  });
+
+  it('marks a wrong current password on its field', () => {
+    const wrong = () =>
+      throwError(() => new HttpErrorResponse({ status: 400, error: { code: 'CurrentPasswordInvalidArgument', description: 'x' } }));
+    const { page, fixture, element } = render(STEF, { changePassword: vi.fn(wrong) });
+
+    page.password.setValue({ currentPassword: 'Old#12345', next: { password: 'Newer#1234', confirmPassword: 'Newer#1234' } });
+    page.changePassword();
+    fixture.detectChanges();
+
+    expect(page.password.controls.currentPassword.hasError('server')).toBe(true);
+    expect(element.querySelector('#currentPassword + .invalid-feedback')?.textContent).toContain('The current password is not right');
+    expect(element.querySelector('.alert-danger')).toBeNull();
+  });
+
+  it('does not send a new password that breaks the rules or does not match', () => {
+    const { page, auth } = render(STEF);
+
+    page.password.setValue({ currentPassword: 'Old#12345', next: { password: 'Newer#1234', confirmPassword: 'Other#1234' } });
+    page.changePassword();
+
+    expect(auth.changePassword).not.toHaveBeenCalled();
+  });
+});

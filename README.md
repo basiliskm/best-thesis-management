@@ -108,6 +108,9 @@ Access is checked at two levels:
 | `GET /api/companies/{id}` (profile and open jobs) | everyone, for approved companies; its employers and admins otherwise |
 | `PUT /api/companies/{id}` | the company's approved employers, or admins (only admins change an existing tax number) |
 | `PUT`, `DELETE /api/companies/{id}/logo` (PNG, JPEG or WebP, up to 2 MB) | the company's approved employers, or admins |
+| `PUT /api/account` (name; a candidate also the employment status and 1 to 3 specialties) | the logged-in user |
+| `PUT /api/account/password` (with the current one; logs out the other sessions and returns a new token) | the logged-in user |
+| `POST /api/account/email/code`, then `PUT /api/account/email` (a code sent to the new email) | the logged-in user |
 | `PUT`, `DELETE /api/account/avatar` (PNG, JPEG or WebP, up to 2 MB) | the logged-in user |
 | `GET /api/images/{name}` (a logo or profile picture) | everyone |
 | `GET /api/jobs` (filters `q`, `categoryId`, `companyId`, `workMode`, `employmentType`, `location`, `status`, `mine`; paging and sorting) | everyone logged in |
@@ -175,6 +178,7 @@ A posting or application that someone may not see returns **404**, not 403, so i
 | `/jobs/new`, `/jobs/:uuid/edit` | recruiter | the posting form. A new posting is a draft until it is published; the openings cannot drop below the hires and open offers |
 | `/applications/mine` | candidate | my applications and where each one stands |
 | `/applications/:uuid` | candidate, recruiter | the application: history, interviews, CV, and only the actions the server says are allowed now |
+| `/account` | logged in | my account: photo, name, a candidate's employment status and specialties, email (with a code to the new address) and password |
 | `/companies/:id`, `/companies/:id/edit` | everyone / its employers and admins | the company page: description, mission, size, sectors, head office and offices, contact details and open jobs; and its editing |
 | `/admin` | admin | accounts per role with activate / deactivate (never your own), new recruiters for a company, companies and categories. No applications: admins manage accounts, not hiring |
 
@@ -244,7 +248,7 @@ The repository tests start a real MySQL with Testcontainers. Without Docker they
 
 ## Postman
 
-[postman/](postman/) holds a collection of 82 requests that walks through the whole API in order: the admin creates a company and a recruiter, a candidate signs up with the code from the email, the recruiter publishes a job, the candidate applies with [sample-cv.pdf](postman/sample-cv.pdf), and the application goes through screening, an interview and an offer until the job is filled. Then a folder checks what each role may not do (401, 403, 404), and the last two log out and set a new password. The last folders edit the value lists, sign up an employer whose new company the admin approves, and edit that company's page with a logo ([sample-logo.png](postman/sample-logo.png)). The email codes are read from Mailpit, so it must be running (`docker compose up -d`).
+[postman/](postman/) holds a collection of 91 requests that walks through the whole API in order: the admin creates a company and a recruiter, a candidate signs up with the code from the email, the recruiter publishes a job, the candidate applies with [sample-cv.pdf](postman/sample-cv.pdf), and the application goes through screening, an interview and an offer until the job is filled. Then a folder checks what each role may not do (401, 403, 404), and the last two log out and set a new password. The last folders edit the value lists, sign up an employer whose new company the admin approves, edit that company's page with a logo ([sample-logo.png](postman/sample-logo.png)), and change the employer's own account. The email codes are read from Mailpit, so it must be running (`docker compose up -d`).
 
 1. Import `GalAxis.postman_collection.json` and `GalAxis.local.postman_environment.json`, and choose the **GalAxis local** environment.
 2. The environment already holds the standing admin (`admin@galaxis.local`, `Admin12345!`). With `STANDING_USERS=false`, set `adminEmail` and `adminPassword` to `ADMIN_EMAIL` and `ADMIN_PASSWORD` of `.env`.

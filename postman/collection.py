@@ -265,6 +265,30 @@ FOLDERS = [
              expect=403, code='CompanyNotAuthorized',
              body={'name': 'Orbit {{run}}', 'sectorIds': [], 'officeCityIds': []}),
     ]),
+    ('11. My account', 'Every user changes their own name (a candidate also the employment status and 1 to 3 '
+                       'specialties), the password with the current one, and the email with a code sent to the NEW '
+                       'address. A new password logs out every other session and answers with a new token.', [
+        step('Change my name', 'PUT', '/api/account', auth=EMPLOYER,
+             body={'firstname': 'Eleni', 'lastname': 'Astrou', 'employmentStatusId': None, 'jobCategoryIds': []},
+             check={'lastname': 'Astrou'}),
+        step('A wrong current password', 'PUT', '/api/account/password', auth=EMPLOYER, expect=400,
+             code='CurrentPasswordInvalidArgument',
+             body={'currentPassword': 'Wrong#123', 'password': '{{newPassword}}', 'confirmPassword': '{{newPassword}}'}),
+        step('An email that belongs to another account', 'POST', '/api/account/email/code', auth=EMPLOYER, expect=409,
+             code='EmailAlreadyExists', body={'email': '{{adminEmail}}', 'language': 'en'}),
+        step('Ask for a code at the new email', 'POST', '/api/account/email/code', auth=EMPLOYER, expect=202,
+             body={'email': 'eleni.new.{{run}}@example.com', 'language': 'en'},
+             save={'verificationId': 'verificationId'}),
+        read_code('eleni.new.{{run}}@example.com', 'verificationCode'),
+        step('Confirm the code', 'POST', '/api/auth/verifications/{{verificationId}}',
+             body={'code': '{{verificationCode}}'}, save={'emailToken': 'verificationToken'}),
+        step('The new email takes effect', 'PUT', '/api/account/email', auth=EMPLOYER,
+             body={'verificationToken': '{{emailToken}}'}, check={'email': 'eleni.new.{{run}}@example.com'}),
+        step('Change my password', 'PUT', '/api/account/password', auth=EMPLOYER,
+             body={'currentPassword': '{{password}}', 'password': '{{newPassword}}', 'confirmPassword': '{{newPassword}}'},
+             save={EMPLOYER: 'token'}),
+        step('The new token works', 'GET', '/api/auth/me', auth=EMPLOYER, check={'email': 'eleni.new.{{run}}@example.com'}),
+    ]),
 ]
 
 # Postman
