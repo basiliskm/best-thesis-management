@@ -28,7 +28,9 @@ export class Login {
   readonly errorMessage = computed(() => (this.error() ? apiErrorMessage(this.error(), this.i18n) : null));
   readonly sessionExpired = this.route.snapshot.queryParamMap.get('expired') === 'true';
   readonly notice = this.route.snapshot.queryParamMap.has('registered')
-    ? 'login.registered'
+    ? this.route.snapshot.queryParamMap.get('registered') === 'employer'
+      ? 'login.registeredEmployer'
+      : 'login.registered'
     : this.route.snapshot.queryParamMap.has('reset')
       ? 'login.passwordReset'
       : null;

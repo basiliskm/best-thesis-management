@@ -10,11 +10,14 @@ import gr.aueb.cf.galaxis.core.exceptions.EntityNotFoundException;
 import gr.aueb.cf.galaxis.core.exceptions.VerificationException;
 import gr.aueb.cf.galaxis.dto.CandidateRegisterDTO;
 import gr.aueb.cf.galaxis.dto.CandidateSignupDTO;
+import gr.aueb.cf.galaxis.dto.EmployerRegisterDTO;
+import gr.aueb.cf.galaxis.dto.EmployerSignupDTO;
 import gr.aueb.cf.galaxis.dto.PageDTO;
 import gr.aueb.cf.galaxis.dto.RecruiterInsertDTO;
 import gr.aueb.cf.galaxis.dto.UserReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.VerificationStartedDTO;
 import gr.aueb.cf.galaxis.mapper.Mapper;
+import gr.aueb.cf.galaxis.model.ApprovalStatus;
 import gr.aueb.cf.galaxis.model.CodeListValue;
 import gr.aueb.cf.galaxis.model.CodeLists;
 import gr.aueb.cf.galaxis.model.Company;
@@ -86,6 +89,40 @@ public class UserService implements IUserService {
     }
 
     @Override
+    @Transactional(rollbackFor = { EntityAlreadyExistsException.class, EntityInvalidArgumentException.class,
+            VerificationException.class })
+    public VerificationStartedDTO startEmployerSignup(EmployerSignupDTO dto, ClientInfo client)
+            throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException {
+        checkEmployer(dto);
+        return verificationService.issue(VerificationPurpose.SIGNUP, dto.email(), null, true, dto.language(), client);
+    }
+
+    @Override
+    @Transactional(rollbackFor = { EntityAlreadyExistsException.class, EntityInvalidArgumentException.class,
+            VerificationException.class })
+    public UserReadOnlyDTO registerEmployer(EmployerRegisterDTO dto, ClientInfo client)
+            throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException {
+        EmployerCompany target = checkEmployer(dto.details());
+        verificationService.consume(dto.verificationToken(), VerificationPurpose.SIGNUP, dto.email());
+
+        User user = userRepository.save(new User(dto.username(), dto.email(), passwordEncoder.encode(dto.password()),
+                dto.firstname(), dto.lastname(), Role.RECRUITER));
+        // Νέα εταιρεία: ο εργοδότης είναι μέλος της, και η εταιρεία περιμένει τον admin.
+        // Υπάρχουσα: το μέλος περιμένει τον admin.
+        Company company = target.existing() != null
+                ? target.existing()
+                : companyRepository.save(Company.registered(normalizeName(dto.companyName()), dto.vatNumber(),
+                        target.city(), dto.website()));
+        ApprovalStatus membership = target.existing() != null ? ApprovalStatus.PENDING : ApprovalStatus.APPROVED;
+        recruiterProfileRepository.save(new RecruiterProfile(user, company, membership));
+        loginHistory.record(user, LoginEvent.SIGNUP, client);
+
+        log.info("Employer registered uuid={} company id={} new company={}", user.getUuid(), company.getId(),
+                target.existing() == null);
+        return mapper.mapToUserReadOnlyDTO(user);
+    }
+
+    @Override
     @Transactional(rollbackFor = { EntityAlreadyExistsException.class, EntityInvalidArgumentException.class })
     public UserReadOnlyDTO createRecruiter(RecruiterInsertDTO dto)
             throws EntityAlreadyExistsException, EntityInvalidArgumentException {
@@ -131,6 +168,39 @@ public class UserService implements IUserService {
         }
         log.info("User uuid={} active={} by admin uuid={}", uuid, active, actor.getUuid());
         return mapper.mapToUserReadOnlyDTO(user);
+    }
+
+    private record EmployerCompany(Company existing, CodeListValue city) {
+    }
+
+    // Ίδιο ΑΦΜ: αίτημα ένταξης. Ίδιο όνομα χωρίς ΑΦΜ (παλιά εταιρεία): επίσης ένταξη.
+    // Ίδιο όνομα με άλλο ΑΦΜ: υπάρχει ήδη.
+    private EmployerCompany checkEmployer(EmployerSignupDTO dto)
+            throws EntityAlreadyExistsException, EntityInvalidArgumentException {
+        ensureUsernameIsFree(dto.username());
+        ensureEmailIsFree(dto.email());
+        CodeListValue city = codeListService.requireActiveValue(dto.cityId(), CodeLists.CITY, "City");
+
+        Company byVat = companyRepository.findByVatNumber(dto.vatNumber()).orElse(null);
+        if (byVat != null) {
+            if (byVat.getApproval() == ApprovalStatus.REJECTED) {
+                throw new EntityInvalidArgumentException("VatNumber", "A company with this tax number was rejected");
+            }
+            return new EmployerCompany(byVat, city);
+        }
+        Company byName = companyRepository.findByNameIgnoreCase(normalizeName(dto.companyName())).orElse(null);
+        if (byName != null) {
+            if (byName.getVatNumber() == null && byName.getApproval() != ApprovalStatus.REJECTED) {
+                return new EmployerCompany(byName, city);
+            }
+            throw new EntityAlreadyExistsException("Company", "Company " + dto.companyName()
+                    + " is registered with another tax number");
+        }
+        return new EmployerCompany(null, city);
+    }
+
+    private static String normalizeName(String name) {
+        return name.strip().replaceAll("\\s+", " ");
     }
 
     private record CandidateLists(CodeListValue employmentStatus, List<CodeListValue> jobCategories) {

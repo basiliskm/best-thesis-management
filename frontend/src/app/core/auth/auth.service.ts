@@ -6,6 +6,8 @@ import { Observable, map, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   AuthResponse,
+  EmployerRegisterRequest,
+  EmployerSignupRequest,
   RegisterRequest,
   Role,
   SignupRequest,
@@ -25,6 +27,11 @@ export class AuthService {
 
   readonly user = this.currentUser.asReadonly();
   readonly loggedIn = computed(() => this.currentUser() !== null);
+  // Ο εργοδότης δημοσιεύει όταν έχουν εγκριθεί και η εταιρεία και η ένταξή του.
+  readonly canPublish = computed(() => {
+    const company = this.currentUser()?.company;
+    return !!company && company.companyApproval === 'APPROVED' && company.membershipApproval === 'APPROVED';
+  });
 
   token(): string | null {
     const token = read(TOKEN_STORAGE_KEY);
@@ -49,6 +56,30 @@ export class AuthService {
 
   requestSignupCode(request: SignupRequest): Observable<VerificationStarted> {
     return this.http.post<VerificationStarted>(`${this.apiUrl}/register/code`, request);
+  }
+
+  requestEmployerSignupCode(request: EmployerSignupRequest): Observable<VerificationStarted> {
+    return this.http.post<VerificationStarted>(`${this.apiUrl}/register/employer/code`, request);
+  }
+
+  registerEmployer(request: EmployerRegisterRequest): Observable<User> {
+    return this.http.post<User>(`${this.apiUrl}/register/employer`, request);
+  }
+
+  // Φέρνει ξανά τον χρήστη, π.χ. όταν ο admin εγκρίνει την εταιρεία του.
+  refreshUser(): void {
+    if (!this.token()) {
+      return;
+    }
+    this.http
+      .get<User>(`${this.apiUrl}/me`)
+      .subscribe({
+        next: (user) => {
+          localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+          this.currentUser.set(user);
+        },
+        error: () => undefined,
+      });
   }
 
   requestPasswordResetCode(email: string, language: 'el' | 'en'): Observable<VerificationStarted> {

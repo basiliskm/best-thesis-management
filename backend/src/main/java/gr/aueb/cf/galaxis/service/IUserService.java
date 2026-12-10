@@ -7,6 +7,8 @@ import gr.aueb.cf.galaxis.core.exceptions.EntityNotFoundException;
 import gr.aueb.cf.galaxis.core.exceptions.VerificationException;
 import gr.aueb.cf.galaxis.dto.CandidateRegisterDTO;
 import gr.aueb.cf.galaxis.dto.CandidateSignupDTO;
+import gr.aueb.cf.galaxis.dto.EmployerRegisterDTO;
+import gr.aueb.cf.galaxis.dto.EmployerSignupDTO;
 import gr.aueb.cf.galaxis.dto.PageDTO;
 import gr.aueb.cf.galaxis.dto.RecruiterInsertDTO;
 import gr.aueb.cf.galaxis.dto.UserReadOnlyDTO;
@@ -22,6 +24,12 @@ public interface IUserService {
             throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException;
 
     UserReadOnlyDTO registerCandidate(CandidateRegisterDTO dto, ClientInfo client)
+            throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException;
+
+    VerificationStartedDTO startEmployerSignup(EmployerSignupDTO dto, ClientInfo client)
+            throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException;
+
+    UserReadOnlyDTO registerEmployer(EmployerRegisterDTO dto, ClientInfo client)
             throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException;
 
     UserReadOnlyDTO createRecruiter(RecruiterInsertDTO dto)

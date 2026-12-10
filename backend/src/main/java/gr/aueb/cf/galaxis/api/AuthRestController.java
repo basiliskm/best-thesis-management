@@ -10,6 +10,8 @@ import gr.aueb.cf.galaxis.dto.AuthenticationRequestDTO;
 import gr.aueb.cf.galaxis.dto.AuthenticationResponseDTO;
 import gr.aueb.cf.galaxis.dto.CandidateRegisterDTO;
 import gr.aueb.cf.galaxis.dto.CandidateSignupDTO;
+import gr.aueb.cf.galaxis.dto.EmployerRegisterDTO;
+import gr.aueb.cf.galaxis.dto.EmployerSignupDTO;
 import gr.aueb.cf.galaxis.dto.ErrorResponseDTO;
 import gr.aueb.cf.galaxis.dto.PasswordResetDTO;
 import gr.aueb.cf.galaxis.dto.PasswordResetStartDTO;
@@ -45,7 +47,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
-@Tag(name = "Authentication", description = "Candidate registration with an email code, login, logout, "
+@Tag(name = "Authentication", description = "Registration with an email code, login, logout, "
         + "password reset and the current user")
 public class AuthRestController {
 
@@ -55,7 +57,7 @@ public class AuthRestController {
     private final Mapper mapper;
 
     @Operation(summary = "Sign-up, step 1: check the details and email a 5-digit code",
-            description = "Nothing is saved as a user yet. Recruiters are created by an administrator.",
+            description = "Nothing is saved as a user yet.",
             responses = {
             @ApiResponse(responseCode = "202", description = "Code sent; type it in POST /api/auth/verifications/{id}"),
             @ApiResponse(responseCode = "400", description = "Invalid fields, or a value outside its list",
@@ -104,6 +106,43 @@ public class AuthRestController {
             throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(userService.registerCandidate(dto, ClientInfo.of(request)));
+    }
+
+    @Operation(summary = "Employer sign-up, step 1: check the details and the company, email a 5-digit code",
+            description = "A new tax number makes a new company that waits for an administrator; a known one "
+                    + "makes a join request, which an administrator approves too.", responses = {
+            @ApiResponse(responseCode = "202", description = "Code sent; type it in POST /api/auth/verifications/{id}"),
+            @ApiResponse(responseCode = "400", description = "Invalid fields (vatNumber: 9 digits with a valid "
+                    + "check digit), a city outside its list, or VatNumberInvalidArgument (a rejected company)",
+                    content = @Content(schema = @Schema(implementation = ValidationErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "409", description = "Username or email already registered, or "
+                    + "CompanyAlreadyExists (the name belongs to a company with another tax number)",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    @PostMapping("/register/employer/code")
+    public ResponseEntity<VerificationStartedDTO> startEmployerRegistration(@Valid @RequestBody EmployerSignupDTO dto,
+                                                                            HttpServletRequest request)
+            throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException {
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(userService.startEmployerSignup(dto, ClientInfo.of(request)));
+    }
+
+    @Operation(summary = "Employer sign-up, last step: the password; the employer and, if new, the company "
+            + "are created", responses = {
+            @ApiResponse(responseCode = "201", description = "Employer created; company.companyApproval and "
+                    + "company.membershipApproval say what waits for an administrator"),
+            @ApiResponse(responseCode = "400", description = "Invalid fields, passwords that differ, or "
+                    + "VERIFICATION_TOKEN_INVALID",
+                    content = @Content(schema = @Schema(implementation = ValidationErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "409", description = "Username, email or company name already registered",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    @PostMapping("/register/employer")
+    public ResponseEntity<UserReadOnlyDTO> registerEmployer(@Valid @RequestBody EmployerRegisterDTO dto,
+                                                            HttpServletRequest request)
+            throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(userService.registerEmployer(dto, ClientInfo.of(request)));
     }
 
     @Operation(summary = "Forgot password, step 1: email a 5-digit code",

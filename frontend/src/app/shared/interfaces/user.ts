@@ -13,6 +13,16 @@ export interface User {
   active: boolean;
   employmentStatus?: string | null;
   jobCategories?: string[];
+  company?: UserCompany | null;
+}
+
+export type Approval = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export interface UserCompany {
+  id: number;
+  name: string;
+  companyApproval: Approval;
+  membershipApproval: Approval;
 }
 
 export interface UserSummary {
@@ -37,6 +47,24 @@ export interface SignupRequest {
 }
 
 export interface RegisterRequest extends SignupRequest {
+  password: string;
+  confirmPassword: string;
+  verificationToken: string;
+}
+
+export interface EmployerSignupRequest {
+  username: string;
+  email: string;
+  firstname: string;
+  lastname: string;
+  companyName: string;
+  vatNumber: string;
+  cityId: number;
+  website: string;
+  language: 'el' | 'en';
+}
+
+export interface EmployerRegisterRequest extends EmployerSignupRequest {
   password: string;
   confirmPassword: string;
   verificationToken: string;

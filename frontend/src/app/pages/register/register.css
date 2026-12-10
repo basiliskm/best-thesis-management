@@ -1,0 +1,34 @@
+.kind-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.kind-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--gx-line);
+  border-radius: 0.5rem;
+  background: var(--gx-surface);
+  color: var(--bs-body-color);
+  font-weight: 500;
+}
+
+.kind-option:hover {
+  border-color: var(--gx-text-primary);
+}
+
+.kind-option.active {
+  border-color: var(--gx-btn-bg);
+  background: var(--gx-primary-soft);
+  color: var(--gx-text-primary);
+  box-shadow: inset 0 0 0 1px var(--gx-btn-bg);
+}
+
+.kind-option:focus-visible {
+  outline: 2px solid var(--gx-text-primary);
+  outline-offset: 2px;
+}

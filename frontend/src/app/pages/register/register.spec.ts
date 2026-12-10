@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { Observable, map, of, throwError } from 'rxjs';
 
 import { EmailVerification } from '../../components/verification-dialog/email-verification';
@@ -23,6 +23,10 @@ const CATEGORIES: CodeListValue[] = [
   { id: 24, ucode: 'CAT_MOBILE', description: 'Mobile', descriptionEl: null, icon: 'phone', mapX: null, mapY: null },
 ];
 
+const CITIES: CodeListValue[] = [
+  { id: 31, ucode: 'CITY_ATHENS', description: 'Athens', descriptionEl: 'Αθήνα', icon: null, mapX: 60, mapY: 60 },
+];
+
 const VALID = {
   username: 'maria_p',
   firstname: 'Maria',
@@ -39,12 +43,23 @@ function apiError(status: number, code: string, errors?: Record<string, string>)
 }
 
 describe('Register', () => {
-  function render(options: { register?: () => Observable<unknown>; requestSignupCode?: () => Observable<unknown> } = {}) {
+  function render(
+    options: {
+      register?: () => Observable<unknown>;
+      requestSignupCode?: () => Observable<unknown>;
+      requestEmployerSignupCode?: () => Observable<unknown>;
+      query?: Record<string, string>;
+    } = {},
+  ) {
     localStorage.clear();
     TestBed.resetTestingModule();
-    const getCodeList = vi.fn((code: string) => of(code === 'EMPLOYMENT_STATUS' ? STATUSES : CATEGORIES));
+    const getCodeList = vi.fn((code: string) =>
+      of(code === 'EMPLOYMENT_STATUS' ? STATUSES : code === 'CITY' ? CITIES : CATEGORIES),
+    );
     const register = vi.fn(options.register ?? (() => of({})));
+    const registerEmployer = vi.fn(() => of({}));
     const requestSignupCode = vi.fn(options.requestSignupCode ?? (() => of(STARTED)));
+    const requestEmployerSignupCode = vi.fn(options.requestEmployerSignupCode ?? (() => of(STARTED)));
     const verify = vi.fn((_email: string, _purpose: string, send: () => Observable<VerificationStarted>) =>
       send().pipe(map(() => 'token-1')),
     );
@@ -53,7 +68,7 @@ describe('Register', () => {
       imports: [Register],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { register, requestSignupCode } },
+        { provide: AuthService, useValue: { register, registerEmployer, requestSignupCode, requestEmployerSignupCode } },
         { provide: LookupService, useValue: { getCodeList } },
       ],
     });
@@ -62,6 +77,9 @@ describe('Register', () => {
     });
     const i18n = TestBed.inject(I18nService);
     i18n.setLang('en');
+    if (options.query) {
+      TestBed.inject(ActivatedRoute).snapshot.queryParams = options.query;
+    }
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(Register);
     fixture.detectChanges();
@@ -70,7 +88,7 @@ describe('Register', () => {
     const options$ = (id: string) =>
       Array.from(element.querySelectorAll<HTMLOptionElement>(`#${id} option`)).map((o) => o.textContent?.trim());
     const toPasswordStep = () => {
-      page.form.setValue(VALID);
+      page.form.patchValue(VALID);
       page.continue();
       fixture.detectChanges();
     };
@@ -82,7 +100,8 @@ describe('Register', () => {
     const cards = () => Array.from(element.querySelectorAll<HTMLButtonElement>('app-category-choice .opt'));
     return {
       cards,
-      fixture, page, element, i18n, navigate, register, requestSignupCode, verify, forget, getCodeList,
+      fixture, page, element, i18n, navigate, register, registerEmployer, requestSignupCode, requestEmployerSignupCode,
+      verify, forget, getCodeList,
       options: options$, toPasswordStep, setPasswords,
     };
   }
@@ -106,9 +125,9 @@ describe('Register', () => {
     const { page, verify } = render();
 
     page.continue();
-    page.form.setValue({ ...VALID, username: 'maria@example' });
+    page.form.patchValue({ ...VALID, username: 'maria@example' });
     page.continue();
-    page.form.setValue({ ...VALID, jobCategoryIds: [] });
+    page.form.patchValue({ ...VALID, jobCategoryIds: [] });
     page.continue();
 
     expect(verify).not.toHaveBeenCalled();
@@ -141,7 +160,7 @@ describe('Register', () => {
     const { fixture, page, element } = render();
     expect(element.querySelector('.choice-error')).toBeNull();
 
-    page.form.setValue({ ...VALID, jobCategoryIds: [] });
+    page.form.patchValue({ ...VALID, jobCategoryIds: [] });
     page.continue();
     fixture.detectChanges();
 
@@ -191,7 +210,7 @@ describe('Register', () => {
       requestSignupCode: () => throwError(() => apiError(409, 'UsernameAlreadyExists')),
     });
 
-    page.form.setValue(VALID);
+    page.form.patchValue(VALID);
     page.continue();
     fixture.detectChanges();
 
@@ -245,5 +264,59 @@ describe('Register', () => {
 
     expect(verify).toHaveBeenCalledTimes(2);
     expect(verify).toHaveBeenLastCalledWith('other@example.com', 'signup', expect.any(Function));
+  });
+
+  it('switches to an employer: company fields instead of the candidate ones, and only they count', () => {
+    const { fixture, page, element, options } = render();
+    const kinds = () => Array.from(element.querySelectorAll<HTMLButtonElement>('.kind-option'));
+
+    expect(kinds().map((b) => b.getAttribute('aria-checked'))).toEqual(['true', 'false']);
+    kinds()[1].click();
+    fixture.detectChanges();
+
+    expect(kinds().map((b) => b.getAttribute('aria-checked'))).toEqual(['false', 'true']);
+    expect(element.querySelector('#companyName')).not.toBeNull();
+    expect(element.querySelector('#employmentStatus')).toBeNull();
+    expect(options('city')).toEqual(['Choose…', 'Athens']);
+    expect(page.form.controls.jobCategoryIds.disabled).toBe(true);
+
+    page.form.patchValue({ username: 'eleni', firstname: 'Eleni', lastname: 'M', email: 'e@example.com' });
+    page.form.patchValue({ companyName: 'Orbit Labs', vatNumber: '094014201', cityId: 31 });
+    expect(page.form.valid).toBe(true);
+  });
+
+  it('checks the tax number digit and sends the employer details for the code', () => {
+    const { fixture, page, requestEmployerSignupCode, requestSignupCode } = render({ query: { type: 'employer' } });
+    expect(page.kind()).toBe('employer');
+
+    page.form.patchValue({ username: 'eleni', firstname: 'Eleni', lastname: 'M', email: 'e@example.com' });
+    page.form.patchValue({ companyName: ' Orbit Labs ', vatNumber: '094014202', cityId: 31 });
+    expect(page.form.controls.vatNumber.hasError('vat')).toBe(true);
+
+    page.form.patchValue({ vatNumber: '094014201' });
+    page.continue();
+    fixture.detectChanges();
+
+    expect(requestSignupCode).not.toHaveBeenCalled();
+    expect(requestEmployerSignupCode).toHaveBeenCalledWith(
+      expect.objectContaining({ companyName: 'Orbit Labs', vatNumber: '094014201', cityId: 31, website: '' }),
+    );
+    expect(page.step()).toBe('password');
+  });
+
+  it('after the employer signs up, the login page says the company waits for approval', () => {
+    const { fixture, page, registerEmployer, navigate } = render({ query: { type: 'employer' } });
+    page.form.patchValue({ username: 'eleni', firstname: 'Eleni', lastname: 'M', email: 'e@example.com' });
+    page.form.patchValue({ companyName: 'Orbit Labs', vatNumber: '094014201', cityId: 31 });
+    page.continue();
+    page.passwordForm.setValue({ password: 'Secret#123', confirmPassword: 'Secret#123' });
+    page.submit();
+    fixture.detectChanges();
+
+    expect(registerEmployer).toHaveBeenCalledWith(expect.objectContaining({ verificationToken: 'token-1' }));
+    expect(navigate).toHaveBeenCalledWith(['/login'], {
+      queryParams: { registered: 'employer' },
+      state: { username: 'eleni' },
+    });
   });
 });

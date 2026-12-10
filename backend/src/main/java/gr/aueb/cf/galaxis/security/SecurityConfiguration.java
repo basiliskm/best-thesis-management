@@ -39,7 +39,8 @@ public class SecurityConfiguration {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(req -> req
-                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/register/code", "/api/auth/login",
+                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/register/code",
+                                "/api/auth/register/employer", "/api/auth/register/employer/code", "/api/auth/login",
                                 "/api/auth/verifications/*", "/api/auth/password-reset",
                                 "/api/auth/password-reset/code").permitAll()
                         .requestMatchers("/api/code-lists", "/api/code-lists/*/values", "/api/code-lists/*/values/**",
@@ -47,7 +48,7 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/api/categories", "/api/companies", "/api/code-lists/*")
                                 .permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                        .requestMatchers("/api/users/**").hasRole("ADMIN")
+                        .requestMatchers("/api/users/**", "/api/approvals/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/categories", "/api/companies").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/jobs", "/api/jobs/*/publish").hasRole("RECRUITER")
                         .requestMatchers(HttpMethod.PUT, "/api/jobs/*").hasRole("RECRUITER")

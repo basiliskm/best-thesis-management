@@ -6,6 +6,7 @@ import gr.aueb.cf.galaxis.dto.CategoryReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.CompanyInsertDTO;
 import gr.aueb.cf.galaxis.dto.CompanyReadOnlyDTO;
 import gr.aueb.cf.galaxis.mapper.Mapper;
+import gr.aueb.cf.galaxis.model.ApprovalStatus;
 import gr.aueb.cf.galaxis.model.CodeListValue;
 import gr.aueb.cf.galaxis.model.CodeLists;
 import gr.aueb.cf.galaxis.model.Company;
@@ -42,7 +43,7 @@ public class LookupService implements ILookupService {
     @Override
     @Transactional(readOnly = true)
     public List<CompanyReadOnlyDTO> getAllCompanies() {
-        return companyRepository.findAll(BY_NAME).stream()
+        return companyRepository.findAllByApproval(ApprovalStatus.APPROVED, BY_NAME).stream()
                 .map(mapper::mapToCompanyReadOnlyDTO)
                 .toList();
     }

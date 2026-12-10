@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 
 import { CategoryChoice, CategoryOption } from '../../components/category-choice/category-choice';
@@ -13,9 +13,25 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { CodeListValue } from '../../shared/interfaces/code-list';
 import { LookupService } from '../../shared/services/lookup.service';
 import { PASSWORD_PATTERN, passwordsMatch } from '../../shared/password';
+import { VAT_PATTERN, validVat } from '../../shared/vat';
 import { USERNAME_PATTERN } from '../../shared/username';
 
-type DetailsField = 'username' | 'firstname' | 'lastname' | 'email' | 'employmentStatusId' | 'jobCategoryIds';
+type DetailsField =
+  | 'username'
+  | 'firstname'
+  | 'lastname'
+  | 'email'
+  | 'employmentStatusId'
+  | 'jobCategoryIds'
+  | 'companyName'
+  | 'vatNumber'
+  | 'cityId'
+  | 'website';
+
+export type AccountKind = 'candidate' | 'employer';
+
+const CANDIDATE_FIELDS: DetailsField[] = ['employmentStatusId', 'jobCategoryIds'];
+const EMPLOYER_FIELDS: DetailsField[] = ['companyName', 'vatNumber', 'cityId', 'website'];
 
 const MAX_CATEGORIES = 3;
 
@@ -24,6 +40,9 @@ const SERVER_FIELDS: Record<string, DetailsField> = {
   Email: 'email',
   EmploymentStatus: 'employmentStatusId',
   JobCategory: 'jobCategoryIds',
+  Company: 'companyName',
+  VatNumber: 'vatNumber',
+  City: 'cityId',
 };
 
 const PASSWORD_FIELDS: Record<string, 'password' | 'confirmPassword'> = {
@@ -37,11 +56,13 @@ const PASSWORD_FIELDS: Record<string, 'password' | 'confirmPassword'> = {
   imports: [ReactiveFormsModule, RouterLink, TranslatePipe, NewPasswordFields, CategoryChoice],
   providers: [EmailVerification],
   templateUrl: './register.html',
+  styleUrl: './register.css',
 })
 export class Register implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly lookup = inject(LookupService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly i18n = inject(I18nService);
   private readonly verification = inject(EmailVerification);
   private readonly fb = inject(FormBuilder).nonNullable;
@@ -53,7 +74,13 @@ export class Register implements OnInit {
     email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
     employmentStatusId: [null as number | null, Validators.required],
     jobCategoryIds: [[] as number[], [Validators.required, Validators.maxLength(MAX_CATEGORIES)]],
+    companyName: ['', [Validators.required, Validators.maxLength(150)]],
+    vatNumber: ['', [Validators.required, Validators.pattern(VAT_PATTERN), validVat]],
+    cityId: [null as number | null, Validators.required],
+    website: ['', [Validators.maxLength(255), Validators.pattern(/^https?:\/\/\S+$/)]],
   });
+
+  readonly kind = signal<AccountKind>('candidate');
 
   readonly passwordForm = this.fb.group(
     {
@@ -69,6 +96,7 @@ export class Register implements OnInit {
 
   readonly employmentStatuses = signal<CodeListValue[]>([]);
   readonly jobCategories = signal<CodeListValue[]>([]);
+  readonly cities = signal<CodeListValue[]>([]);
   readonly maxCategories = MAX_CATEGORIES;
   readonly categoryOptions = computed<CategoryOption[]>(() =>
     this.jobCategories().map((value) => ({ id: value.id, label: this.label(value), icon: value.icon })),
@@ -79,13 +107,16 @@ export class Register implements OnInit {
   readonly errorMessage = computed(() => (this.error() ? apiErrorMessage(this.error(), this.i18n) : null));
 
   ngOnInit(): void {
+    this.choose(this.route.snapshot.queryParamMap.get('type') === 'employer' ? 'employer' : 'candidate');
     forkJoin({
       statuses: this.lookup.getCodeList('EMPLOYMENT_STATUS'),
       categories: this.lookup.getCodeList('JOB_CATEGORY'),
+      cities: this.lookup.getCodeList('CITY'),
     }).subscribe({
-      next: ({ statuses, categories }) => {
+      next: ({ statuses, categories, cities }) => {
         this.employmentStatuses.set(statuses);
         this.jobCategories.set(categories);
+        this.cities.set(cities);
       },
       error: (error: unknown) => this.error.set(error),
     });
@@ -93,6 +124,22 @@ export class Register implements OnInit {
 
   label(value: CodeListValue): string {
     return this.i18n.name(value);
+  }
+
+  // Τα πεδία του άλλου τύπου απενεργοποιούνται, ώστε να μη μετρούν στην εγκυρότητα.
+  choose(kind: AccountKind): void {
+    this.kind.set(kind);
+    this.error.set(null);
+    for (const name of CANDIDATE_FIELDS) {
+      const control = this.form.controls[name];
+      if (kind === 'candidate') control.enable();
+      else control.disable();
+    }
+    for (const name of EMPLOYER_FIELDS) {
+      const control = this.form.controls[name];
+      if (kind === 'employer') control.enable();
+      else control.disable();
+    }
   }
 
   continue(): void {
@@ -111,7 +158,11 @@ export class Register implements OnInit {
     this.submitting.set(true);
     this.error.set(null);
     this.verification
-      .verify(email, 'signup', () => this.auth.requestSignupCode({ ...details, language: this.i18n.lang() }))
+      .verify(email, 'signup', () =>
+        this.kind() === 'employer'
+          ? this.auth.requestEmployerSignupCode({ ...this.employer(), language: this.i18n.lang() })
+          : this.auth.requestSignupCode({ ...details, language: this.i18n.lang() }),
+      )
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: (token) => {
@@ -135,13 +186,17 @@ export class Register implements OnInit {
     this.error.set(null);
     const details = this.details();
     const { password, confirmPassword } = this.passwordForm.getRawValue();
-    this.auth
-      .register({ ...details, password, confirmPassword, verificationToken: this.token, language: this.i18n.lang() })
+    const secret = { password, confirmPassword, verificationToken: this.token, language: this.i18n.lang() };
+    const employer = this.kind() === 'employer';
+    (employer
+      ? this.auth.registerEmployer({ ...this.employer(), ...secret })
+      : this.auth.register({ ...details, ...secret })
+    )
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: () =>
           void this.router.navigate(['/login'], {
-            queryParams: { registered: 1 },
+            queryParams: { registered: employer ? 'employer' : 1 },
             state: { username: details.username },
           }),
         error: (error: unknown) => this.registrationFailed(error),
@@ -163,8 +218,22 @@ export class Register implements OnInit {
   }
 
   private details() {
-    const value = this.form.getRawValue();
-    return { ...value, employmentStatusId: value.employmentStatusId! };
+    const { username, firstname, lastname, email, employmentStatusId, jobCategoryIds } = this.form.getRawValue();
+    return { username, firstname, lastname, email, employmentStatusId: employmentStatusId!, jobCategoryIds };
+  }
+
+  private employer() {
+    const { username, firstname, lastname, email, companyName, vatNumber, cityId, website } = this.form.getRawValue();
+    return {
+      username,
+      firstname,
+      lastname,
+      email,
+      companyName: companyName.trim(),
+      vatNumber: vatNumber.trim(),
+      cityId: cityId!,
+      website: website.trim(),
+    };
   }
 
   private registrationFailed(error: unknown): void {

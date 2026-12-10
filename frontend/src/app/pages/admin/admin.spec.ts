@@ -38,6 +38,7 @@ describe('AdminPage', () => {
       setActive: vi.fn((uuid: string, active: boolean) => of({ ...MARIA, active })),
       createRecruiter: vi.fn(() => of({ ...MARIA, uuid: 'u-3', email: 'anna@acme.example', type: 'RECRUITER' })),
       getCodeLists: vi.fn(() => of([])),
+      getApprovals: vi.fn(() => of({ companies: [], members: [] })),
     };
     TestBed.configureTestingModule({
       imports: [AdminPage],

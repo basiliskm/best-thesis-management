@@ -77,7 +77,8 @@ Errors map to HTTP status codes in `core/ErrorHandler`:
 - Sign-up takes three calls, and the account is created only at the last one:
   1. `POST /api/auth/register/code` checks the details (a username, an email, the name, and an employment status and a specialty from the code lists) and emails a 5-digit code.
   2. `POST /api/auth/verifications/{verificationId}` takes the code and returns a one-time token.
-  3. `POST /api/auth/register` takes the same details, the password twice and the token, and creates a **candidate** account. Public registration cannot create any other role.
+  3. `POST /api/auth/register` takes the same details, the password twice and the token, and creates a **candidate** account.
+- **Employers** sign up the same way at `POST /api/auth/register/employer/code` and `POST /api/auth/register/employer`, with the company, its tax number (AFM, 9 digits with a check digit), a city and a website. A new company waits for an admin's approval; the same tax number later is a request to join that company, also approved by an admin. Until then the employer logs in but cannot write or publish postings. Details: [docs/02 §14](docs/02-identity-and-audit.md).
 - **Forgotten password:** `POST /api/auth/password-reset/code`, the same verification, then `POST /api/auth/password-reset` with the new password. Every email gets the same answer, so the API does not reveal which accounts exist. The new password ends every older token.
 - An email code is stored only as a BCrypt hash. It is valid for 10 minutes and allows 5 wrong tries. A new code can be asked after 60 seconds, at most 5 per hour. Details: [docs/02 §12](docs/02-identity-and-audit.md).
 - `POST /api/auth/login` takes `{username, password}`, where `username` may also be the email. It returns a JWT, valid for 3 hours, with the claims `sub` (the user's uuid), `userId` and `roles`.
@@ -103,6 +104,7 @@ Access is checked at two levels:
 | `GET /api/categories`, `GET /api/companies`, `GET /api/code-lists/{code}` | everyone, without login |
 | `POST /api/categories`, `POST /api/companies` | admins |
 | `GET /api/users`, `POST /api/users/recruiters`, `PUT /api/users/{uuid}/activate`, `/deactivate` | admins |
+| `GET /api/approvals`, `PUT /api/approvals/companies/{id}/approve`, `/reject`, `PUT /api/approvals/members/{uuid}/approve`, `/reject` | admins |
 | `GET /api/jobs` (filters `q`, `categoryId`, `companyId`, `workMode`, `employmentType`, `location`, `status`, `mine`; paging and sorting) | everyone logged in |
 | `GET /api/jobs/{uuid}` (for a candidate, with their own application if there is one) | everyone logged in |
 | `POST /api/jobs`, `PUT /api/jobs/{uuid}`, `DELETE /api/jobs/{uuid}` (drafts only) | recruiters, on their company's postings |
@@ -162,7 +164,7 @@ A posting or application that someone may not see returns **404**, not 403, so i
 | Route | Who | What |
 | --- | --- | --- |
 | `/` | everyone | categories and companies hiring |
-| `/login`, `/register`, `/forgot-password` | visitors | log in; sign up as a candidate, with the email code in a popup; set a new password |
+| `/login`, `/register`, `/forgot-password` | visitors | log in; sign up as a candidate or an employer, with the email code in a popup; set a new password |
 | `/jobs` | logged in | the catalogue: search, filters and paging, kept in the URL so a search can be shared |
 | `/jobs/:uuid` | logged in | the posting. A candidate applies with a PDF or sees their application. A recruiter of the company publishes, closes or deletes it, and sees its statistics and its applications per stage |
 | `/jobs/new`, `/jobs/:uuid/edit` | recruiter | the posting form. A new posting is a draft until it is published; the openings cannot drop below the hires and open offers |
@@ -236,7 +238,7 @@ The repository tests start a real MySQL with Testcontainers. Without Docker they
 
 ## Postman
 
-[postman/](postman/) holds a collection of 48 requests that walks through the whole API in order: the admin creates a company and a recruiter, a candidate signs up with the code from the email, the recruiter publishes a job, the candidate applies with [sample-cv.pdf](postman/sample-cv.pdf), and the application goes through screening, an interview and an offer until the job is filled. Then a folder checks what each role may not do (401, 403, 404), and the last two log out and set a new password. The email codes are read from Mailpit, so it must be running (`docker compose up -d`).
+[postman/](postman/) holds a collection of 70 requests that walks through the whole API in order: the admin creates a company and a recruiter, a candidate signs up with the code from the email, the recruiter publishes a job, the candidate applies with [sample-cv.pdf](postman/sample-cv.pdf), and the application goes through screening, an interview and an offer until the job is filled. Then a folder checks what each role may not do (401, 403, 404), and the last two log out and set a new password. The last two folders edit the value lists and sign up an employer whose new company the admin approves. The email codes are read from Mailpit, so it must be running (`docker compose up -d`).
 
 1. Import `GalAxis.postman_collection.json` and `GalAxis.local.postman_environment.json`, and choose the **GalAxis local** environment.
 2. The environment already holds the standing admin (`admin@galaxis.local`, `Admin12345!`). With `STANDING_USERS=false`, set `adminEmail` and `adminPassword` to `ADMIN_EMAIL` and `ADMIN_PASSWORD` of `.env`.

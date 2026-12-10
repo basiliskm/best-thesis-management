@@ -259,6 +259,7 @@ a:hover {
 .gx-status-REJECTED { background: var(--gx-tone-red-bg); color: var(--gx-tone-red-fg); }
 .gx-status-WITHDRAWN,
 .gx-status-DECLINED { background: var(--gx-tone-gray-bg); color: var(--gx-tone-gray-fg); }
+.gx-badge-count { background: var(--gx-tone-amber-bg); color: var(--gx-tone-amber-fg); }
 
 /* Η αγγελία */
 .gx-job-DRAFT { background: var(--gx-tone-gray-bg); color: var(--gx-tone-gray-fg); }

@@ -9,6 +9,19 @@
         }
 
         <form [formGroup]="form" (ngSubmit)="continue()" novalidate [hidden]="step() !== 'details'">
+          <div class="kind-switch mb-3" role="radiogroup" [attr.aria-label]="'register.kind' | t">
+            <button type="button" class="kind-option" role="radio" [class.active]="kind() === 'candidate'"
+                    [attr.aria-checked]="kind() === 'candidate'" (click)="choose('candidate')">
+              <span class="material-symbols-outlined" aria-hidden="true">person_search</span>
+              {{ 'register.kindCandidate' | t }}
+            </button>
+            <button type="button" class="kind-option" role="radio" [class.active]="kind() === 'employer'"
+                    [attr.aria-checked]="kind() === 'employer'" (click)="choose('employer')">
+              <span class="material-symbols-outlined" aria-hidden="true">apartment</span>
+              {{ 'register.kindEmployer' | t }}
+            </button>
+          </div>
+
           <div class="row g-3 mb-3">
             <div class="col-sm-6">
               <label class="form-label" for="firstname">{{ 'register.firstname' | t }}</label>
@@ -72,6 +85,60 @@
             </div>
           </div>
 
+          @if (kind() === 'employer') {
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label class="form-label" for="companyName">{{ 'register.companyName' | t }}</label>
+              <input id="companyName" class="form-control" formControlName="companyName" autocomplete="organization"
+                     [class.is-invalid]="invalid('companyName')" />
+              @if (invalid('companyName')) {
+                <div class="invalid-feedback">
+                  @if (form.controls.companyName.hasError('server')) {
+                    {{ 'register.companyTaken' | t }}
+                  } @else if (form.controls.companyName.hasError('maxlength')) {
+                    {{ 'validation.maxLength' | t: { max: 150 } }}
+                  } @else {
+                    {{ 'validation.required' | t }}
+                  }
+                </div>
+              }
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="vatNumber">{{ 'register.vatNumber' | t }}</label>
+              <input id="vatNumber" class="form-control" formControlName="vatNumber" inputmode="numeric" maxlength="9"
+                     autocomplete="off" [class.is-invalid]="invalid('vatNumber')" />
+              @if (invalid('vatNumber')) {
+                <div class="invalid-feedback">
+                  @if (form.controls.vatNumber.hasError('required')) {
+                    {{ 'validation.required' | t }}
+                  } @else {
+                    {{ 'validation.vat' | t }}
+                  }
+                </div>
+              }
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="city">{{ 'register.city' | t }}</label>
+              <select id="city" class="form-select" formControlName="cityId" [class.is-invalid]="invalid('cityId')">
+                <option [ngValue]="null" disabled>{{ 'register.choose' | t }}</option>
+                @for (value of cities(); track value.id) {
+                  <option [ngValue]="value.id">{{ label(value) }}</option>
+                }
+              </select>
+              @if (invalid('cityId')) {
+                <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
+              }
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="website">{{ 'register.website' | t }}</label>
+              <input id="website" type="url" class="form-control" formControlName="website" placeholder="https://"
+                     autocomplete="url" [class.is-invalid]="invalid('website')" />
+              @if (invalid('website')) {
+                <div class="invalid-feedback">{{ 'validation.url' | t }}</div>
+              }
+            </div>
+          </div>
+          } @else {
           <div class="row g-3 mb-3">
             <div class="col-sm-6">
               <label class="form-label" for="employmentStatus">{{ 'register.employmentStatus' | t }}</label>
@@ -92,6 +159,7 @@
                                    (selectedChange)="pickCategories($event)" (touched)="form.controls.jobCategoryIds.markAsTouched()" />
             </div>
           </div>
+          }
 
           <button type="submit" class="btn btn-gx w-100" [disabled]="submitting()">{{ 'register.continue' | t }}</button>
         </form>

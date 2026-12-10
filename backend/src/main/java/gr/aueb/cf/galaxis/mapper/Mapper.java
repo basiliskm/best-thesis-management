@@ -12,6 +12,10 @@ import gr.aueb.cf.galaxis.dto.JobPostingReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.StatusChangeDTO;
 import gr.aueb.cf.galaxis.dto.UserReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.UserSummaryDTO;
+import gr.aueb.cf.galaxis.dto.UserCompanyDTO;
+import gr.aueb.cf.galaxis.dto.PendingCompanyDTO;
+import gr.aueb.cf.galaxis.dto.PendingMemberDTO;
+import gr.aueb.cf.galaxis.model.RecruiterProfile;
 import gr.aueb.cf.galaxis.model.Application;
 import gr.aueb.cf.galaxis.model.ApplicationAction;
 import gr.aueb.cf.galaxis.model.ApplicationStatusChange;
@@ -38,7 +42,29 @@ public class Mapper {
                 user.isAdmin(),
                 user.isActive(),
                 ucodeOf(user.getEmploymentStatus()),
-                user.getJobCategories().stream().map(CodeListValue::getUcode).toList());
+                user.getJobCategories().stream().map(CodeListValue::getUcode).toList(),
+                mapToUserCompanyDTO(user.getRecruiterProfile()));
+    }
+
+    public UserCompanyDTO mapToUserCompanyDTO(RecruiterProfile profile) {
+        if (profile == null) {
+            return null;
+        }
+        Company company = profile.getCompany();
+        return new UserCompanyDTO(company.getId(), company.getName(), company.getApproval().name(),
+                profile.getApproval().name());
+    }
+
+    public PendingCompanyDTO mapToPendingCompanyDTO(Company company, User requestedBy) {
+        CodeListValue city = company.getCity();
+        return new PendingCompanyDTO(company.getId(), company.getName(), company.getVatNumber(),
+                city == null ? null : city.getDescription(), city == null ? null : city.getDescriptionEl(),
+                company.getWebsite(), company.getCreatedAt(), mapToUserSummaryDTO(requestedBy));
+    }
+
+    public PendingMemberDTO mapToPendingMemberDTO(RecruiterProfile profile) {
+        return new PendingMemberDTO(mapToUserSummaryDTO(profile.getUser()), profile.getUser().getEmail(),
+                profile.getCompany().getId(), profile.getCompany().getName(), profile.getCreatedAt());
     }
 
     public CodeListValueAdminDTO mapToCodeListValueAdminDTO(CodeListValue value, long uses) {

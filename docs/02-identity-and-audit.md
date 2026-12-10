@@ -361,6 +361,7 @@ URLs και στο `sub` του JWT), `firstname`, `lastname`.
 | `V14__list_value_icon_greek_name_and_map.sql` | `icon` (οι ειδικότητες), `description_el` και `map_x` / `map_y` (οι πόλεις), με CHECK και τις αρχικές τιμές |
 | `V15__cities_on_the_map_of_greece.sql` | μόνο δεδομένα: οι έξι πόλεις στις πραγματικές τους θέσεις πάνω στον χάρτη της Ελλάδας, εκτός αν ο admin τις έχει ήδη μετακινήσει |
 | `V16__greek_name_for_every_list_value.sql` | «Όνομα (GR)» σε κάθε λίστα: σχόλια των δύο στηλών, και τα ελληνικά ονόματα όλων των αρχικών τιμών (μόνο όπου είναι κενά) |
+| `V17__company_approval.sql` | η λίστα `APPROVAL_STATUS` (κλειδωμένη) και `approval_id` στο `companies` και στο `recruiter_profiles`· ό,τι υπάρχει ήδη, κι ό,τι γράφεται χωρίς τιμή, είναι εγκεκριμένο (§14) |
 | `db/checks/schema_check.sql` | μόνο ανάγνωση. Βρίσκει πίνακες ή στήλες χωρίς σχόλιο, πίνακες χωρίς audit πεδία ή χωρίς trigger, και στήλες ENUM / CHECK με λίστα κειμένου. Κενό αποτέλεσμα = OK. Το τρέχει το `SchemaCheckTest` σε κάθε build. |
 
 Κανένα `id` δεν αλλάζει. Όλα τα FK των υπαρχόντων δεδομένων μένουν όπως είναι, και τα
@@ -563,3 +564,28 @@ Index (`email`, `purpose_id`, `created`) για τα όρια, και triggers `
   τηρεί το `PasswordRule`) και στο `IdentityFlowIntegrationTest` login και των τριών σε πραγματική MySQL.
 - Έλεγχος 09/12: **backend 231 / 231**, Postman 48 / 48 με τον μόνιμο admin. Στη βάση του laptop ο `stef`
   φτιάχτηκε στην εκκίνηση, ενώ ο `basiliskm` υπήρχε ήδη (λογαριασμός του χρήστη) και δεν άλλαξε.
+
+## 14. Εγγραφή εργοδότη και έγκριση εταιρείας
+
+Αποφάσεις του χρήστη (10/12):
+- Ο εργοδότης γράφεται μόνος του από την «Εγγραφή», με τον ίδιο κωδικό στο email, και δίνει
+  εταιρεία, ΑΦΜ (9 ψηφία με ψηφίο ελέγχου), πόλη από τη λίστα `CITY` και ιστότοπο.
+- **Νέα εταιρεία** → `APPR_PENDING`. Ο εργοδότης συνδέεται, αλλά δεν γράφει ούτε δημοσιεύει
+  αγγελίες μέχρι να την εγκρίνει ο admin.
+- **Ίδιο ΑΦΜ** με υπάρχουσα εταιρεία → αίτημα ένταξης (`recruiter_profiles.approval_id = APPR_PENDING`),
+  που το εγκρίνει κι αυτό ο admin. Μια παλιά εταιρεία χωρίς ΑΦΜ βρίσκεται με το όνομα.
+- Όνομα που ανήκει σε εταιρεία με άλλο ΑΦΜ → `CompanyAlreadyExists`· ΑΦΜ απορριφθείσας εταιρείας → `VatNumberInvalidArgument`.
+- Δημοσιεύει όποιος έχει εγκεκριμένη και την ένταξη και την εταιρεία (`RecruiterProfile.canPublish`).
+  Αλλιώς `CompanyInvalidState` ή `RecruiterProfileInvalidState`. Ο κατάλογος εταιρειών δείχνει μόνο τις εγκεκριμένες.
+- Μια απόφαση παίρνεται μία φορά (`ApprovalInvalidState`).
+
+API: `POST /api/auth/register/employer/code`, `POST /api/auth/register/employer`,
+`GET /api/approvals`, `PUT /api/approvals/companies/{id}/approve|reject`,
+`PUT /api/approvals/members/{uuid}/approve|reject` (μόνο admin). Το `/api/auth/me` δίνει και `company`
+με τις δύο εγκρίσεις.
+
+Frontend: επιλογή «Υποψήφιος / Εργοδότης» στην εγγραφή, ειδοποίηση στις «Αγγελίες» όσο περιμένει,
+καρτέλα «Εγκρίσεις» στη διαχείριση με τον αριθμό των αιτημάτων.
+
+Tests: `EmployerSignupIntegrationTest` (νέα εταιρεία, ένταξη με ΑΦΜ, απόρριψη, παλιά εταιρεία με όνομα,
+λάθος ΑΦΜ και πόλη) και ο φάκελος «9. Employer sign-up» της συλλογής Postman.

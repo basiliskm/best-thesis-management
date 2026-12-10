@@ -69,7 +69,7 @@ class CodeListAdminIntegrationTest {
 
         List<String> codes = JsonPath.read(body, "$[*].code");
         List<String> editable = JsonPath.read(body, "$[?(@.editable == true)].code");
-        assertThat(codes).hasSize(11).contains("APP_ROLES", "APPLICATION_STATUS", "CITY");
+        assertThat(codes).hasSize(12).contains("APP_ROLES", "APPLICATION_STATUS", "CITY", "APPROVAL_STATUS");
         assertThat(editable).containsExactly("CITY", "EMPLOYMENT_STATUS", "JOB_CATEGORY");
 
         // Μια λίστα με enum φαίνεται, αλλά δεν αλλάζει.

@@ -128,6 +128,6 @@ describe('JobFormPage', () => {
     const { page, element } = render('j-1', undefined, { ...OPEN_JOB, managedByYou: false });
 
     expect(page.form.disabled).toBe(true);
-    expect(element.textContent).toContain('Only recruiters of the company');
+    expect(element.textContent).toContain('Only employers of the company');
   });
 });

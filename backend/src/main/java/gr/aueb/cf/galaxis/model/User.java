@@ -59,6 +59,9 @@ public class User extends AbstractEntity implements UserDetails {
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private UserCredential credential;
 
+    @OneToOne(mappedBy = "user", fetch = FetchType.LAZY)
+    private RecruiterProfile recruiterProfile;
+
     @Getter(AccessLevel.NONE)
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @BatchSize(size = 50)
@@ -85,6 +88,10 @@ public class User extends AbstractEntity implements UserDetails {
 
     public static String normalizeUsername(String username) {
         return username == null ? null : username.strip().toLowerCase(Locale.ROOT);
+    }
+
+    void linkRecruiterProfile(RecruiterProfile profile) {
+        this.recruiterProfile = profile;
     }
 
     public boolean isSystem() {

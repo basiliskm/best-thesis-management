@@ -4,9 +4,9 @@ import urllib.error, urllib.request
 REPO = pathlib.Path(__file__).resolve().parent.parent
 MODE = sys.argv[1] if len(sys.argv) > 1 else 'write'
 OUT = REPO / 'postman'
-NUMERIC = {'companyId', 'categoryId', 'employmentStatusId'}
+NUMERIC = {'companyId', 'categoryId', 'employmentStatusId', 'signupCityId'}
 
-CANDIDATE, RECRUITER, ADMIN = 'candidateToken', 'recruiterToken', 'adminToken'
+CANDIDATE, RECRUITER, ADMIN, EMPLOYER = 'candidateToken', 'recruiterToken', 'adminToken', 'employerToken'
 
 def step(name, method, path, *, auth=None, body=None, form=None, expect=200, save=None, check=None,
          code=None, pre=None, description=None, binary=False, base='baseUrl', mail_code=None):
@@ -28,6 +28,15 @@ def read_code(email, var, subject=None):
 SIGNUP = {'username': 'maria_{{run}}', 'email': 'maria.{{run}}@example.com', 'firstname': 'Maria',
           'lastname': 'Candidate', 'employmentStatusId': '{{employmentStatusId}}', 'jobCategoryIds': ['{{categoryId}}']}
 PASSWORDS = {'password': '{{password}}', 'confirmPassword': '{{password}}'}
+
+# Ένα έγκυρο ΑΦΜ ανά εκτέλεση: 8 τυχαία ψηφία και το ψηφίο ελέγχου.
+NEW_VAT = ("const digits = Array.from({ length: 8 }, () => Math.floor(Math.random() * 10));\n"
+           "const sum = digits.reduce((total, d, i) => total + d * 2 ** (8 - i), 0);\n"
+           "pm.collectionVariables.set('vatNumber', digits.join('') + (sum % 11) % 10);")
+
+EMPLOYER_SIGNUP = {'username': 'eleni_{{run}}', 'email': 'eleni.{{run}}@example.com', 'firstname': 'Eleni', 'lastname': 'Employer',
+            'companyName': 'Orbit {{run}}', 'vatNumber': '{{vatNumber}}', 'cityId': '{{signupCityId}}',
+            'website': 'https://orbit.example'}
 
 INTERVIEW_AT = "pm.collectionVariables.set('interviewAt', new Date(Date.now() + 7 * 86400000).toISOString());"
 
@@ -192,6 +201,36 @@ FOLDERS = [
         step('Only admins edit the lists', 'GET', '/api/code-lists', auth=RECRUITER, expect=403),
         step('Delete the unused city', 'DELETE', '/api/code-lists/CITY/values/{{cityId}}', auth=ADMIN, expect=204),
     ]),
+    ('9. Employer sign-up', 'An employer signs up with the company: the same three calls as a candidate, with the company '
+                            'name, the tax number (AFM, 9 digits with a check digit), the city and the website. A new '
+                            'company waits for the admin; until then the employer logs in but cannot publish jobs. The '
+                            'same tax number later is a request to join that company, which the admin also approves.', [
+        step('Cities (public)', 'GET', '/api/code-lists/CITY', save={'signupCityId': '0.id'}, pre=NEW_VAT),
+        step('Ask for an employer sign-up code', 'POST', '/api/auth/register/employer/code', expect=202,
+             body={**EMPLOYER_SIGNUP, 'language': 'en'}, save={'verificationId': 'verificationId'}),
+        read_code('eleni.{{run}}@example.com', 'verificationCode'),
+        step('Confirm the code', 'POST', '/api/auth/verifications/{{verificationId}}',
+             body={'code': '{{verificationCode}}'}, save={'signupToken': 'verificationToken'}),
+        step('Register as an employer', 'POST', '/api/auth/register/employer', expect=201,
+             body={**EMPLOYER_SIGNUP, **PASSWORDS, 'verificationToken': '{{signupToken}}'},
+             check={'type': 'RECRUITER', 'company.companyApproval': 'PENDING', 'company.membershipApproval': 'APPROVED'},
+             save={'pendingCompanyId': 'company.id'}),
+        step('Log in as the employer', 'POST', '/api/auth/login',
+             body={'username': 'eleni_{{run}}', 'password': '{{password}}'}, save={EMPLOYER: 'token'}),
+        step('No jobs before the approval', 'POST', '/api/jobs', auth=EMPLOYER, expect=409, code='CompanyInvalidState',
+             body={'title': 'Go Developer {{run}}', 'description': 'Go, gRPC.', 'categoryId': '{{categoryId}}',
+                   'workMode': 'REMOTE', 'employmentType': 'FULL_TIME', 'openings': 1}),
+        step('Only admins see the approvals', 'GET', '/api/approvals', auth=EMPLOYER, expect=403),
+        step('What waits for approval', 'GET', '/api/approvals', auth=ADMIN,
+             description='New companies with the employer who asked, and employers who asked to join a company.'),
+        step('Approve the company', 'PUT', '/api/approvals/companies/{{pendingCompanyId}}/approve', auth=ADMIN, expect=204),
+        step('A decision is taken once', 'PUT', '/api/approvals/companies/{{pendingCompanyId}}/reject', auth=ADMIN,
+             expect=409, code='ApprovalInvalidState'),
+        step('Now the employer publishes', 'POST', '/api/jobs', auth=EMPLOYER, expect=201,
+             body={'title': 'Go Developer {{run}}', 'description': 'Go, gRPC.', 'categoryId': '{{categoryId}}',
+                   'workMode': 'REMOTE', 'employmentType': 'FULL_TIME', 'openings': 1},
+             check={'status': 'DRAFT'}),
+    ]),
 ]
 
 # Postman
@@ -347,6 +386,11 @@ def verify(env_path):
             if s['pre'] and 'interviewAt' in s['pre']:
                 variables['interviewAt'] = (datetime.datetime.now(datetime.timezone.utc)
                                             + datetime.timedelta(days=7)).isoformat().replace('+00:00', 'Z')
+            if s['pre'] and 'vatNumber' in s['pre']:
+                import random
+                digits = [random.randrange(10) for _ in range(8)]
+                total = sum(d * 2 ** (8 - i) for i, d in enumerate(digits))
+                variables['vatNumber'] = ''.join(map(str, digits)) + str(total % 11 % 10)
             if s['pre'] and 'setTimeout' in s['pre']:
                 time.sleep(1.5)
             headers = {}
