@@ -22,12 +22,6 @@
   color: var(--gx-ink);
 }
 
-.cats-hint {
-  margin: 0;
-  font-size: 0.92rem;
-  color: var(--gx-muted);
-}
-
 .cats-where {
   display: inline-flex;
   align-items: center;

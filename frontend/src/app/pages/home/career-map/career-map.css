@@ -59,16 +59,6 @@
   color: #c3ceff;
 }
 
-.hint {
-  position: absolute;
-  right: 1.25rem;
-  bottom: 0.9rem;
-  left: 1.25rem;
-  margin: 0;
-  font-size: 0.85rem;
-  color: #c3ceff;
-}
-
 /* τα αστέρια-κουμπιά */
 
 .point {

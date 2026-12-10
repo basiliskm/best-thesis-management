@@ -1,9 +1,6 @@
 <section class="orbit" aria-labelledby="orbit-title">
   <header class="orbit-head">
     <h2 id="orbit-title" class="orbit-title">{{ 'home.companies' | t }}<span class="gx-dot" aria-hidden="true"></span></h2>
-    @if (companies().length) {
-      <p class="orbit-lead">{{ 'home.companiesLead' | t }}</p>
-    }
   </header>
 
   @if (focused(); as current) {

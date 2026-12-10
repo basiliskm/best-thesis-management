@@ -63,7 +63,7 @@ describe('ForgotPassword', () => {
     expect(verify).toHaveBeenCalledWith('maria@example.com', 'reset', expect.any(Function));
     expect(requestPasswordResetCode).toHaveBeenCalledWith('maria@example.com', 'el');
     expect(page.step()).toBe('password');
-    expect(element.textContent).toContain('Διάλεξε νέο κωδικό για το maria@example.com.');
+    expect(element.querySelector('h1')?.textContent).toContain('Νέος κωδικός');
   });
 
   it('changes the password with the token and goes to the login with the email filled in', () => {
