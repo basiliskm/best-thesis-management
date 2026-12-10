@@ -33,7 +33,7 @@ export class CompanyPage {
 
   readonly planet = computed<Company | null>(() => {
     const company = this.company();
-    return company ? { id: company.id, name: company.name, description: null, website: company.website, cityIds: [] } : null;
+    return company ? { id: company.id, name: company.name, description: null, website: company.website, cityIds: [], logo: company.logo } : null;
   });
 
   protected readonly host = hostOf;

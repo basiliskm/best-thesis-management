@@ -12,4 +12,11 @@ public interface IFileStorageService {
     Resource load(String storagePath) throws EntityNotFoundException;
 
     void delete(String storagePath);
+
+    String storeImage(MultipartFile file, String field) throws EntityInvalidArgumentException;
+
+    StoredImage loadImage(String name) throws EntityNotFoundException;
+
+    record StoredImage(Resource resource, String contentType) {
+    }
 }

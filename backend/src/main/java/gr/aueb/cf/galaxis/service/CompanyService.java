@@ -26,6 +26,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -42,6 +43,7 @@ public class CompanyService implements ICompanyService {
     private final RecruiterProfileRepository recruiterProfileRepository;
     private final JobPostingRepository postingRepository;
     private final CodeListValueRepository codeListValueRepository;
+    private final ImageFiles imageFiles;
     private final Mapper mapper;
 
     @Override
@@ -58,17 +60,33 @@ public class CompanyService implements ICompanyService {
 
     @Override
     @Transactional(rollbackFor = { EntityNotFoundException.class, EntityNotAuthorizedException.class,
+            EntityInvalidArgumentException.class })
+    public CompanyProfileDTO changeLogo(Long id, MultipartFile file, User viewer)
+            throws EntityNotFoundException, EntityNotAuthorizedException, EntityInvalidArgumentException {
+        Company company = editable(id, viewer);
+        company.changeLogo(imageFiles.replace(company.getLogoPath(), file, "Logo"));
+        companyRepository.saveAndFlush(company);
+        log.info("Company {} logo changed by {}", id, viewer.getUuid());
+        return profile(company, true);
+    }
+
+    @Override
+    @Transactional(rollbackFor = { EntityNotFoundException.class, EntityNotAuthorizedException.class })
+    public CompanyProfileDTO removeLogo(Long id, User viewer) throws EntityNotFoundException, EntityNotAuthorizedException {
+        Company company = editable(id, viewer);
+        imageFiles.remove(company.getLogoPath());
+        company.changeLogo(null);
+        companyRepository.saveAndFlush(company);
+        return profile(company, true);
+    }
+
+    @Override
+    @Transactional(rollbackFor = { EntityNotFoundException.class, EntityNotAuthorizedException.class,
             EntityInvalidArgumentException.class, EntityAlreadyExistsException.class })
     public CompanyProfileDTO update(Long id, CompanyUpdateDTO dto, User viewer)
             throws EntityNotFoundException, EntityNotAuthorizedException, EntityInvalidArgumentException,
             EntityAlreadyExistsException {
-        Company company = companyRepository.findById(id).orElseThrow(() -> notFound(id));
-        if (!canEdit(company, viewer)) {
-            if (!company.isApproved()) {
-                throw notFound(id);
-            }
-            throw new EntityNotAuthorizedException("Company", "User " + viewer.getUuid() + " cannot edit company " + id);
-        }
+        Company company = editable(id, viewer);
 
         String name = dto.name().strip().replaceAll("\\s+", " ");
         if (companyRepository.findByNameIgnoreCase(name).filter(other -> !other.getId().equals(id)).isPresent()) {
@@ -100,6 +118,17 @@ public class CompanyService implements ICompanyService {
             throw new EntityAlreadyExistsException("VatNumber", "Tax number " + vatNumber + " is taken");
         }
         company.changeVatNumber(vatNumber);
+    }
+
+    private Company editable(Long id, User viewer) throws EntityNotFoundException, EntityNotAuthorizedException {
+        Company company = companyRepository.findById(id).orElseThrow(() -> notFound(id));
+        if (!canEdit(company, viewer)) {
+            if (!company.isApproved()) {
+                throw notFound(id);
+            }
+            throw new EntityNotAuthorizedException("Company", "User " + viewer.getUuid() + " cannot edit company " + id);
+        }
+        return company;
     }
 
     private boolean canEdit(Company company, User viewer) {

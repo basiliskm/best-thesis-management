@@ -49,6 +49,10 @@ public class UserDetail extends AbstractEntity {
         this.accountStatus = AccountStatus.ACTIVE;
     }
 
+    void changeAvatar(String avatarPath) {
+        this.avatarPath = avatarPath;
+    }
+
     void changeProfile(CodeListValue employmentStatus) {
         requireList(employmentStatus, CodeLists.EMPLOYMENT_STATUS);
         this.employmentStatus = employmentStatus;

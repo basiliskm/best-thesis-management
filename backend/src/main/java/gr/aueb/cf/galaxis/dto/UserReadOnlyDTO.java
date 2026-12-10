@@ -13,6 +13,7 @@ public record UserReadOnlyDTO(
         boolean active,
         String employmentStatus,
         List<String> jobCategories,
-        UserCompanyDTO company
+        UserCompanyDTO company,
+        String avatar
 ) {
 }

@@ -107,6 +107,9 @@ Access is checked at two levels:
 | `GET /api/approvals`, `PUT /api/approvals/companies/{id}/approve`, `/reject`, `PUT /api/approvals/members/{uuid}/approve`, `/reject` | admins |
 | `GET /api/companies/{id}` (profile and open jobs) | everyone, for approved companies; its employers and admins otherwise |
 | `PUT /api/companies/{id}` | the company's approved employers, or admins (only admins change an existing tax number) |
+| `PUT`, `DELETE /api/companies/{id}/logo` (PNG, JPEG or WebP, up to 2 MB) | the company's approved employers, or admins |
+| `PUT`, `DELETE /api/account/avatar` (PNG, JPEG or WebP, up to 2 MB) | the logged-in user |
+| `GET /api/images/{name}` (a logo or profile picture) | everyone |
 | `GET /api/jobs` (filters `q`, `categoryId`, `companyId`, `workMode`, `employmentType`, `location`, `status`, `mine`; paging and sorting) | everyone logged in |
 | `GET /api/jobs/{uuid}` (for a candidate, with their own application if there is one) | everyone logged in |
 | `POST /api/jobs`, `PUT /api/jobs/{uuid}`, `DELETE /api/jobs/{uuid}` (drafts only) | recruiters, on their company's postings |
@@ -241,7 +244,7 @@ The repository tests start a real MySQL with Testcontainers. Without Docker they
 
 ## Postman
 
-[postman/](postman/) holds a collection of 77 requests that walks through the whole API in order: the admin creates a company and a recruiter, a candidate signs up with the code from the email, the recruiter publishes a job, the candidate applies with [sample-cv.pdf](postman/sample-cv.pdf), and the application goes through screening, an interview and an offer until the job is filled. Then a folder checks what each role may not do (401, 403, 404), and the last two log out and set a new password. The last folders edit the value lists, sign up an employer whose new company the admin approves, and edit that company's page. The email codes are read from Mailpit, so it must be running (`docker compose up -d`).
+[postman/](postman/) holds a collection of 82 requests that walks through the whole API in order: the admin creates a company and a recruiter, a candidate signs up with the code from the email, the recruiter publishes a job, the candidate applies with [sample-cv.pdf](postman/sample-cv.pdf), and the application goes through screening, an interview and an offer until the job is filled. Then a folder checks what each role may not do (401, 403, 404), and the last two log out and set a new password. The last folders edit the value lists, sign up an employer whose new company the admin approves, and edit that company's page with a logo ([sample-logo.png](postman/sample-logo.png)). The email codes are read from Mailpit, so it must be running (`docker compose up -d`).
 
 1. Import `GalAxis.postman_collection.json` and `GalAxis.local.postman_environment.json`, and choose the **GalAxis local** environment.
 2. The environment already holds the standing admin (`admin@galaxis.local`, `Admin12345!`). With `STANDING_USERS=false`, set `adminEmail` and `adminPassword` to `ADMIN_EMAIL` and `ADMIN_PASSWORD` of `.env`.

@@ -27,6 +27,7 @@ import gr.aueb.cf.galaxis.model.Interview;
 import gr.aueb.cf.galaxis.model.JobPosting;
 import gr.aueb.cf.galaxis.model.StoredFile;
 import gr.aueb.cf.galaxis.model.User;
+import gr.aueb.cf.galaxis.service.FileStorageService;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
@@ -46,7 +47,8 @@ public class Mapper {
                 user.isActive(),
                 ucodeOf(user.getEmploymentStatus()),
                 user.getJobCategories().stream().map(CodeListValue::getUcode).toList(),
-                mapToUserCompanyDTO(user.getRecruiterProfile()));
+                mapToUserCompanyDTO(user.getRecruiterProfile()),
+                FileStorageService.imageName(user.getAvatarPath()));
     }
 
     public UserCompanyDTO mapToUserCompanyDTO(RecruiterProfile profile) {
@@ -86,13 +88,13 @@ public class Mapper {
 
     public CompanyReadOnlyDTO mapToCompanyReadOnlyDTO(Company company) {
         return new CompanyReadOnlyDTO(company.getId(), company.getName(), company.getDescription(), company.getWebsite(),
-                company.getCityIds());
+                company.getCityIds(), FileStorageService.imageName(company.getLogoPath()));
     }
 
     public CompanyProfileDTO mapToCompanyProfileDTO(Company company, boolean editable, List<JobPosting> openJobs) {
         return new CompanyProfileDTO(company.getId(), company.getName(), company.getDescription(), company.getMission(),
                 company.getWebsite(), company.getEmail(), company.getPhone(), company.getAddress(),
-                company.getVatNumber(),
+                company.getVatNumber(), FileStorageService.imageName(company.getLogoPath()),
                 company.getCity() == null ? null : mapToCodeListValueDTO(company.getCity()),
                 company.getSize() == null ? null : mapToCodeListValueDTO(company.getSize()),
                 company.getSectors().stream().map(this::mapToCodeListValueDTO).toList(),

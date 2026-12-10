@@ -26,6 +26,7 @@ const PROFILE: CompanyProfile = {
   offices: [{ ...ATHENS, id: 32, ucode: 'CITY_PATRAS', description: 'Patras', descriptionEl: 'Πάτρα' }],
   approval: 'APPROVED',
   editable: false,
+  logo: null,
   openJobs: [{ uuid: 'j-1', title: 'Go Developer', location: 'Athens', workMode: 'REMOTE', employmentType: 'FULL_TIME' }],
 };
 

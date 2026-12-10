@@ -14,6 +14,7 @@ export interface User {
   employmentStatus?: string | null;
   jobCategories?: string[];
   company?: UserCompany | null;
+  avatar?: string | null;
 }
 
 export type Approval = 'PENDING' | 'APPROVED' | 'REJECTED';

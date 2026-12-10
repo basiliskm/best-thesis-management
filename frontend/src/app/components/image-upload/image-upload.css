@@ -1,0 +1,46 @@
+.image-upload {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.preview {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  overflow: hidden;
+  border: 1px solid var(--gx-line);
+  border-radius: 50%;
+  background: var(--gx-surface);
+}
+
+.preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.preview--logo {
+  background: var(--gx-logo-bg);
+}
+
+.preview--logo img {
+  width: 72%;
+  height: 72%;
+  object-fit: contain;
+}
+
+.preview--empty {
+  background: var(--gx-tone-blue-bg);
+  color: var(--gx-tone-blue-fg);
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.btn .material-symbols-outlined {
+  margin-right: 0.25rem;
+  font-size: 1.1rem;
+  vertical-align: -0.2rem;
+}

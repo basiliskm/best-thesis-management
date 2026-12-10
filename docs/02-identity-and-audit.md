@@ -613,3 +613,19 @@ Tests: `EmployerSignupIntegrationTest` (νέα εταιρεία, ένταξη μ
   κάρτες), «Η εταιρεία μου» στο navbar του εργοδότη, «Σελίδα εταιρείας» στο επίκεντρο της αρχικής.
 - **Tests:** τέσσερα νέα στο `EmployerSignupIntegrationTest`, `company.spec.ts`, `company-form.spec.ts`,
   και ο φάκελος «10. Company page» της συλλογής Postman.
+
+## 16. Εικόνες: avatar και λογότυπο
+
+- **Στήλες:** `user_details.avatar_path` και `companies.logo_path`, από το `V11`· χωρίς νέο migration.
+- **Αρχεία:** στον δίσκο, στο `uploads/images/`, με τυχαίο όνομα (`<uuid>.png|jpg|webp`), όπως τα
+  βιογραφικά. PNG, JPEG ή WebP, έως 2 MB· ο τύπος κρίνεται από τα πρώτα bytes, όχι από το όνομα.
+- **Αλλαγή:** η νέα εικόνα γράφεται πρώτα· η παλιά σβήνεται μόνο αν περάσει το commit, και η νέα
+  σβήνεται αν δεν περάσει (`ImageFiles`).
+- **API:** `PUT` / `DELETE /api/account/avatar` (ο ίδιος ο χρήστης), `PUT` / `DELETE
+  /api/companies/{id}/logo` (όσοι αλλάζουν την εταιρεία, §15), `GET /api/images/{name}` (δημόσιο,
+  με cache ενός έτους, αφού κάθε ανέβασμα παίρνει νέο όνομα). Το DTO δίνει μόνο το όνομα
+  (`avatar`, `logo`).
+- **Λάθη:** `AvatarInvalidArgument`, `LogoInvalidArgument` (400).
+- **Frontend:** το component `image-upload` (ανεβαίνει μόλις διαλεχτεί η εικόνα· ο browser κόβει
+  ήδη άλλους τύπους και αρχεία πάνω από 2 MB). Ο πλανήτης δείχνει το λογότυπο της εταιρείας·
+  αλλιώς, όπως πριν, το favicon του ιστότοπού της.

@@ -1,5 +1,6 @@
 import { Component, computed, input, linkedSignal } from '@angular/core';
 
+import { imageUrl } from '../../../shared/images';
 import { Company } from '../../../shared/interfaces/company';
 
 const LOGO_SERVICE = 'https://www.google.com/s2/favicons?sz=128&domain=';
@@ -39,14 +40,16 @@ export class CompanyPlanet {
 
   protected readonly tilt = computed(() => tiltOf(this.company().name));
   protected readonly initial = computed(() => this.company().name.trim().charAt(0).toLocaleUpperCase());
+  // Το λογότυπο που ανέβασε η εταιρεία· αλλιώς το favicon του ιστότοπού της.
+  private readonly ownLogo = computed(() => imageUrl(this.company().logo));
   protected readonly logoUrl = computed(() => {
     const website = this.company().website;
-    return website ? LOGO_SERVICE + encodeURIComponent(hostOf(website)) : null;
+    return this.ownLogo() ?? (website ? LOGO_SERVICE + encodeURIComponent(hostOf(website)) : null);
   });
 
   readonly hasLogo = linkedSignal({ source: this.company, computation: () => false });
 
   logoLoaded(image: HTMLImageElement): void {
-    this.hasLogo.set(image.naturalWidth >= MIN_LOGO_PX);
+    this.hasLogo.set(!!this.ownLogo() || image.naturalWidth >= MIN_LOGO_PX);
   }
 }

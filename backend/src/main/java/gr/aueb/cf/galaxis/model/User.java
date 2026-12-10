@@ -143,6 +143,10 @@ public class User extends AbstractEntity implements UserDetails {
         return details == null ? null : details.getAccountStatus();
     }
 
+    public void changeAvatar(String avatarPath) {
+        details.changeAvatar(avatarPath);
+    }
+
     public CodeListValue getEmploymentStatus() {
         return details == null ? null : details.getEmploymentStatus();
     }

@@ -1,0 +1,14 @@
+package gr.aueb.cf.galaxis.service;
+
+import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
+import gr.aueb.cf.galaxis.core.exceptions.EntityNotFoundException;
+import gr.aueb.cf.galaxis.dto.UserReadOnlyDTO;
+import gr.aueb.cf.galaxis.model.User;
+import org.springframework.web.multipart.MultipartFile;
+
+public interface IAccountService {
+
+    UserReadOnlyDTO changeAvatar(User viewer, MultipartFile file) throws EntityNotFoundException, EntityInvalidArgumentException;
+
+    UserReadOnlyDTO removeAvatar(User viewer) throws EntityNotFoundException;
+}

@@ -1,0 +1,29 @@
+<div class="image-upload">
+  <span class="preview" [class.preview--empty]="!url()" [class.preview--logo]="kind() === 'logo' && url()">
+    @if (url(); as src) {
+      <img [src]="src" alt="" />
+    } @else {
+      <span class="initial" aria-hidden="true">{{ initial() }}</span>
+    }
+  </span>
+  <div class="d-flex flex-column gap-2">
+    <span class="form-label mb-0">{{ label() | t }}</span>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-sm btn-outline-gx" [disabled]="busy()" (click)="pick()"
+              [attr.title]="'image.formats' | t" [attr.aria-label]="(url() ? 'image.change' : 'image.upload') | t">
+        <span class="material-symbols-outlined">upload</span>{{ (url() ? 'image.change' : 'image.upload') | t }}
+      </button>
+      @if (url()) {
+        <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="busy()" (click)="remove()">
+          <span class="material-symbols-outlined">delete</span>{{ 'image.remove' | t }}
+        </button>
+      }
+    </div>
+    @if (localError(); as key) {
+      <div class="gx-text-danger small" role="alert">{{ key | t }}</div>
+    } @else if (error(); as message) {
+      <div class="gx-text-danger small" role="alert">{{ message }}</div>
+    }
+  </div>
+  <input #file type="file" class="d-none" [accept]="accept" (change)="onFile($event)" />
+</div>

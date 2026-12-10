@@ -39,8 +39,8 @@ describe('Home', () => {
         ]),
       getCompanies: () =>
         of([
-          { id: 1, name: 'Acme', description: null, website: null, cityIds: [31] },
-          { id: 2, name: 'Globex', description: null, website: null, cityIds: [31, 32] },
+          { id: 1, name: 'Acme', description: null, website: null, cityIds: [31], logo: null },
+          { id: 2, name: 'Globex', description: null, website: null, cityIds: [31, 32], logo: null },
         ]),
     });
     const page = fixture.nativeElement as HTMLElement;
@@ -64,7 +64,7 @@ describe('Home', () => {
     const page = render({
       getCategories: () => of([{ id: 1, ucode: 'CAT_BACKEND', name: 'Backend', nameEl: null, icon: 'server' }]),
       getCompanies: () =>
-        of([{ id: 1, name: 'Acme', description: null, website: 'https://acme.example', cityIds: [] }]),
+        of([{ id: 1, name: 'Acme', description: null, website: 'https://acme.example', cityIds: [], logo: null }]),
     });
 
     expect(page.textContent).toContain('Backend');

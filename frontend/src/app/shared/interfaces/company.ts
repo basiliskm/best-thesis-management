@@ -8,6 +8,7 @@ export interface Company {
   description: string | null;
   website: string | null;
   cityIds: number[];
+  logo: string | null;
 }
 
 export interface CompanyJob {
@@ -28,6 +29,7 @@ export interface CompanyProfile {
   phone: string | null;
   address: string | null;
   vatNumber: string | null;
+  logo: string | null;
   city: CodeListValue | null;
   size: CodeListValue | null;
   sectors: CodeListValue[];

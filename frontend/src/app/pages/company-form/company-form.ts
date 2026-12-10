@@ -2,9 +2,10 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { forkJoin, switchMap } from 'rxjs';
+import { Observable, forkJoin, switchMap } from 'rxjs';
 
 import { CategoryChoice, CategoryOption } from '../../components/category-choice/category-choice';
+import { ImageUpload } from '../../components/image-upload/image-upload';
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorBody, apiErrorMessage } from '../../core/http/api-error';
 import { TranslatePipe } from '../../core/i18n/i18n.pipes';
@@ -22,7 +23,7 @@ type Field = 'name' | 'vatNumber' | 'website' | 'email' | 'phone' | 'cityId' | '
 
 @Component({
   selector: 'app-company-form',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, CategoryChoice],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, CategoryChoice, ImageUpload],
   templateUrl: './company-form.html',
 })
 export class CompanyFormPage {
@@ -41,6 +42,10 @@ export class CompanyFormPage {
   private readonly sectorValues = signal<CodeListValue[]>([]);
   readonly loading = signal(true);
   readonly saving = signal(false);
+  readonly logoBusy = signal(false);
+  private readonly logoError = signal<unknown>(null);
+  readonly logoErrorMessage = computed(() => (this.logoError() ? apiErrorMessage(this.logoError(), this.i18n) : null));
+  readonly initial = computed(() => (this.company()?.name ?? '').trim().charAt(0).toLocaleUpperCase());
   private readonly error = signal<unknown>(null);
   readonly errorMessage = computed(() => (this.error() ? apiErrorMessage(this.error(), this.i18n) : null));
 
@@ -101,6 +106,33 @@ export class CompanyFormPage {
   invalid(field: Field): boolean {
     const control = this.form.controls[field];
     return control.touched && control.invalid;
+  }
+
+  uploadLogo(file: File): void {
+    this.changeLogo((id) => this.companyService.uploadLogo(id, file));
+  }
+
+  removeLogo(): void {
+    this.changeLogo((id) => this.companyService.removeLogo(id));
+  }
+
+  private changeLogo(call: (id: number) => Observable<CompanyProfile>): void {
+    const company = this.company();
+    if (!company) {
+      return;
+    }
+    this.logoBusy.set(true);
+    this.logoError.set(null);
+    call(company.id).subscribe({
+      next: (saved) => {
+        this.logoBusy.set(false);
+        this.company.update((current) => (current ? { ...current, logo: saved.logo } : current));
+      },
+      error: (error: unknown) => {
+        this.logoBusy.set(false);
+        this.logoError.set(error);
+      },
+    });
   }
 
   save(): void {

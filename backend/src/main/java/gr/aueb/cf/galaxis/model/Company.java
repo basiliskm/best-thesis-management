@@ -152,6 +152,10 @@ public class Company extends AbstractEntity {
         replace(this.offices, offices, CompanyOffice::getCity, office -> new CompanyOffice(this, office));
     }
 
+    public void changeLogo(String logoPath) {
+        this.logoPath = logoPath;
+    }
+
     public void changeVatNumber(String vatNumber) {
         this.vatNumber = vatNumber;
     }

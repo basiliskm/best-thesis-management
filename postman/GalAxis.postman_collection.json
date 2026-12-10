@@ -31,7 +31,7 @@
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
                   "pm.collectionVariables.set(\"adminToken\", body.token);",
-                  "pm.test(\"user.admin is True\", () => pm.expect(body.user.admin).to.eql(true));"
+                  "pm.test(\"user.admin is true\", () => pm.expect(body.user.admin).to.eql(true));"
                 ]
               }
             }
@@ -180,9 +180,9 @@
                   "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
                   "const body = pm.response.json();",
                   "pm.test(\"type is RECRUITER\", () => pm.expect(body.type).to.eql(\"RECRUITER\"));",
-                  "pm.test(\"admin is False\", () => pm.expect(body.admin).to.eql(false));",
+                  "pm.test(\"admin is false\", () => pm.expect(body.admin).to.eql(false));",
                   "pm.test(\"username is recruiter_{{run}}\", () => pm.expect(body.username).to.eql(pm.variables.replaceIn(\"recruiter_{{run}}\")));",
-                  "pm.test(\"active is True\", () => pm.expect(body.active).to.eql(true));"
+                  "pm.test(\"active is true\", () => pm.expect(body.active).to.eql(true));"
                 ]
               }
             }
@@ -539,7 +539,7 @@
                   "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
                   "const body = pm.response.json();",
                   "pm.test(\"type is CANDIDATE\", () => pm.expect(body.type).to.eql(\"CANDIDATE\"));",
-                  "pm.test(\"admin is False\", () => pm.expect(body.admin).to.eql(false));",
+                  "pm.test(\"admin is false\", () => pm.expect(body.admin).to.eql(false));",
                   "pm.test(\"username is maria_{{run}}\", () => pm.expect(body.username).to.eql(pm.variables.replaceIn(\"maria_{{run}}\")));"
                 ]
               }
@@ -927,7 +927,7 @@
                   "const body = pm.response.json();",
                   "pm.collectionVariables.set(\"jobUuid\", body.uuid);",
                   "pm.test(\"status is DRAFT\", () => pm.expect(body.status).to.eql(\"DRAFT\"));",
-                  "pm.test(\"managedByYou is True\", () => pm.expect(body.managedByYou).to.eql(true));"
+                  "pm.test(\"managedByYou is true\", () => pm.expect(body.managedByYou).to.eql(true));"
                 ]
               }
             }
@@ -1114,8 +1114,8 @@
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
-                  "pm.test(\"acceptingApplications is True\", () => pm.expect(body.acceptingApplications).to.eql(true));",
-                  "pm.test(\"managedByYou is False\", () => pm.expect(body.managedByYou).to.eql(false));"
+                  "pm.test(\"acceptingApplications is true\", () => pm.expect(body.acceptingApplications).to.eql(true));",
+                  "pm.test(\"managedByYou is false\", () => pm.expect(body.managedByYou).to.eql(false));"
                 ]
               }
             }
@@ -2398,7 +2398,7 @@
                   "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
                   "const body = pm.response.json();",
                   "pm.collectionVariables.set(\"cityId\", body.id);",
-                  "pm.test(\"active is True\", () => pm.expect(body.active).to.eql(true));",
+                  "pm.test(\"active is true\", () => pm.expect(body.active).to.eql(true));",
                   "pm.test(\"uses is 0\", () => pm.expect(body.uses).to.eql(0));",
                   "pm.test(\"mapX is 180\", () => pm.expect(body.mapX).to.eql(180));",
                   "pm.test(\"mapY is 200\", () => pm.expect(body.mapY).to.eql(200));"
@@ -2573,7 +2573,7 @@
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
-                  "pm.test(\"active is False\", () => pm.expect(body.active).to.eql(false));"
+                  "pm.test(\"active is false\", () => pm.expect(body.active).to.eql(false));"
                 ]
               }
             }
@@ -2618,7 +2618,7 @@
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
-                  "pm.test(\"active is True\", () => pm.expect(body.active).to.eql(true));"
+                  "pm.test(\"active is true\", () => pm.expect(body.active).to.eql(true));"
                 ]
               }
             }
@@ -3527,7 +3527,7 @@
                   "const body = pm.response.json();",
                   "pm.test(\"name is Orbit {{run}}\", () => pm.expect(body.name).to.eql(pm.variables.replaceIn(\"Orbit {{run}}\")));",
                   "pm.test(\"approval is APPROVED\", () => pm.expect(body.approval).to.eql(\"APPROVED\"));",
-                  "pm.test(\"editable is False\", () => pm.expect(body.editable).to.eql(false));"
+                  "pm.test(\"editable is false\", () => pm.expect(body.editable).to.eql(false));"
                 ]
               }
             }
@@ -3562,7 +3562,7 @@
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
                   "pm.test(\"mission is Make developers happy.\", () => pm.expect(body.mission).to.eql(\"Make developers happy.\"));",
-                  "pm.test(\"editable is True\", () => pm.expect(body.editable).to.eql(true));"
+                  "pm.test(\"editable is true\", () => pm.expect(body.editable).to.eql(true));"
                 ]
               }
             }
@@ -3670,6 +3670,235 @@
                   "language": "json"
                 }
               }
+            }
+          }
+        },
+        {
+          "name": "The employer uploads a logo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set(\"logo\", body.logo);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/api/companies/{{pendingCompanyId}}/logo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "companies",
+                "{{pendingCompanyId}}",
+                "logo"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "sample-logo.png"
+                }
+              ]
+            },
+            "description": "PNG, JPEG or WebP up to 2 MB. The logo is postman/sample-logo.png: if Postman cannot find it, pick it again in the Body tab. The answer gives the file name for GET /api/images/{name}."
+          }
+        },
+        {
+          "name": "The logo (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/images/{{logo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "images",
+                "{{logo}}"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "A PDF is not a logo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error code LogoInvalidArgument\", () => pm.expect(body.code).to.eql(\"LogoInvalidArgument\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/api/companies/{{pendingCompanyId}}/logo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "companies",
+                "{{pendingCompanyId}}",
+                "logo"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "sample-cv.pdf"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "The employer uploads a profile picture",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set(\"avatar\", body.avatar);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/api/account/avatar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "avatar"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "sample-logo.png"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "The employer removes it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"avatar is null\", () => pm.expect(body.avatar).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/api/account/avatar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "avatar"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
             }
           }
         },

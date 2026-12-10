@@ -15,7 +15,10 @@
             <div class="alert alert-danger py-2" role="alert">{{ message }}</div>
           }
 
-          @if (company()) {
+          @if (company(); as current) {
+            <app-image-upload class="d-block mb-4" kind="logo" label="companyForm.logo" [image]="current.logo"
+                              [initial]="initial()" [busy]="logoBusy()" [error]="logoErrorMessage()"
+                              (chosen)="uploadLogo($event)" (removed)="removeLogo()" />
             <form [formGroup]="form" (ngSubmit)="save()" novalidate>
               <div class="row g-3">
                 <div class="col-md-8">

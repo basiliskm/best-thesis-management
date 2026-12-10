@@ -6,8 +6,8 @@ import { Company } from '../../../shared/interfaces/company';
 import { CompanyOrbit } from './company-orbit';
 
 const COMPANIES: Company[] = [
-  { id: 1, name: 'Acme', description: 'Software house', website: 'https://www.acme.example/careers', cityIds: [] },
-  { id: 2, name: 'Globex', description: null, website: null, cityIds: [] },
+  { id: 1, name: 'Acme', description: 'Software house', website: 'https://www.acme.example/careers', cityIds: [], logo: null },
+  { id: 2, name: 'Globex', description: null, website: null, cityIds: [], logo: null },
 ];
 
 describe('CompanyOrbit', () => {

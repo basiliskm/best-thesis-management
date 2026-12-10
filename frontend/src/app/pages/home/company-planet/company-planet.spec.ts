@@ -20,7 +20,7 @@ describe('CompanyPlanet', () => {
     image.dispatchEvent(new Event('load'));
   }
 
-  const acme: Company = { id: 1, name: 'acme', description: null, website: 'https://www.acme.example/careers', cityIds: [] };
+  const acme: Company = { id: 1, name: 'acme', description: null, website: 'https://www.acme.example/careers', cityIds: [], logo: null };
 
   it('asks for the logo of the website and shows the initial until it arrives', () => {
     const { planet } = render(acme);
@@ -30,6 +30,17 @@ describe('CompanyPlanet', () => {
     );
     expect(planet.querySelector('.initial')?.textContent).toBe('A');
     expect(planet.querySelector('.disk--logo')).toBeNull();
+  });
+
+  it('prefers the logo the company uploaded, whatever its size', () => {
+    const { fixture, planet } = render({ ...acme, logo: 'a1b2c3d4-0000-4000-8000-000000000001.png' });
+
+    expect(planet.querySelector('img')?.getAttribute('src')).toBe(
+      'http://localhost:8080/api/images/a1b2c3d4-0000-4000-8000-000000000001.png',
+    );
+    loadLogo(planet, 16);
+    fixture.detectChanges();
+    expect(planet.querySelector('.disk--logo')).toBeTruthy();
   });
 
   it('shows the logo once a large enough one has loaded', () => {

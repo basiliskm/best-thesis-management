@@ -4,6 +4,7 @@ import urllib.error, urllib.request
 REPO = pathlib.Path(__file__).resolve().parent.parent
 MODE = sys.argv[1] if len(sys.argv) > 1 else 'write'
 OUT = REPO / 'postman'
+FILES = {'cv': 'application/pdf', 'file': 'image/png'}
 NUMERIC = {'companyId', 'categoryId', 'employmentStatusId', 'signupCityId', 'sizeId', 'sectorId', 'officeCityId'}
 
 CANDIDATE, RECRUITER, ADMIN, EMPLOYER = 'candidateToken', 'recruiterToken', 'adminToken', 'employerToken'
@@ -250,6 +251,16 @@ FOLDERS = [
         step('An employer does not change the tax number', 'PUT', '/api/companies/{{pendingCompanyId}}', auth=EMPLOYER,
              expect=400, code='VatNumberInvalidArgument', pre=NEW_VAT,
              body={'name': 'Orbit {{run}}', 'vatNumber': '{{vatNumber}}', 'sectorIds': [], 'officeCityIds': []}),
+        step('The employer uploads a logo', 'PUT', '/api/companies/{{pendingCompanyId}}/logo', auth=EMPLOYER,
+             form={'file': 'sample-logo.png'}, save={'logo': 'logo'},
+             description='PNG, JPEG or WebP up to 2 MB. The logo is postman/sample-logo.png: if Postman cannot find it, '
+                         'pick it again in the Body tab. The answer gives the file name for GET /api/images/{name}.'),
+        step('The logo (public)', 'GET', '/api/images/{{logo}}'),
+        step('A PDF is not a logo', 'PUT', '/api/companies/{{pendingCompanyId}}/logo', auth=EMPLOYER,
+             form={'file': 'sample-cv.pdf'}, expect=400, code='LogoInvalidArgument'),
+        step('The employer uploads a profile picture', 'PUT', '/api/account/avatar', auth=EMPLOYER,
+             form={'file': 'sample-logo.png'}, save={'avatar': 'avatar'}),
+        step('The employer removes it', 'DELETE', '/api/account/avatar', auth=EMPLOYER, check={'avatar': None}),
         step('Another company\'s employer cannot edit it', 'PUT', '/api/companies/{{pendingCompanyId}}', auth=RECRUITER,
              expect=403, code='CompanyNotAuthorized',
              body={'name': 'Orbit {{run}}', 'sectorIds': [], 'officeCityIds': []}),
@@ -288,7 +299,7 @@ def tests(s):
             expected = 'pm.variables.replaceIn(' + json.dumps(value) + ')'
         else:
             expected = json.dumps(value)
-        lines.append(f'pm.test("{path} is {value}", () => pm.expect({js_path(path)}).to.eql({expected}));')
+        lines.append(f'pm.test("{path} is {value if isinstance(value, str) else json.dumps(value)}", () => pm.expect({js_path(path)}).to.eql({expected}));')
     if s['code']:
         lines.append(f'pm.test("Error code {s["code"]}", () => pm.expect(body.code).to.eql("{s["code"]}"));')
     return lines
@@ -310,8 +321,8 @@ def postman_item(s):
     if s['form'] is not None:
         fields = []
         for key, value in s['form'].items():
-            if key == 'cv':
-                fields.append({'key': 'cv', 'type': 'file', 'src': value})
+            if key in FILES:
+                fields.append({'key': key, 'type': 'file', 'src': value})
             else:
                 fields.append({'key': key, 'value': value, 'type': 'text'})
         request['body'] = {'mode': 'formdata', 'formdata': fields}
@@ -356,7 +367,23 @@ def write():
     (OUT / 'GalAxis.postman_collection.json').write_text(json.dumps(collection, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     (OUT / 'GalAxis.local.postman_environment.json').write_text(json.dumps(environment, indent=2) + '\n', encoding='utf-8')
     (OUT / 'sample-cv.pdf').write_bytes(sample_pdf())
+    (OUT / 'sample-logo.png').write_bytes(sample_png())
     print('written', sum(len(s) for _, _, s in FOLDERS), 'requests')
+
+def sample_png():
+    """Ένα μικρό έγκυρο PNG 64x64: μπλε κύκλος σε διάφανο φόντο."""
+    import struct, zlib
+    size = 64
+    rows = b''
+    for y in range(size):
+        rows += b'\x00'
+        for x in range(size):
+            inside = (x - 31.5) ** 2 + (y - 31.5) ** 2 <= 28 ** 2
+            rows += bytes((44, 60, 180, 255) if inside else (0, 0, 0, 0))
+    def chunk(kind, data):
+        return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
+    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', size, size, 8, 6, 0, 0, 0))
+            + chunk(b'IDAT', zlib.compress(rows)) + chunk(b'IEND', b''))
 
 def sample_pdf():
     """Ένα μικρό αλλά έγκυρο PDF μίας σελίδας («Sample CV»)."""
@@ -427,9 +454,9 @@ def verify(env_path):
                 boundary = 'hfpostman' + uuid.uuid4().hex
                 parts = []
                 for key, value in s['form'].items():
-                    if key == 'cv':
-                        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="cv"; filename="{value}"\r\n'
-                                     'Content-Type: application/pdf\r\n\r\n'.encode() + (OUT / value).read_bytes() + b'\r\n')
+                    if key in FILES:
+                        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"; filename="{value}"\r\n'
+                                     f'Content-Type: {FILES[key]}\r\n\r\n'.encode() + (OUT / value).read_bytes() + b'\r\n')
                     else:
                         parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode())
                 parts.append(f'--{boundary}--\r\n'.encode())

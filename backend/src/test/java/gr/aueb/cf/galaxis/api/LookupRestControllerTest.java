@@ -49,7 +49,7 @@ class LookupRestControllerTest {
     @Test
     void companiesAreReturnedAsJson() throws Exception {
         when(lookupService.getAllCompanies()).thenReturn(List.of(
-                new CompanyReadOnlyDTO(1L, "Acme", "Software house", "https://acme.example", List.of(5L))));
+                new CompanyReadOnlyDTO(1L, "Acme", "Software house", "https://acme.example", List.of(5L), null)));
 
         mockMvc.perform(get("/api/companies"))
                 .andExpect(status().isOk())

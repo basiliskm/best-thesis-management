@@ -22,11 +22,17 @@ const OLD_SECTOR = value(59, 'SEC_OLD', 'Old sector');
 const PROFILE: CompanyProfile = {
   id: 7, name: 'Orbit Labs', description: null, mission: null, website: null, email: null, phone: null, address: null,
   vatNumber: '094014201', city: CITIES[0], size: null, sectors: [OLD_SECTOR], offices: [], approval: 'PENDING',
-  editable: true, openJobs: [],
+  editable: true, openJobs: [], logo: null,
 };
 
 describe('CompanyFormPage', () => {
-  function render(options: { admin?: boolean; update?: () => ReturnType<CompanyService['update']> } = {}) {
+  function render(
+    options: {
+      admin?: boolean;
+      update?: () => ReturnType<CompanyService['update']>;
+      uploadLogo?: () => ReturnType<CompanyService['uploadLogo']>;
+    } = {},
+  ) {
     TestBed.resetTestingModule();
     const update = vi.fn(options.update ?? (() => of(PROFILE)));
     TestBed.configureTestingModule({
@@ -34,7 +40,15 @@ describe('CompanyFormPage', () => {
       providers: [
         provideRouter([]),
         { provide: AuthService, useValue: { hasRole: (role: string) => role === 'ADMIN' && !!options.admin } },
-        { provide: CompanyService, useValue: { getProfile: () => of(PROFILE), update } },
+        {
+          provide: CompanyService,
+          useValue: {
+            getProfile: () => of(PROFILE),
+            update,
+            uploadLogo: vi.fn(options.uploadLogo ?? (() => of({ ...PROFILE, logo: 'new.png' }))),
+            removeLogo: vi.fn(() => of({ ...PROFILE, logo: null })),
+          },
+        },
         {
           provide: LookupService,
           useValue: { getCodeList: (code: string) => of(code === 'CITY' ? CITIES : code === 'SECTOR' ? SECTORS : SIZES) },
@@ -55,6 +69,28 @@ describe('CompanyFormPage', () => {
     expect(page.sectorOptions().map((option) => option.label)).toEqual(['Software', 'Gaming', 'Old sector']);
     expect(page.form.controls.vatNumber.disabled).toBe(true);
     expect(element.querySelector('#vatNumber')?.getAttribute('title')).toContain('Only an administrator');
+  });
+
+  it('uploads a logo at once and shows it, and turns a refused image into a message', () => {
+    const { fixture, page, element } = render();
+    const image = new File([new Uint8Array([0x89, 0x50])], 'logo.png', { type: 'image/png' });
+
+    page.uploadLogo(image);
+    fixture.detectChanges();
+    expect(page.company()?.logo).toBe('new.png');
+    expect(element.querySelector('app-image-upload img')?.getAttribute('src')).toContain('/images/new.png');
+
+    page.removeLogo();
+    fixture.detectChanges();
+    expect(element.querySelector('app-image-upload img')).toBeNull();
+
+    const refused = render({
+      uploadLogo: () =>
+        throwError(() => new HttpErrorResponse({ status: 400, error: { code: 'LogoInvalidArgument', description: 'x' } })),
+    });
+    refused.page.uploadLogo(image);
+    refused.fixture.detectChanges();
+    expect(refused.element.querySelector('app-image-upload [role="alert"]')?.textContent).toContain('PNG, JPG or WebP');
   });
 
   it('lets the admin change the tax number', () => {

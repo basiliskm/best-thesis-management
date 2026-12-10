@@ -26,7 +26,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -309,6 +311,71 @@ class EmployerSignupIntegrationTest {
                         .content("{\"name\": \"%s 2\", \"vatNumber\": \"%s\"}".formatted(name, vat)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("VatNumberAlreadyExists"));
+    }
+
+    // εικόνες: avatar και λογότυπο
+
+    private static final byte[] PNG = { (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 0, 0, 0, 13, 'I', 'H', 'D', 'R' };
+
+    @Test
+    void theEmployerUploadsALogoThatEveryoneSeesAndTheOldOneIsDeleted() throws Exception {
+        String username = unique("sofia");
+        long id = companyId(register(username, "Comet Apps " + username, vat()).andExpect(status().isCreated()));
+        String employer = "Bearer " + token(username, PASSWORD);
+
+        String first = JsonPath.read(upload("/api/companies/" + id + "/logo", employer, PNG, "logo.png")
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.logo");
+        assertThat(first).matches("[0-9a-f-]{36}\\.png");
+        mockMvc.perform(get("/api/images/" + first))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().contentType("image/png"));
+
+        String second = JsonPath.read(upload("/api/companies/" + id + "/logo", employer, PNG, "new.png")
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.logo");
+        assertThat(second).isNotEqualTo(first);
+        mockMvc.perform(get("/api/images/" + first)).andExpect(status().isNotFound());
+
+        mockMvc.perform(delete("/api/companies/" + id + "/logo").header("Authorization", employer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.logo").doesNotExist());
+        mockMvc.perform(get("/api/images/" + second)).andExpect(status().isNotFound());
+
+        String stranger = "Bearer " + token("stef", StandingUsers.PASSWORD);
+        upload("/api/companies/" + id + "/logo", stranger, PNG, "logo.png").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void aUserChangesTheirAvatarAndOnlyRealImagesPass() throws Exception {
+        String username = unique("petros");
+        register(username, "Quasar " + username, vat()).andExpect(status().isCreated());
+        String user = "Bearer " + token(username, PASSWORD);
+
+        upload("/api/account/avatar", user, "%PDF-1.7 not an image".getBytes(), "me.png")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("AvatarInvalidArgument"));
+        upload("/api/account/avatar", user, new byte[2 * 1024 * 1024 + 1], "big.png")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("AvatarInvalidArgument"));
+
+        String avatar = JsonPath.read(upload("/api/account/avatar", user, PNG, "me.png")
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.avatar");
+        mockMvc.perform(get("/api/auth/me").header("Authorization", user))
+                .andExpect(jsonPath("$.avatar").value(avatar));
+        mockMvc.perform(get("/api/images/..%2F..%2Fbuild.gradle")).andExpect(status().is4xxClientError());
+        mockMvc.perform(get("/api/images/build.gradle")).andExpect(status().isNotFound());
+        mockMvc.perform(delete("/api/account/avatar").header("Authorization", user))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.avatar").doesNotExist());
+        upload("/api/account/avatar", null, PNG, "me.png").andExpect(status().isUnauthorized());
+    }
+
+    private ResultActions upload(String url, String token, byte[] bytes, String name) throws Exception {
+        var request = multipart(org.springframework.http.HttpMethod.PUT, url)
+                .file(new org.springframework.mock.web.MockMultipartFile("file", name, "image/png", bytes));
+        if (token != null) {
+            request.header("Authorization", token);
+        }
+        return mockMvc.perform(request);
     }
 
     private long companyId(ResultActions registered) throws Exception {

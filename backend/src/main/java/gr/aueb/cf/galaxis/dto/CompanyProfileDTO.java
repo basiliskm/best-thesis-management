@@ -12,6 +12,7 @@ public record CompanyProfileDTO(
         String phone,
         String address,
         String vatNumber,
+        String logo,
         CodeListValueDTO city,
         CodeListValueDTO size,
         List<CodeListValueDTO> sectors,

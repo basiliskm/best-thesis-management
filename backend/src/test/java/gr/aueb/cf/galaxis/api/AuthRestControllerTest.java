@@ -66,7 +66,7 @@ class AuthRestControllerTest {
     private static final UUID VERIFICATION_ID = UUID.fromString("0b7e4f3a-0000-4000-8000-000000000009");
 
     private static final UserReadOnlyDTO MARIA = new UserReadOnlyDTO("8f6c1c1e-0000-4000-8000-000000000001",
-            "maria", "maria@example.com", "Maria", "Papadopoulou", "CANDIDATE", false, true, "EMP_FULL_TIME", List.of("CAT_BACKEND"), null);
+            "maria", "maria@example.com", "Maria", "Papadopoulou", "CANDIDATE", false, true, "EMP_FULL_TIME", List.of("CAT_BACKEND"), null, null);
 
     @Test
     void registerReturns201AndTheNewCandidate() throws Exception {

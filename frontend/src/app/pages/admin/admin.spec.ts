@@ -50,7 +50,7 @@ describe('AdminPage', () => {
         {
           provide: LookupService,
           useValue: {
-            getCompanies: () => of([{ id: 7, name: 'Acme', description: null, website: null, cityIds: [] }]),
+            getCompanies: () => of([{ id: 7, name: 'Acme', description: null, website: null, cityIds: [], logo: null }]),
             getCodeList: () => of([]),
           },
         },

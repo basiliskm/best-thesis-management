@@ -17,6 +17,7 @@
   --gx-line: #e3e6ea;
   --gx-line-soft: #eef0f3;
   --gx-surface: #fff; /* κουτάκια μέσα σε κάρτες */
+  --gx-logo-bg: #fff; /* τα λογότυπα θέλουν λευκό φόντο και στα δύο θέματα */
   --gx-card-hover-shadow: 0 0.4rem 1rem rgb(44 60 180 / 14%);
   --gx-warn-bg: #fff8eb;
   --gx-warn-border: #f3d9a4;

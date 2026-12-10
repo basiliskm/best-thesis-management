@@ -17,14 +17,18 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/companies")
@@ -45,6 +49,30 @@ public class CompanyRestController {
     public ResponseEntity<CompanyProfileDTO> getCompany(@PathVariable Long id, @AuthenticationPrincipal User viewer)
             throws EntityNotFoundException {
         return ResponseEntity.ok(companyService.getProfile(id, viewer));
+    }
+
+    @Operation(summary = "Upload the company logo (its approved employers, or an admin)",
+            description = "PNG, JPEG or WebP, at most 2 MB. The answer's logo is the file name under GET /api/images/{name}.",
+            security = @SecurityRequirement(name = "Bearer Authentication"),
+            responses = {
+            @ApiResponse(responseCode = "200", description = "The company with the new logo"),
+            @ApiResponse(responseCode = "400", description = "Not an image, or too large",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "403", description = "Not an employer of this company",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    @PutMapping(value = "/{id}/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<CompanyProfileDTO> changeLogo(@PathVariable Long id, @RequestPart("file") MultipartFile file,
+                                                        @AuthenticationPrincipal User viewer)
+            throws EntityNotFoundException, EntityNotAuthorizedException, EntityInvalidArgumentException {
+        return ResponseEntity.ok(companyService.changeLogo(id, file, viewer));
+    }
+
+    @Operation(summary = "Remove the company logo", security = @SecurityRequirement(name = "Bearer Authentication"))
+    @DeleteMapping("/{id}/logo")
+    public ResponseEntity<CompanyProfileDTO> removeLogo(@PathVariable Long id, @AuthenticationPrincipal User viewer)
+            throws EntityNotFoundException, EntityNotAuthorizedException {
+        return ResponseEntity.ok(companyService.removeLogo(id, viewer));
     }
 
     @Operation(summary = "Edit a company (its approved employers, or an admin)",
