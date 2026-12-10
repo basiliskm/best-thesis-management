@@ -241,3 +241,8 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* Λίγο στενότερα κελιά: στα ελληνικά, έξι στήλες χωρούν χωρίς οριζόντια κύλιση. */
+.values-table > :not(caption) > * > * {
+  padding-inline: 0.3rem;
+}

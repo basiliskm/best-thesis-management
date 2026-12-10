@@ -86,6 +86,11 @@ export class CompanyFormPage {
       )
       .subscribe({
         next: ({ company, cities, sizes, sectors }) => {
+          // Όποιος δεν την επεξεργάζεται βλέπει τη σελίδα της, όχι τη φόρμα.
+          if (!company.editable) {
+            void this.router.navigate(['/companies', company.id], { replaceUrl: true });
+            return;
+          }
           this.cities.set(cities);
           this.sizes.set(sizes);
           this.sectorValues.set(sectors);

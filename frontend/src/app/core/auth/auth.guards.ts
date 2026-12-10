@@ -20,6 +20,11 @@ export function roleGuard(...roles: Role[]): CanActivateFn {
   };
 }
 
+// Νέα αγγελία μόνο όταν έχουν εγκριθεί η εταιρεία και η ένταξη του εργοδότη.
+export const publishGuard: CanActivateFn = () => {
+  return inject(AuthService).canPublish() || inject(Router).createUrlTree(['/jobs']);
+};
+
 export const guestGuard: CanActivateFn = () => {
   return !inject(AuthService).loggedIn() || inject(Router).createUrlTree(['/jobs']);
 };

@@ -29,6 +29,7 @@ describe('CompanyFormPage', () => {
   function render(
     options: {
       admin?: boolean;
+      profile?: typeof PROFILE;
       update?: () => ReturnType<CompanyService['update']>;
       uploadLogo?: () => ReturnType<CompanyService['uploadLogo']>;
     } = {},
@@ -43,7 +44,7 @@ describe('CompanyFormPage', () => {
         {
           provide: CompanyService,
           useValue: {
-            getProfile: () => of(PROFILE),
+            getProfile: () => of(options.profile ?? PROFILE),
             update,
             uploadLogo: vi.fn(options.uploadLogo ?? (() => of({ ...PROFILE, logo: 'new.png' }))),
             removeLogo: vi.fn(() => of({ ...PROFILE, logo: null })),
@@ -91,6 +92,13 @@ describe('CompanyFormPage', () => {
     refused.page.uploadLogo(image);
     refused.fixture.detectChanges();
     expect(refused.element.querySelector('app-image-upload [role="alert"]')?.textContent).toContain('PNG, JPG or WebP');
+  });
+
+  it('sends someone who cannot edit the company to its page, without the form', () => {
+    const { element, navigate } = render({ profile: { ...PROFILE, editable: false } });
+
+    expect(navigate).toHaveBeenCalledWith(['/companies', 7], { replaceUrl: true });
+    expect(element.querySelector('form')).toBeNull();
   });
 
   it('lets the admin change the tax number', () => {

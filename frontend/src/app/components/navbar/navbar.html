@@ -18,7 +18,8 @@
             </a>
           </li>
         }
-        @if (auth.user()?.company; as company) {
+        @let company = auth.user()?.company;
+        @if (company && company.membershipApproval === 'APPROVED') {
           <li class="nav-item">
             <a class="nav-link" [routerLink]="['/companies', company.id]" routerLinkActive="active">
               {{ 'nav.myCompany' | t }}

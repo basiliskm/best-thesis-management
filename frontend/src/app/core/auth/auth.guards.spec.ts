@@ -2,11 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
 
 import { Role } from '../../shared/interfaces/user';
-import { authGuard, guestGuard, roleGuard } from './auth.guards';
+import { authGuard, guestGuard, publishGuard, roleGuard } from './auth.guards';
 import { AuthService } from './auth.service';
 
 describe('route guards', () => {
-  function setUp(role: Role | null): void {
+  function setUp(role: Role | null, canPublish = true): void {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
@@ -16,6 +16,7 @@ describe('route guards', () => {
           useValue: {
             loggedIn: () => role !== null,
             hasRole: (...roles: Role[]) => role !== null && roles.includes(role),
+            canPublish: () => canPublish,
           },
         },
       ],
@@ -48,6 +49,14 @@ describe('route guards', () => {
     setUp('RECRUITER');
 
     expect(serialize(run(roleGuard('CANDIDATE')))).toBe('/jobs');
+  });
+
+  it('opens a new job only to an employer whose company and membership are approved', () => {
+    setUp('RECRUITER', false);
+    expect(serialize(run(publishGuard, '/jobs/new'))).toBe('/jobs');
+
+    setUp('RECRUITER', true);
+    expect(run(publishGuard, '/jobs/new')).toBe(true);
   });
 
   it('lets the right role through', () => {

@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { authGuard, guestGuard, roleGuard } from './core/auth/auth.guards';
+import { authGuard, guestGuard, publishGuard, roleGuard } from './core/auth/auth.guards';
 import { Home } from './pages/home/home';
 
 export const routes: Routes = [
@@ -28,7 +28,7 @@ export const routes: Routes = [
   {
     // Πριν από το jobs/:uuid, αλλιώς το «new» θα διαβαζόταν ως uuid.
     path: 'jobs/new',
-    canActivate: [roleGuard('RECRUITER')],
+    canActivate: [roleGuard('RECRUITER'), publishGuard],
     loadComponent: () => import('./pages/job-form/job-form').then((m) => m.JobFormPage),
   },
   {

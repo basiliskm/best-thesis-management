@@ -24,7 +24,6 @@ type Done = 'profile' | 'email' | 'password' | null;
   imports: [ReactiveFormsModule, TranslatePipe, CategoryChoice, ImageUpload, NewPasswordFields],
   providers: [EmailVerification],
   templateUrl: './account.html',
-  styleUrl: './account.css',
 })
 export class AccountPage {
   protected readonly auth = inject(AuthService);
