@@ -183,6 +183,51 @@ class EmployerSignupIntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
+    // οθόνη admin: αναζήτηση και δικαίωμα admin
+
+    @Test
+    void theAdminFindsAUserAndGivesAndTakesTheAdminRight() throws Exception {
+        String username = unique("sofia");
+        register(username, "Nova " + username, vat()).andExpect(status().isCreated());
+        String user = "Bearer " + token(username, PASSWORD);
+
+        String found = users("q=" + username.toUpperCase()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andReturn().getResponse().getContentAsString();
+        String uuid = JsonPath.read(found, "$.content[0].uuid");
+        users("role=RECRUITER&q=" + username + "@example").andExpect(jsonPath("$.totalElements").value(1));
+        users("role=CANDIDATE&q=" + username).andExpect(jsonPath("$.totalElements").value(0));
+        users("q=Eleni Markou").andExpect(jsonPath("$.content[*].username").value(org.hamcrest.Matchers.hasItem(username)));
+        users("q=%25").andExpect(jsonPath("$.totalElements").value(0));
+
+        mockMvc.perform(get("/api/users").header("Authorization", user)).andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/users/" + uuid + "/admin").header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.admin").value(true))
+                .andExpect(jsonPath("$.type").value("RECRUITER"));
+        mockMvc.perform(get("/api/users").header("Authorization", user)).andExpect(status().isOk());
+
+        String adminUuid = JsonPath.read(mockMvc.perform(get("/api/auth/me").header("Authorization", admin))
+                .andReturn().getResponse().getContentAsString(), "$.uuid");
+        mockMvc.perform(delete("/api/users/" + adminUuid + "/admin").header("Authorization", user))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("AdminInvalidArgument"));
+        mockMvc.perform(delete("/api/users/" + uuid + "/admin").header("Authorization", user))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("AdminInvalidArgument"));
+
+        mockMvc.perform(delete("/api/users/" + uuid + "/admin").header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.admin").value(false));
+        mockMvc.perform(get("/api/users").header("Authorization", user)).andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/users/" + UUID.randomUUID() + "/admin").header("Authorization", admin))
+                .andExpect(status().isNotFound());
+    }
+
+    private ResultActions users(String query) throws Exception {
+        return mockMvc.perform(get("/api/users?" + query).header("Authorization", admin));
+    }
+
     // βοηθητικά
 
     private static String unique(String prefix) {

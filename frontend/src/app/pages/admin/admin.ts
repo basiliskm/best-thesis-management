@@ -1,7 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Observable } from 'rxjs';
+import { Observable, debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorBody, apiErrorMessage } from '../../core/http/api-error';
@@ -48,6 +49,7 @@ export class AdminPage {
   // λογαριασμοί
   readonly role = signal<Role | null>(null);
   readonly users = signal<Page<User> | null>(null);
+  readonly search = inject(FormBuilder).nonNullable.control('');
 
   // νέος recruiter
   readonly companies = signal<Company[]>([]);
@@ -72,6 +74,9 @@ export class AdminPage {
 
   constructor() {
     this.loadUsers(0);
+    this.search.valueChanges
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
+      .subscribe(() => this.loadUsers(0));
     this.loadLookups();
     this.adminService.getApprovals().subscribe({
       next: (approvals) => this.pendingApprovals.set(approvals.companies.length + approvals.members.length),
@@ -93,7 +98,7 @@ export class AdminPage {
   }
 
   loadUsers(page: number): void {
-    this.adminService.getUsers(this.role(), page).subscribe({
+    this.adminService.getUsers(this.role(), page, this.search.value.trim()).subscribe({
       next: (users) => this.users.set(users),
       error: (error: unknown) => this.error.set(error),
     });
@@ -103,11 +108,25 @@ export class AdminPage {
     return this.auth.user()?.uuid === user.uuid;
   }
 
+  setAdmin(user: User, admin: boolean): void {
+    this.run(this.adminService.setAdmin(user.uuid, admin), (updated) => {
+      this.replace(updated);
+      this.notice.set({
+        key: admin ? 'admin.adminGranted' : 'admin.adminRevoked',
+        params: { name: `${updated.firstname} ${updated.lastname}` },
+      });
+    });
+  }
+
+  private replace(updated: User): void {
+    this.users.update((page) =>
+      page ? { ...page, content: page.content.map((u) => (u.uuid === updated.uuid ? updated : u)) } : page,
+    );
+  }
+
   setActive(user: User, active: boolean): void {
     this.run(this.adminService.setActive(user.uuid, active), (updated) => {
-      this.users.update((page) =>
-        page ? { ...page, content: page.content.map((u) => (u.uuid === updated.uuid ? updated : u)) } : page,
-      );
+      this.replace(updated);
       this.notice.set({
         key: active ? 'admin.activated' : 'admin.deactivated',
         params: { name: `${updated.firstname} ${updated.lastname}` },

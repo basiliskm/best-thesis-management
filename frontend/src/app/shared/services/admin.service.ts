@@ -31,16 +31,24 @@ export class AdminService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
 
-  getUsers(role: Role | null, page = 0, size = 20): Observable<Page<User>> {
+  getUsers(role: Role | null, page = 0, text = '', size = 20): Observable<Page<User>> {
     let params = new HttpParams().set('page', page).set('size', size);
     if (role) {
       params = params.set('role', role);
+    }
+    if (text) {
+      params = params.set('q', text);
     }
     return this.http.get<Page<User>>(`${this.apiUrl}/users`, { params });
   }
 
   createRecruiter(request: RecruiterRequest): Observable<User> {
     return this.http.post<User>(`${this.apiUrl}/users/recruiters`, request);
+  }
+
+  setAdmin(uuid: string, admin: boolean): Observable<User> {
+    const url = `${this.apiUrl}/users/${uuid}/admin`;
+    return admin ? this.http.put<User>(url, null) : this.http.delete<User>(url);
   }
 
   setActive(uuid: string, active: boolean): Observable<User> {

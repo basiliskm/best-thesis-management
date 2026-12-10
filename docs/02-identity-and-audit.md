@@ -645,3 +645,14 @@ Tests: `EmployerSignupIntegrationTest` (νέα εταιρεία, ένταξη μ
 - **Ιστορικό:** το `user_log` γράφει `PASSWORD_CHANGE` και `EMAIL_CHANGE`.
 - **API:** `PUT /api/account`, `PUT /api/account/password`, `POST /api/account/email/code`, και μετά
   `POST /api/auth/verifications/{id}` και `PUT /api/account/email`.
+
+## 18. Η οθόνη του admin
+
+- **Λογαριασμοί:** αναζήτηση στο όνομα, το username ή το email (`GET /api/users?q=`), μαζί με το
+  φίλτρο ρόλου. Οι ενέργειες είναι εικονίδια, με το όνομά τους στο hover: δικαίωμα admin (δίνω /
+  αφαιρώ) και ενεργοποίηση / απενεργοποίηση.
+- **Δικαίωμα admin:** `PUT` / `DELETE /api/users/{uuid}/admin`. Ο τύπος του χρήστη μένει ίδιος.
+  Κανείς δεν αλλάζει το δικό του δικαίωμα, ώστε να μένει πάντα ένας admin· ο admin
+  χωρίς τύπο (ο μόνιμος `admin`) δεν το χάνει. Και τα δύο → `AdminInvalidArgument`.
+- **Πότε ισχύει:** αμέσως, γιατί οι ρόλοι διαβάζονται από τη βάση σε κάθε αίτημα, όχι από το
+  token. Η μπάρα του χρήστη ενημερώνεται στο επόμενο login.

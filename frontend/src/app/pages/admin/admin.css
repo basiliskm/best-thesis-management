@@ -24,3 +24,22 @@
 .inactive-row > td {
   --bs-table-color-state: var(--bs-secondary-color);
 }
+
+.user-search {
+  position: relative;
+  flex: 1 1 14rem;
+  max-width: 22rem;
+}
+
+.user-search .material-symbols-outlined {
+  position: absolute;
+  top: 50%;
+  left: 0.6rem;
+  transform: translateY(-50%);
+  color: var(--gx-muted);
+  pointer-events: none;
+}
+
+.user-search input {
+  padding-left: 2rem;
+}

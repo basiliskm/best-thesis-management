@@ -289,6 +289,20 @@ FOLDERS = [
              save={EMPLOYER: 'token'}),
         step('The new token works', 'GET', '/api/auth/me', auth=EMPLOYER, check={'email': 'eleni.new.{{run}}@example.com'}),
     ]),
+    ('12. Administration', 'The admin searches the accounts by name, username or email, and gives or takes back the '
+                           'administrator right next to the user type. Nobody changes their own right.', [
+        step('Search the accounts', 'GET', '/api/users?q=eleni_{{run}}&page=0&size=20', auth=ADMIN,
+             save={'employerUuid': 'content.0.uuid'}, check={'totalElements': 1, 'content.0.admin': False}),
+        step('The employer cannot see the accounts', 'GET', '/api/users', auth=EMPLOYER, expect=403),
+        step('Make the employer an administrator', 'PUT', '/api/users/{{employerUuid}}/admin', auth=ADMIN,
+             check={'admin': True, 'type': 'RECRUITER'}),
+        step('Now the employer sees the accounts', 'GET', '/api/users?role=ADMIN&page=0&size=20', auth=EMPLOYER),
+        step('Nobody changes their own right', 'DELETE', '/api/users/{{employerUuid}}/admin', auth=EMPLOYER,
+             expect=400, code='AdminInvalidArgument'),
+        step('Take the right back', 'DELETE', '/api/users/{{employerUuid}}/admin', auth=ADMIN,
+             check={'admin': False, 'type': 'RECRUITER'}),
+        step('The employer is out again', 'GET', '/api/users', auth=EMPLOYER, expect=403),
+    ]),
 ]
 
 # Postman

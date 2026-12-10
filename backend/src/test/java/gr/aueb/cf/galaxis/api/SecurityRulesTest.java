@@ -74,7 +74,7 @@ class SecurityRulesTest {
         when(userDetailsService.loadUserByUuid(admin.getUuid().toString())).thenReturn(admin);
         when(userDetailsService.loadUserByUuid(candidate.getUuid().toString())).thenReturn(candidate);
         when(userDetailsService.loadUserByUuid(recruiter.getUuid().toString())).thenReturn(recruiter);
-        when(userService.getUsers(any(), any())).thenReturn(new PageDTO<>(List.of(), 0, 20, 0, 0));
+        when(userService.getUsers(any(), any(), any())).thenReturn(new PageDTO<>(List.of(), 0, 20, 0, 0));
     }
 
     private String bearer(User user) {

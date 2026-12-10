@@ -21,6 +21,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -40,13 +41,14 @@ import java.util.UUID;
 public class UserRestController {
     private final IUserService userService;
 
-    @Operation(summary = "All users, optionally of one role, paginated")
+    @Operation(summary = "All users, optionally of one role or matching a text (name, username, email), paginated")
     @GetMapping
     public ResponseEntity<PageDTO<UserReadOnlyDTO>> getUsers(
             @RequestParam(required = false) Role role,
+            @RequestParam(required = false) String q,
             @ParameterObject @PageableDefault(size = 20, sort = { "lastname", "firstname" }, direction = Sort.Direction.ASC)
             Pageable pageable) {
-        return ResponseEntity.ok(userService.getUsers(role, pageable));
+        return ResponseEntity.ok(userService.getUsers(role, q, pageable));
     }
 
     @Operation(summary = "Create a recruiter account, linked to a company")
@@ -61,6 +63,20 @@ public class UserRestController {
     public ResponseEntity<UserReadOnlyDTO> activate(@PathVariable UUID uuid, @AuthenticationPrincipal User admin)
             throws EntityNotFoundException, EntityInvalidArgumentException {
         return ResponseEntity.ok(userService.setActive(uuid, true, admin));
+    }
+
+    @Operation(summary = "Give a user the administrator right, next to their type")
+    @PutMapping("/{uuid}/admin")
+    public ResponseEntity<UserReadOnlyDTO> grantAdmin(@PathVariable UUID uuid, @AuthenticationPrincipal User admin)
+            throws EntityNotFoundException, EntityInvalidArgumentException {
+        return ResponseEntity.ok(userService.setAdmin(uuid, true, admin));
+    }
+
+    @Operation(summary = "Take the administrator right back; their type stays")
+    @DeleteMapping("/{uuid}/admin")
+    public ResponseEntity<UserReadOnlyDTO> revokeAdmin(@PathVariable UUID uuid, @AuthenticationPrincipal User admin)
+            throws EntityNotFoundException, EntityInvalidArgumentException {
+        return ResponseEntity.ok(userService.setAdmin(uuid, false, admin));
     }
 
     @Operation(summary = "Deactivate an account: it can no longer log in, and its tokens stop working")

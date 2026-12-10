@@ -6,6 +6,7 @@ import gr.aueb.cf.galaxis.authentication.LoginHistory;
 import gr.aueb.cf.galaxis.authentication.VerificationService;
 import gr.aueb.cf.galaxis.core.exceptions.EntityAlreadyExistsException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
+import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidStateException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityNotFoundException;
 import gr.aueb.cf.galaxis.core.exceptions.VerificationException;
 import gr.aueb.cf.galaxis.dto.CandidateRegisterDTO;
@@ -40,6 +41,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
@@ -142,11 +144,43 @@ public class UserService implements IUserService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageDTO<UserReadOnlyDTO> getUsers(Role role, Pageable pageable) {
-        Page<User> users = role == null
-                ? userRepository.findAllByIdNot(User.SYSTEM_ID, pageable)
-                : userRepository.findAllByRolesRole(role, pageable);
+    public PageDTO<UserReadOnlyDTO> getUsers(Role role, String text, Pageable pageable) {
+        Page<User> users;
+        if (text != null && !text.isBlank()) {
+            String pattern = "%" + text.strip().toLowerCase(Locale.ROOT)
+                    .replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+            users = userRepository.search(User.SYSTEM_ID, role, pattern, pageable);
+        } else {
+            users = role == null
+                    ? userRepository.findAllByIdNot(User.SYSTEM_ID, pageable)
+                    : userRepository.findAllByRolesRole(role, pageable);
+        }
         return PageDTO.of(users.map(mapper::mapToUserReadOnlyDTO));
+    }
+
+    @Override
+    @Transactional(rollbackFor = { EntityNotFoundException.class, EntityInvalidArgumentException.class })
+    public UserReadOnlyDTO setAdmin(UUID uuid, boolean admin, User actor)
+            throws EntityNotFoundException, EntityInvalidArgumentException {
+        User user = userRepository.findByUuid(uuid)
+                .filter(found -> !found.isSystem())
+                .orElseThrow(() -> new EntityNotFoundException("User", "User " + uuid + " not found"));
+
+        // Ο admin δεν αλλάζει το δικό του δικαίωμα, ώστε να μένει πάντα τουλάχιστον ένας.
+        if (user.equals(actor)) {
+            throw new EntityInvalidArgumentException("Admin", "You cannot change your own administrator right");
+        }
+        if (admin) {
+            user.grantAdmin();
+        } else {
+            try {
+                user.revokeAdmin();
+            } catch (EntityInvalidStateException e) {
+                throw new EntityInvalidArgumentException("Admin", e.getMessage());
+            }
+        }
+        log.info("User uuid={} admin={} by admin uuid={}", uuid, admin, actor.getUuid());
+        return mapper.mapToUserReadOnlyDTO(user);
     }
 
     @Override

@@ -35,7 +35,10 @@ public interface IUserService {
     UserReadOnlyDTO createRecruiter(RecruiterInsertDTO dto)
             throws EntityAlreadyExistsException, EntityInvalidArgumentException;
 
-    PageDTO<UserReadOnlyDTO> getUsers(Role role, Pageable pageable);
+    PageDTO<UserReadOnlyDTO> getUsers(Role role, String text, Pageable pageable);
+
+    UserReadOnlyDTO setAdmin(UUID uuid, boolean admin, User actor)
+            throws EntityNotFoundException, EntityInvalidArgumentException;
 
     UserReadOnlyDTO setActive(UUID uuid, boolean active, User actor)
             throws EntityNotFoundException, EntityInvalidArgumentException;
