@@ -58,7 +58,8 @@ class StandingUsersTest {
 
         List<User> users = saved(3);
         assertThat(users).extracting(User::getUsername).containsExactly("admin", "basiliskm", "stef");
-        assertThat(users).extracting(User::getRole).containsExactly(Role.ADMIN, Role.CANDIDATE, Role.CANDIDATE);
+        assertThat(users).extracting(User::getType).containsExactly(null, Role.CANDIDATE, Role.CANDIDATE);
+        assertThat(users).extracting(User::isAdmin).containsExactly(true, false, false);
         assertThat(users).allSatisfy(user ->
                 assertThat(encoder.matches(StandingUsers.PASSWORD, user.getCredential().getPasswordHash())).isTrue());
         assertThat(users.get(2).getEmploymentStatus()).isSameAs(fullTime);

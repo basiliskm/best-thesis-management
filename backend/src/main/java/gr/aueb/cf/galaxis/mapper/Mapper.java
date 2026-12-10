@@ -33,7 +33,8 @@ public class Mapper {
                 user.getEmail(),
                 user.getFirstname(),
                 user.getLastname(),
-                user.getRole() == null ? null : user.getRole().name(),
+                user.getType() == null ? null : user.getType().name(),
+                user.isAdmin(),
                 user.isActive(),
                 ucodeOf(user.getEmploymentStatus()),
                 user.getJobCategories().stream().map(CodeListValue::getUcode).toList());

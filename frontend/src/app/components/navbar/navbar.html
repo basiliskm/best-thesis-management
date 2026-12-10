@@ -35,7 +35,9 @@
       @if (auth.user(); as user) {
         <span class="navbar-text text-white small text-end lh-sm">
           <span class="d-block">{{ user.firstname }} {{ user.lastname }}</span>
-          <span class="d-block opacity-75">{{ 'role.' + user.role | t }}</span>
+          <span class="d-block opacity-75">
+            {{ (user.type ? 'role.' + user.type : 'role.ADMIN') | t }}@if (user.type && user.admin) { · {{ 'role.ADMIN' | t }} }
+          </span>
         </span>
         <button type="button" class="btn btn-sm btn-light d-flex align-items-center gap-1" (click)="logout()">
           <span class="material-symbols-outlined fs-6">logout</span>{{ 'nav.logout' | t }}

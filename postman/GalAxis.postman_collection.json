@@ -31,7 +31,7 @@
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
                   "pm.collectionVariables.set(\"adminToken\", body.token);",
-                  "pm.test(\"user.role is ADMIN\", () => pm.expect(body.user.role).to.eql(\"ADMIN\"));"
+                  "pm.test(\"user.admin is True\", () => pm.expect(body.user.admin).to.eql(true));"
                 ]
               }
             }
@@ -167,7 +167,8 @@
                 "exec": [
                   "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
                   "const body = pm.response.json();",
-                  "pm.test(\"role is RECRUITER\", () => pm.expect(body.role).to.eql(\"RECRUITER\"));",
+                  "pm.test(\"type is RECRUITER\", () => pm.expect(body.type).to.eql(\"RECRUITER\"));",
+                  "pm.test(\"admin is False\", () => pm.expect(body.admin).to.eql(false));",
                   "pm.test(\"username is recruiter_{{run}}\", () => pm.expect(body.username).to.eql(pm.variables.replaceIn(\"recruiter_{{run}}\")));",
                   "pm.test(\"active is True\", () => pm.expect(body.active).to.eql(true));"
                 ]
@@ -525,7 +526,8 @@
                 "exec": [
                   "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
                   "const body = pm.response.json();",
-                  "pm.test(\"role is CANDIDATE\", () => pm.expect(body.role).to.eql(\"CANDIDATE\"));",
+                  "pm.test(\"type is CANDIDATE\", () => pm.expect(body.type).to.eql(\"CANDIDATE\"));",
+                  "pm.test(\"admin is False\", () => pm.expect(body.admin).to.eql(false));",
                   "pm.test(\"username is maria_{{run}}\", () => pm.expect(body.username).to.eql(pm.variables.replaceIn(\"maria_{{run}}\")));"
                 ]
               }

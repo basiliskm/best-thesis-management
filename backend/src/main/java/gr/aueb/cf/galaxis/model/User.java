@@ -1,5 +1,6 @@
 package gr.aueb.cf.galaxis.model;
 
+import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidStateException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -96,8 +97,29 @@ public class User extends AbstractEntity implements UserDetails {
         return roles.stream().anyMatch(role -> role.getRole() == expected);
     }
 
-    public Role getRole() {
-        return roles.isEmpty() ? null : roles.getFirst().getRole();
+    public Role getType() {
+        return getRoles().stream().filter(Role::isUserType).findFirst().orElse(null);
+    }
+
+    public boolean isAdmin() {
+        return hasRole(Role.ADMIN);
+    }
+
+    public void grantAdmin() {
+        if (!isAdmin()) {
+            roles.add(new UserRole(this, Role.ADMIN));
+        }
+    }
+
+    public void revokeAdmin() throws EntityInvalidStateException {
+        if (getType() == null) {
+            throw new EntityInvalidStateException("User", "An administrator without a type cannot lose the right");
+        }
+        roles.removeIf(role -> role.getRole() == Role.ADMIN);
+    }
+
+    public String getAvatarPath() {
+        return details == null ? null : details.getAvatarPath();
     }
 
     public List<Role> getRoles() {

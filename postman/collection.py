@@ -37,7 +37,7 @@ FOLDERS = [
                          'ADMIN_PASSWORD of .env instead. The login accepts the username or the email.', [
         step('Log in as admin', 'POST', '/api/auth/login',
              body={'username': '{{adminEmail}}', 'password': '{{adminPassword}}'},
-             save={ADMIN: 'token'}, check={'user.role': 'ADMIN'},
+             save={ADMIN: 'token'}, check={'user.admin': True},
              pre="// A new suffix for every run, so that emails and names never collide.\n"
                  "pm.collectionVariables.set('run', Date.now().toString(36));",
              description='Every run of the collection starts here: it picks a new {{run}} suffix for emails and names.'),
@@ -49,7 +49,7 @@ FOLDERS = [
         step('Create a recruiter for the company', 'POST', '/api/users/recruiters', auth=ADMIN, expect=201,
              body={'username': 'recruiter_{{run}}', 'email': 'recruiter.{{run}}@example.com', 'password': '{{password}}',
                    'firstname': 'Anna', 'lastname': 'Recruiter', 'companyId': '{{companyId}}'},
-             check={'role': 'RECRUITER', 'username': 'recruiter_{{run}}', 'active': True}),
+             check={'type': 'RECRUITER', 'admin': False, 'username': 'recruiter_{{run}}', 'active': True}),
         step('Recruiter accounts', 'GET', '/api/users?role=RECRUITER&page=0&size=20', auth=ADMIN),
     ]),
     ('2. Accounts', 'A candidate signs up in three calls: the details ask for a code by email, the code gives a '
@@ -74,7 +74,7 @@ FOLDERS = [
              description='The right code gives a one-time token for the next call, valid for 15 minutes.'),
         step('Register as a candidate', 'POST', '/api/auth/register', expect=201,
              body={**SIGNUP, **PASSWORDS, 'verificationToken': '{{signupToken}}'},
-             check={'role': 'CANDIDATE', 'username': 'maria_{{run}}'}),
+             check={'type': 'CANDIDATE', 'admin': False, 'username': 'maria_{{run}}'}),
         step('The same username again', 'POST', '/api/auth/register', expect=409, code='UsernameAlreadyExists',
              body={**SIGNUP, 'email': 'maria.other.{{run}}@example.com', 'lastname': 'Other', **PASSWORDS,
                    'verificationToken': '{{signupToken}}'}),

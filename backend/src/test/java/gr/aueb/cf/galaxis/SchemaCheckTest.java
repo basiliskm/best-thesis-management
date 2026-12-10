@@ -156,4 +156,79 @@ class SchemaCheckTest {
         assertThatThrownBy(() -> jdbc.update("UPDATE job_postings SET work_mode_id = ? WHERE id = 1", roleValue))
                 .hasMessageContaining("not a value of list WORK_MODE");
     }
+
+    // V11
+
+    @Test
+    void existingUsersKeepTheirTypeAndCompaniesGetEmptyNewFields() {
+        // Τύπος = ο ρόλος που είχαν: τίποτα δεν μεταφέρεται, τίποτα δεν αλλάζει.
+        assertThat(jdbc.queryForList("""
+                SELECT v.ucode FROM user_roles r JOIN code_list_values v ON v.id = r.role_id
+                WHERE r.user_id IN (1, 2, 3) ORDER BY r.user_id""", String.class))
+                .containsExactly("ROLE_ADMIN", "ROLE_RECRUITER", "ROLE_CANDIDATE");
+        Map<String, Object> skroutz = jdbc.queryForMap(
+                "SELECT name, vat_number, email, phone, address, city, logo_path FROM companies WHERE id = 1");
+        assertThat(skroutz.get("name")).isEqualTo("Skroutz");
+        assertThat(skroutz).containsEntry("vat_number", null).containsEntry("logo_path", null).containsEntry("city", null);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM user_details WHERE avatar_path IS NOT NULL", Integer.class))
+                .isZero();
+    }
+
+    @Test
+    void aUserHasOneTypeAndTheAdminRightBesideIt() {
+        long admin = roleId("ROLE_ADMIN");
+        try {
+            // Ο εργοδότης (2) γίνεται και διαχειριστής: ο τύπος του μένει.
+            jdbc.update("INSERT INTO user_roles (user_id, role_id) VALUES (2, ?)", admin);
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM user_roles WHERE user_id = 2", Integer.class))
+                    .isEqualTo(2);
+
+            assertThatThrownBy(() -> jdbc.update("INSERT INTO user_roles (user_id, role_id) VALUES (2, ?)",
+                    roleId("ROLE_CANDIDATE")))
+                    .hasMessageContaining("either a candidate or an employer");
+            assertThatThrownBy(() -> jdbc.update("UPDATE user_roles SET role_id = ? WHERE user_id = 2 AND role_id = ?",
+                    roleId("ROLE_CANDIDATE"), admin))
+                    .hasMessageContaining("either a candidate or an employer");
+        } finally {
+            jdbc.update("DELETE FROM user_roles WHERE user_id = 2 AND role_id = ?", admin);
+        }
+    }
+
+    @Test
+    void aCompanyNameIsUniqueIgnoringCaseAccentsAndSpaces() {
+        try {
+            jdbc.update("INSERT INTO companies (name, email) VALUES ('  Galaxis   Labs ', ' Hello@GalAxis.GR ')");
+            assertThat(jdbc.queryForMap("SELECT name, email FROM companies WHERE name = 'Galaxis Labs'"))
+                    .containsEntry("name", "Galaxis Labs").containsEntry("email", "hello@galaxis.gr");
+
+            for (String twin : List.of("SKROUTZ", " skroutz ", "Skroútz", "galaxis    labs")) {
+                assertThatThrownBy(() -> jdbc.update("INSERT INTO companies (name) VALUES (?)", twin))
+                        .as(twin).hasMessageContaining("Duplicate entry");
+            }
+        } finally {
+            jdbc.update("DELETE FROM companies WHERE name = 'Galaxis Labs'");
+        }
+    }
+
+    @Test
+    void theVatNumberHasNineDigitsAndIsUnique() {
+        try {
+            jdbc.update("INSERT INTO companies (name, vat_number) VALUES ('Vat One', '094014201')");
+            // Πολλές εταιρείες χωρίς ΑΦΜ: οι παλιές δεν συγκρούονται.
+            jdbc.update("INSERT INTO companies (name) VALUES ('Vat None')");
+
+            assertThatThrownBy(() -> jdbc.update("INSERT INTO companies (name, vat_number) VALUES ('Vat Two', '094014201')"))
+                    .hasMessageContaining("Duplicate entry");
+            for (String wrong : List.of("12345678", "12345678A", "EL1234567")) {
+                assertThatThrownBy(() -> jdbc.update("INSERT INTO companies (name, vat_number) VALUES ('Vat Bad', ?)", wrong))
+                        .as(wrong).hasMessageContaining("ck_companies_vat");
+            }
+        } finally {
+            jdbc.update("DELETE FROM companies WHERE name IN ('Vat One', 'Vat None', 'Vat Two', 'Vat Bad')");
+        }
+    }
+
+    private static long roleId(String ucode) {
+        return jdbc.queryForObject("SELECT id FROM code_list_values WHERE ucode = ?", Long.class, ucode);
+    }
 }

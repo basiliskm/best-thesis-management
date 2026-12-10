@@ -25,7 +25,6 @@ export class AuthService {
 
   readonly user = this.currentUser.asReadonly();
   readonly loggedIn = computed(() => this.currentUser() !== null);
-  readonly role = computed<Role | null>(() => this.currentUser()?.role ?? null);
 
   token(): string | null {
     const token = read(TOKEN_STORAGE_KEY);
@@ -33,8 +32,8 @@ export class AuthService {
   }
 
   hasRole(...roles: Role[]): boolean {
-    const role = this.role();
-    return role !== null && roles.includes(role);
+    const user = this.currentUser();
+    return !!user && roles.some((role) => (role === 'ADMIN' ? user.admin : user.type === role));
   }
 
   login(username: string, password: string): Observable<User> {
@@ -118,11 +117,21 @@ function restoreUser(): User | null {
     return null;
   }
   try {
-    return JSON.parse(user) as User;
+    return withType(JSON.parse(user) as StoredUser);
   } catch {
     clearStorage();
     return null;
   }
+}
+
+type StoredUser = Omit<User, 'type' | 'admin'> & Partial<Pick<User, 'type' | 'admin'>> & { role?: Role };
+
+function withType(user: StoredUser): User {
+  if (user.admin !== undefined) {
+    return user as User;
+  }
+  const { role, ...rest } = user;
+  return { ...rest, type: role && role !== 'ADMIN' ? role : null, admin: role === 'ADMIN' };
 }
 
 export function isExpired(token: string): boolean {

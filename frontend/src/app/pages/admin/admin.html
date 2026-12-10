@@ -67,7 +67,12 @@
                       <td>{{ user.firstname }} {{ user.lastname }}</td>
                       <td>{{ user.username }}</td>
                       <td>{{ user.email }}</td>
-                      <td>{{ 'role.' + user.role | t }}</td>
+                      <td>
+                        {{ (user.type ? 'role.' + user.type : 'role.ADMIN') | t }}
+                        @if (user.type && user.admin) {
+                          <span class="gx-badge ms-1">{{ 'role.ADMIN' | t }}</span>
+                        }
+                      </td>
                       <td>
                         <span class="gx-badge" [class.account-active]="user.active" [class.account-inactive]="!user.active">
                           {{ (user.active ? 'admin.active' : 'admin.inactive') | t }}

@@ -36,6 +36,9 @@ public class UserDetail extends AbstractEntity {
     @JoinColumn(name = "employment_status_id")
     private CodeListValue employmentStatus;
 
+    @Column(name = "avatar_path", length = 255)
+    private String avatarPath;
+
     @Convert(converter = AccountStatusConverter.class)
     @Column(name = "active_id", nullable = false)
     private AccountStatus accountStatus;

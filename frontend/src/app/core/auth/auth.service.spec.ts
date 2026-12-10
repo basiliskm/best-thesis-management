@@ -13,7 +13,8 @@ const MARIA: User = {
   email: 'maria@example.com',
   firstname: 'Maria',
   lastname: 'P',
-  role: 'CANDIDATE',
+  type: 'CANDIDATE',
+  admin: false,
   active: true,
 };
 
@@ -96,6 +97,26 @@ describe('AuthService', () => {
     localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(MARIA));
 
     expect(create().auth.user()?.email).toBe('maria@example.com');
+  });
+
+  it('tells the type from the admin right, and the admin right sits beside a type', () => {
+    localStorage.setItem(TOKEN_STORAGE_KEY, fakeToken(3600));
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify({ ...MARIA, type: 'RECRUITER', admin: true }));
+    const { auth } = create();
+
+    expect(auth.hasRole('RECRUITER')).toBe(true);
+    expect(auth.hasRole('ADMIN')).toBe(true);
+    expect(auth.hasRole('CANDIDATE')).toBe(false);
+  });
+
+  it('reads a user saved before the type existed, so nobody has to log in again', () => {
+    const { type: _type, admin: _admin, ...old } = MARIA;
+    localStorage.setItem(TOKEN_STORAGE_KEY, fakeToken(3600));
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify({ ...old, role: 'ADMIN' }));
+    const { auth } = create();
+
+    expect(auth.user()).toMatchObject({ type: null, admin: true });
+    expect(auth.hasRole('ADMIN')).toBe(true);
   });
 
   it('forgets an expired session on start', () => {

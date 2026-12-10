@@ -8,7 +8,8 @@ public record UserReadOnlyDTO(
         String email,
         String firstname,
         String lastname,
-        String role,
+        String type,
+        boolean admin,
         boolean active,
         String employmentStatus,
         List<String> jobCategories

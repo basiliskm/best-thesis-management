@@ -1,12 +1,15 @@
 export type Role = 'CANDIDATE' | 'RECRUITER' | 'ADMIN';
 
+export type UserType = Exclude<Role, 'ADMIN'>;
+
 export interface User {
   uuid: string;
   username: string;
   email: string;
   firstname: string;
   lastname: string;
-  role: Role;
+  type: UserType | null;
+  admin: boolean;
   active: boolean;
   employmentStatus?: string | null;
   jobCategories?: string[];

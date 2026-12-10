@@ -199,7 +199,8 @@ class SecurityRulesTest {
         mockMvc.perform(get("/api/auth/me").header("Authorization", bearer(candidate)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("maria@example.com"))
-                .andExpect(jsonPath("$.role").value("CANDIDATE"));
+                .andExpect(jsonPath("$.type").value("CANDIDATE"))
+                .andExpect(jsonPath("$.admin").value(false));
     }
 
     // αγγελίες

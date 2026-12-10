@@ -18,7 +18,7 @@ describe('authInterceptor', () => {
     localStorage.setItem(TOKEN_STORAGE_KEY, token);
     localStorage.setItem(
       USER_STORAGE_KEY,
-      JSON.stringify({ uuid: 'u', email: 'm@example.com', firstname: 'M', lastname: 'P', role: 'CANDIDATE', active: true }),
+      JSON.stringify({ uuid: 'u', email: 'm@example.com', firstname: 'M', lastname: 'P', type: 'CANDIDATE', admin: false, active: true }),
     );
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({

@@ -253,7 +253,19 @@ URLs και στο `sub` του JWT), `firstname`, `lastname`.
 
 **user_roles**:
 - `user_id` (FK -> USERS) και `role_id` (λίστα APP_ROLES), με UNIQUE (`user_id`, `role_id`).
-- Το σχήμα επιτρέπει πολλούς ρόλους· η εφαρμογή σήμερα δίνει έναν.
+- Από το `V11` (10/12): **ένας τύπος** ανά χρήστη, `ROLE_CANDIDATE` (υποψήφιος) ή `ROLE_RECRUITER`
+  (εργοδότης), και το `ROLE_ADMIN` **ως δικαίωμα** δίπλα του. Ένας σκέτος διαχειριστής έχει μόνο
+  `ROLE_ADMIN`. Ο trigger `bi_user_roles` / `bu_user_roles` αρνείται δεύτερο τύπο.
+- Στο API: `type` (`CANDIDATE` / `RECRUITER` / `null`) και `admin` (true / false), αντί για ένα `role`.
+- Η εταιρεία του εργοδότη είναι στο `recruiter_profiles` (`company_id NOT NULL`)· ο υποψήφιος δεν
+  έχει γραμμή εκεί.
+
+**companies** (στήλες από το `V11`): `vat_number CHAR(9)` (ΑΦΜ, UNIQUE, CHECK 9 ψηφία, κενό στις
+παλιές εταιρείες), `email`, `phone`, `address`, `city`, `logo_path`. Το όνομα είναι μοναδικό χωρίς
+διάκριση πεζών-κεφαλαίων και τόνων (collation `utf8mb4_0900_ai_ci`), και ο trigger κόβει τα περιττά
+κενά, οπότε «Skroutz», « SKROUTZ » και «Skroútz» είναι η ίδια εταιρεία.
+
+**user_details.avatar_path** (από το `V11`): η εικόνα προφίλ, σχετικά με τον φάκελο των uploads.
 
 **user_log**:
 - `user_id` (FK, κενό) και `log_date DATETIME(6)`.
@@ -292,6 +304,7 @@ URLs και στο `sub` του JWT), `firstname`, `lastname`.
 | `V8__comments.sql` | σχόλιο σε κάθε πίνακα και κάθε στήλη |
 | `V9__verification_codes.sql` | ο πίνακας `verification_codes` και η λίστα `VERIFICATION_PURPOSE`, για τον κωδικό στο email (§12) |
 | `V10__user_job_categories.sql` | ο πίνακας `user_job_categories` (1 έως 3 ειδικότητες)· μεταφέρει το `user_details.job_category_id` και μετά το σβήνει, με νέους triggers στο `user_details` |
+| `V11__company_profile_avatar_and_user_type.sql` | ΑΦΜ, επικοινωνία, έδρα και λογότυπο στην εταιρεία· `avatar_path` στον χρήστη· ένας τύπος ανά χρήστη και ROLE_ADMIN ως δικαίωμα (triggers του `user_roles`), καθαρό όνομα εταιρείας (triggers του `companies`) |
 | `db/checks/schema_check.sql` | μόνο ανάγνωση. Βρίσκει πίνακες ή στήλες χωρίς σχόλιο, πίνακες χωρίς audit πεδία ή χωρίς trigger, και στήλες ENUM / CHECK με λίστα κειμένου. Κενό αποτέλεσμα = OK. Το τρέχει το `SchemaCheckTest` σε κάθε build. |
 
 Κανένα `id` δεν αλλάζει. Όλα τα FK των υπαρχόντων δεδομένων μένουν όπως είναι, και τα

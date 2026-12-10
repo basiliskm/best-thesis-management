@@ -30,6 +30,24 @@ public class Company extends AbstractEntity {
     @Column(length = 255)
     private String website;
 
+    @Column(name = "vat_number", unique = true, length = 9, columnDefinition = "CHAR(9)")
+    private String vatNumber;
+
+    @Column(length = 150)
+    private String email;
+
+    @Column(length = 30)
+    private String phone;
+
+    @Column(length = 255)
+    private String address;
+
+    @Column(length = 100)
+    private String city;
+
+    @Column(name = "logo_path", length = 255)
+    private String logoPath;
+
     public Company(String name, String description, String website) {
         this.name = name.strip();
         this.description = description;

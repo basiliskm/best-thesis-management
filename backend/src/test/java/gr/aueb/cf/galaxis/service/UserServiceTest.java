@@ -114,13 +114,14 @@ class UserServiceTest {
         ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(saved.capture());
         assertThat(saved.getValue().getPassword()).isEqualTo("{bcrypt}hash");
-        assertThat(saved.getValue().getRole()).isEqualTo(Role.CANDIDATE);
+        assertThat(saved.getValue().getType()).isEqualTo(Role.CANDIDATE);
+        assertThat(saved.getValue().isAdmin()).isFalse();
         assertThat(saved.getValue().isActive()).isTrue();
         verify(loginHistory).record(saved.getValue(), LoginEvent.SIGNUP, CLIENT);
 
         assertThat(result.username()).isEqualTo("maria.p");
         assertThat(result.email()).isEqualTo("maria@example.com");
-        assertThat(result.role()).isEqualTo("CANDIDATE");
+        assertThat(result.type()).isEqualTo("CANDIDATE");
         assertThat(result.employmentStatus()).isEqualTo("EMP_FULL_TIME");
         assertThat(result.jobCategories()).containsExactly("CAT_BACKEND");
 
@@ -201,7 +202,8 @@ class UserServiceTest {
 
         UserReadOnlyDTO result = userService.createRecruiter(recruiter(1L));
 
-        assertThat(result.role()).isEqualTo("RECRUITER");
+        assertThat(result.type()).isEqualTo("RECRUITER");
+        assertThat(result.admin()).isFalse();
         assertThat(result.username()).isEqualTo("anna");
         ArgumentCaptor<RecruiterProfile> profile = ArgumentCaptor.forClass(RecruiterProfile.class);
         verify(recruiterProfileRepository).save(profile.capture());

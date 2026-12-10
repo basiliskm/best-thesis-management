@@ -14,7 +14,8 @@ const ME: User = {
   email: 'admin@example.com',
   firstname: 'Ada',
   lastname: 'Admin',
-  role: 'ADMIN',
+  type: null,
+  admin: true,
   active: true,
 };
 const MARIA: User = {
@@ -23,7 +24,8 @@ const MARIA: User = {
   email: 'maria@example.com',
   firstname: 'Maria',
   lastname: 'P',
-  role: 'CANDIDATE',
+  type: 'CANDIDATE',
+  admin: false,
   active: true,
 };
 
@@ -34,7 +36,7 @@ describe('AdminPage', () => {
     const admin = {
       getUsers: vi.fn(() => of({ content: [ME, MARIA], page: 0, size: 20, totalElements: 2, totalPages: 1 })),
       setActive: vi.fn((uuid: string, active: boolean) => of({ ...MARIA, active })),
-      createRecruiter: vi.fn(() => of({ ...MARIA, uuid: 'u-3', email: 'anna@acme.example', role: 'RECRUITER' })),
+      createRecruiter: vi.fn(() => of({ ...MARIA, uuid: 'u-3', email: 'anna@acme.example', type: 'RECRUITER' })),
     };
     TestBed.configureTestingModule({
       imports: [AdminPage],

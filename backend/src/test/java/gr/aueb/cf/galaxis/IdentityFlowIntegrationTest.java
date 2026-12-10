@@ -286,7 +286,8 @@ class IdentityFlowIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.username").value(username))
                 .andExpect(jsonPath("$.email").value(username + "@example.com"))
-                .andExpect(jsonPath("$.role").value("CANDIDATE"))
+                .andExpect(jsonPath("$.type").value("CANDIDATE"))
+                .andExpect(jsonPath("$.admin").value(false))
                 .andExpect(jsonPath("$.employmentStatus").value("EMP_FULL_TIME"))
                 .andExpect(jsonPath("$.jobCategories[0]").value("CAT_BACKEND"))
                 .andExpect(jsonPath("$.jobCategories[1]").value("CAT_FRONTEND"));
