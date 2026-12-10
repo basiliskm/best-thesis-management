@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
@@ -43,12 +44,14 @@ describe('AdminPage', () => {
     TestBed.configureTestingModule({
       imports: [AdminPage],
       providers: [
+        provideRouter([]),
         { provide: AdminService, useValue: admin },
         { provide: AuthService, useValue: { user: () => ME, hasRole: () => true } },
         {
           provide: LookupService,
           useValue: {
-            getCompanies: () => of([{ id: 7, name: 'Acme', description: null, website: null }]),
+            getCompanies: () => of([{ id: 7, name: 'Acme', description: null, website: null, cityIds: [] }]),
+            getCodeList: () => of([]),
           },
         },
       ],
@@ -116,6 +119,8 @@ describe('AdminPage', () => {
     tab('Companies').click();
     fixture.detectChanges();
     expect(element.querySelector('#cat-name')).toBeNull();
+    expect(element.querySelector('a[href="/companies/7"]')?.textContent).toContain('Acme');
+    expect(element.querySelector('#c-vat')).not.toBeNull();
 
     tab('Lists').click();
     fixture.detectChanges();

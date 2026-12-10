@@ -1,0 +1,107 @@
+<a class="gx-back" [routerLink]="['/companies', id()]">
+  <span class="material-symbols-outlined">arrow_back</span>{{ 'companyForm.back' | t }}
+</a>
+
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="card">
+      <div class="card-body p-4">
+        <h1 class="h4 mb-4">{{ 'companyForm.title' | t }}</h1>
+
+        @if (loading()) {
+          <p class="text-body-secondary">{{ 'common.loading' | t }}</p>
+        } @else {
+          @if (errorMessage(); as message) {
+            <div class="alert alert-danger py-2" role="alert">{{ message }}</div>
+          }
+
+          @if (company()) {
+            <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+              <div class="row g-3">
+                <div class="col-md-8">
+                  <label class="form-label" for="name">{{ 'companyForm.name' | t }}</label>
+                  <input id="name" class="form-control" formControlName="name" [class.is-invalid]="invalid('name')" />
+                  <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label" for="vatNumber">{{ 'company.vatNumber' | t }}</label>
+                  <input id="vatNumber" class="form-control font-monospace" formControlName="vatNumber" inputmode="numeric"
+                         maxlength="9" [class.is-invalid]="invalid('vatNumber')"
+                         [attr.title]="vatLocked() ? ('companyForm.vatLocked' | t) : null" />
+                  <div class="invalid-feedback">{{ 'validation.vat' | t }}</div>
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label" for="cityId">{{ 'company.headOffice' | t }}</label>
+                  <select id="cityId" class="form-select" formControlName="cityId" [class.is-invalid]="invalid('cityId')">
+                    <option [ngValue]="null">—</option>
+                    @for (city of cityOptions(); track city.id) {
+                      <option [ngValue]="city.id">{{ name(city) }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="sizeId">{{ 'company.size' | t }}</label>
+                  <select id="sizeId" class="form-select" formControlName="sizeId" [class.is-invalid]="invalid('sizeId')">
+                    <option [ngValue]="null">—</option>
+                    @for (size of sizeOptions(); track size.id) {
+                      <option [ngValue]="size.id">{{ name(size) }}</option>
+                    }
+                  </select>
+                </div>
+
+                <div class="col-12">
+                  <app-category-choice legendId="sectors" label="company.sectors" [showIcons]="false" [max]="maxSectors"
+                                       [options]="sectorOptions()" [selected]="form.controls.sectorIds.value"
+                                       (selectedChange)="form.controls.sectorIds.setValue($event)" />
+                </div>
+                <div class="col-12">
+                  <app-category-choice legendId="offices" label="company.offices" [showIcons]="false" [max]="officeOptions().length"
+                                       [options]="officeOptions()" [selected]="form.controls.officeCityIds.value"
+                                       (selectedChange)="form.controls.officeCityIds.setValue($event)" />
+                </div>
+
+                <div class="col-12">
+                  <label class="form-label" for="description">{{ 'company.about' | t }}</label>
+                  <textarea id="description" class="form-control" rows="4" formControlName="description"></textarea>
+                </div>
+                <div class="col-12">
+                  <label class="form-label" for="mission">{{ 'company.mission' | t }}</label>
+                  <textarea id="mission" class="form-control" rows="3" formControlName="mission"></textarea>
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label" for="website">{{ 'company.website' | t }}</label>
+                  <input id="website" class="form-control" formControlName="website" placeholder="https://"
+                         [class.is-invalid]="invalid('website')" />
+                  <div class="invalid-feedback">{{ 'validation.url' | t }}</div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="email">{{ 'company.email' | t }}</label>
+                  <input id="email" type="email" class="form-control" formControlName="email"
+                         [class.is-invalid]="invalid('email')" />
+                  <div class="invalid-feedback">{{ 'validation.email' | t }}</div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="phone">{{ 'company.phone' | t }}</label>
+                  <input id="phone" type="tel" class="form-control" formControlName="phone"
+                         [class.is-invalid]="invalid('phone')" />
+                  <div class="invalid-feedback">{{ 'validation.phone' | t }}</div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="address">{{ 'company.address' | t }}</label>
+                  <input id="address" class="form-control" formControlName="address" />
+                </div>
+              </div>
+
+              <div class="d-flex justify-content-end gap-2 mt-4">
+                <a class="btn btn-outline-secondary" [routerLink]="['/companies', id()]">{{ 'common.cancel' | t }}</a>
+                <button type="submit" class="btn btn-gx" [disabled]="saving()">{{ 'companyForm.save' | t }}</button>
+              </div>
+            </form>
+          }
+        }
+      </div>
+    </div>
+  </div>
+</div>

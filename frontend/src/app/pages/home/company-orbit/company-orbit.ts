@@ -21,6 +21,7 @@ function media(query: string): boolean {
 })
 export class CompanyOrbit implements OnDestroy {
   readonly companies = input<Company[]>([]);
+  readonly placeLabel = input('');
 
   private readonly colors = computed(
     () => new Map(this.companies().map((company, index) => [company.id, PLANET_COLORS[index % PLANET_COLORS.length]])),

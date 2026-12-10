@@ -1,6 +1,7 @@
 import { Component, computed, input, model, output } from '@angular/core';
 
 import { TranslatePipe } from '../../core/i18n/i18n.pipes';
+import { MessageKey } from '../../core/i18n/messages.en';
 import { categoryIcon } from '../../shared/category-icons';
 
 export interface CategoryOption {
@@ -20,6 +21,8 @@ export class CategoryChoice {
   readonly max = input(3);
   readonly invalid = input(false);
   readonly legendId = input('category-choice');
+  readonly label = input<MessageKey>('register.jobCategories');
+  readonly showIcons = input(true);
   readonly selected = model<number[]>([]);
   readonly touched = output<void>();
 

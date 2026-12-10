@@ -54,6 +54,15 @@ export const routes: Routes = [
       import('./pages/application-detail/application-detail').then((m) => m.ApplicationDetailPage),
   },
   {
+    path: 'companies/:id',
+    loadComponent: () => import('./pages/company/company').then((m) => m.CompanyPage),
+  },
+  {
+    path: 'companies/:id/edit',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/company-form/company-form').then((m) => m.CompanyFormPage),
+  },
+  {
     path: 'admin',
     canActivate: [roleGuard('ADMIN')],
     loadComponent: () => import('./pages/admin/admin').then((m) => m.AdminPage),

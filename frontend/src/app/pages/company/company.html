@@ -1,0 +1,117 @@
+@if (loading()) {
+  <p class="text-body-secondary">{{ 'common.loading' | t }}</p>
+} @else if (errorMessage(); as message) {
+  <div class="alert alert-warning">{{ message }}</div>
+} @else if (company(); as company) {
+  <header class="company-hero gx-sky">
+    @if (planet(); as planet) {
+      <app-company-planet class="hero-planet" size="xl" [company]="planet" color="#2c3cb4" />
+    }
+    <div class="hero-text">
+      <h1 class="hero-name">{{ company.name }}</h1>
+      <p class="hero-meta">
+        @if (company.city) {
+          <span>{{ name(company.city) }}</span>
+        }
+        @if (company.size) {
+          <span>{{ name(company.size) }}</span>
+        }
+      </p>
+      @if (company.approval !== 'APPROVED') {
+        <span class="gx-badge gx-badge-count">{{ 'company.' + company.approval | t }}</span>
+      }
+    </div>
+    @if (company.editable) {
+      <a class="btn btn-light btn-sm hero-edit d-flex align-items-center gap-1" [routerLink]="['/companies', company.id, 'edit']">
+        <span class="material-symbols-outlined fs-6" aria-hidden="true">edit</span>{{ 'company.edit' | t }}
+      </a>
+    }
+  </header>
+
+  <div class="row g-4 mt-1">
+    <div class="col-lg-8 d-flex flex-column gap-4">
+      @if (company.description) {
+        <section class="card">
+          <div class="card-body p-4">
+            <h2 class="h5">{{ 'company.about' | t }}</h2>
+            <p class="mb-0 prose">{{ company.description }}</p>
+          </div>
+        </section>
+      }
+      @if (company.mission) {
+        <section class="card">
+          <div class="card-body p-4">
+            <h2 class="h5">{{ 'company.mission' | t }}</h2>
+            <p class="mb-0 prose">{{ company.mission }}</p>
+          </div>
+        </section>
+      }
+      <section class="card">
+        <div class="card-body p-4">
+          <h2 class="h5">{{ 'company.openJobs' | t }}</h2>
+          @if (company.openJobs.length) {
+            <ul class="list-unstyled jobs mb-0">
+              @for (job of company.openJobs; track job.uuid) {
+                <li>
+                  <a class="job" [routerLink]="auth.loggedIn() ? ['/jobs', job.uuid] : ['/login']">
+                    <span class="job-title">{{ job.title }}</span>
+                    <span class="job-meta">
+                      {{ job.location || '—' }} · {{ 'workMode.' + job.workMode | t }} · {{ 'employment.' + job.employmentType | t }}
+                    </span>
+                  </a>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="text-body-secondary mb-0">{{ 'company.noJobs' | t }}</p>
+          }
+        </div>
+      </section>
+    </div>
+
+    <aside class="col-lg-4">
+      <div class="card">
+        <div class="card-body p-4">
+          <dl class="facts mb-0">
+            @if (company.sectors.length) {
+              <dt>{{ 'company.sectors' | t }}</dt>
+              <dd class="d-flex flex-wrap gap-1">
+                @for (sector of company.sectors; track sector.id) {
+                  <span class="gx-badge">{{ name(sector) }}</span>
+                }
+              </dd>
+            }
+            @if (company.city) {
+              <dt>{{ 'company.headOffice' | t }}</dt>
+              <dd>{{ name(company.city) }}</dd>
+            }
+            @if (company.offices.length) {
+              <dt>{{ 'company.offices' | t }}</dt>
+              <dd>{{ names(company.offices) }}</dd>
+            }
+            @if (company.website) {
+              <dt>{{ 'company.website' | t }}</dt>
+              <dd><a [href]="company.website" target="_blank" rel="noopener">{{ host(company.website) }}</a></dd>
+            }
+            @if (company.email) {
+              <dt>{{ 'company.email' | t }}</dt>
+              <dd><a [href]="'mailto:' + company.email">{{ company.email }}</a></dd>
+            }
+            @if (company.phone) {
+              <dt>{{ 'company.phone' | t }}</dt>
+              <dd>{{ company.phone }}</dd>
+            }
+            @if (company.address) {
+              <dt>{{ 'company.address' | t }}</dt>
+              <dd>{{ company.address }}</dd>
+            }
+            @if (company.vatNumber) {
+              <dt>{{ 'company.vatNumber' | t }}</dt>
+              <dd class="font-monospace">{{ company.vatNumber }}</dd>
+            }
+          </dl>
+        </div>
+      </div>
+    </aside>
+  </div>
+}

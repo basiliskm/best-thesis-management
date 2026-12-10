@@ -9,6 +9,10 @@ import { Home } from './home';
 
 describe('Home', () => {
   function render(lookup: Partial<LookupService>) {
+    return renderFixture(lookup).nativeElement as HTMLElement;
+  }
+
+  function renderFixture(lookup: Partial<LookupService>) {
     localStorage.clear();
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -22,14 +26,45 @@ describe('Home', () => {
     TestBed.inject(I18nService).setLang('en');
     const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
-    return fixture.nativeElement as HTMLElement;
+    return fixture;
   }
+
+  it('a city on the map keeps only the companies with an office there, and links each to its page', () => {
+    const fixture = renderFixture({
+      getCategories: () => of([]),
+      getCodeList: () =>
+        of([
+          { id: 31, ucode: 'CITY_ATHENS', description: 'Athens', descriptionEl: null, icon: null, mapX: 60, mapY: 60 },
+          { id: 32, ucode: 'CITY_PATRAS', description: 'Patras', descriptionEl: null, icon: null, mapX: 20, mapY: 80 },
+        ]),
+      getCompanies: () =>
+        of([
+          { id: 1, name: 'Acme', description: null, website: null, cityIds: [31] },
+          { id: 2, name: 'Globex', description: null, website: null, cityIds: [31, 32] },
+        ]),
+    });
+    const page = fixture.nativeElement as HTMLElement;
+    const tiles = () => Array.from(page.querySelectorAll('.tile-name')).map((tile) => tile.textContent?.trim());
+    const chip = (label: string) =>
+      Array.from(page.querySelectorAll<HTMLButtonElement>('button.chip')).find((b) => b.textContent?.includes(label))!;
+
+    expect(tiles()).toEqual(['Acme', 'Globex']);
+    expect(page.querySelector('a[href="/companies/1"]')).toBeTruthy();
+
+    chip('Patras').click();
+    fixture.detectChanges();
+    expect(tiles()).toEqual(['Globex']);
+
+    chip('Patras').click();
+    fixture.detectChanges();
+    expect(tiles()).toEqual(['Acme', 'Globex']);
+  });
 
   it('lists the categories and companies from the backend', () => {
     const page = render({
       getCategories: () => of([{ id: 1, ucode: 'CAT_BACKEND', name: 'Backend', nameEl: null, icon: 'server' }]),
       getCompanies: () =>
-        of([{ id: 1, name: 'Acme', description: null, website: 'https://acme.example' }]),
+        of([{ id: 1, name: 'Acme', description: null, website: 'https://acme.example', cityIds: [] }]),
     });
 
     expect(page.textContent).toContain('Backend');

@@ -6,6 +6,8 @@ import gr.aueb.cf.galaxis.dto.ApplicationSummaryDTO;
 import gr.aueb.cf.galaxis.dto.CategoryReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.CodeListValueAdminDTO;
 import gr.aueb.cf.galaxis.dto.CodeListValueDTO;
+import gr.aueb.cf.galaxis.dto.CompanyJobDTO;
+import gr.aueb.cf.galaxis.dto.CompanyProfileDTO;
 import gr.aueb.cf.galaxis.dto.CompanyReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.InterviewReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.JobPostingReadOnlyDTO;
@@ -28,6 +30,7 @@ import gr.aueb.cf.galaxis.model.User;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Component
 public class Mapper {
@@ -82,7 +85,21 @@ public class Mapper {
     }
 
     public CompanyReadOnlyDTO mapToCompanyReadOnlyDTO(Company company) {
-        return new CompanyReadOnlyDTO(company.getId(), company.getName(), company.getDescription(), company.getWebsite());
+        return new CompanyReadOnlyDTO(company.getId(), company.getName(), company.getDescription(), company.getWebsite(),
+                company.getCityIds());
+    }
+
+    public CompanyProfileDTO mapToCompanyProfileDTO(Company company, boolean editable, List<JobPosting> openJobs) {
+        return new CompanyProfileDTO(company.getId(), company.getName(), company.getDescription(), company.getMission(),
+                company.getWebsite(), company.getEmail(), company.getPhone(), company.getAddress(),
+                company.getVatNumber(),
+                company.getCity() == null ? null : mapToCodeListValueDTO(company.getCity()),
+                company.getSize() == null ? null : mapToCodeListValueDTO(company.getSize()),
+                company.getSectors().stream().map(this::mapToCodeListValueDTO).toList(),
+                company.getOffices().stream().map(this::mapToCodeListValueDTO).toList(),
+                company.getApproval().name(), editable,
+                openJobs.stream().map(job -> new CompanyJobDTO(job.getUuid().toString(), job.getTitle(),
+                        job.getLocation(), job.getWorkMode().name(), job.getEmploymentType().name())).toList());
     }
 
     public CategoryReadOnlyDTO mapToCategoryReadOnlyDTO(CodeListValue category) {

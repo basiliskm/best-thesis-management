@@ -1,12 +1,14 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorBody, apiErrorMessage } from '../../core/http/api-error';
-import { TranslatePipe } from '../../core/i18n/i18n.pipes';
+import { LocalNamePipe, TranslatePipe } from '../../core/i18n/i18n.pipes';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { MessageKey } from '../../core/i18n/messages.en';
+import { CodeListValue } from '../../shared/interfaces/code-list';
 import { Company } from '../../shared/interfaces/company';
 import { Page } from '../../shared/interfaces/page';
 import { Role, User } from '../../shared/interfaces/user';
@@ -14,6 +16,7 @@ import { AdminService } from '../../shared/services/admin.service';
 import { LookupService } from '../../shared/services/lookup.service';
 import { PASSWORD_PATTERN } from '../../shared/password';
 import { USERNAME_PATTERN } from '../../shared/username';
+import { VAT_PATTERN, validVat } from '../../shared/vat';
 import { ApprovalsPanel } from './approvals/approvals';
 import { CodeLists } from './code-lists/code-lists';
 
@@ -23,7 +26,7 @@ const ROLES: Role[] = ['CANDIDATE', 'RECRUITER', 'ADMIN'];
 
 @Component({
   selector: 'app-admin',
-  imports: [ReactiveFormsModule, TranslatePipe, CodeLists, ApprovalsPanel],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, CodeLists, ApprovalsPanel],
   templateUrl: './admin.html',
   styleUrl: './admin.css',
 })
@@ -58,8 +61,11 @@ export class AdminPage {
   });
 
   // εταιρείες
+  readonly cities = signal<CodeListValue[]>([]);
   readonly companyForm = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(150)]],
+    vatNumber: ['', [Validators.required, Validators.pattern(VAT_PATTERN), validVat]],
+    cityId: [null as number | null],
     website: ['', [Validators.maxLength(255), Validators.pattern(/^https?:\/\/\S+$/)]],
     description: ['', Validators.maxLength(5000)],
   });
@@ -135,10 +141,12 @@ export class AdminPage {
       this.companyForm.markAllAsTouched();
       return;
     }
-    const { name, website, description } = this.companyForm.getRawValue();
+    const { name, vatNumber, cityId, website, description } = this.companyForm.getRawValue();
     this.run(
       this.adminService.createCompany({
         name: name.trim(),
+        vatNumber: vatNumber.trim(),
+        cityId,
         website: website.trim() || null,
         description: description.trim() || null,
       }),
@@ -155,6 +163,7 @@ export class AdminPage {
 
   private loadLookups(): void {
     this.lookupService.getCompanies().subscribe((companies) => this.companies.set(companies));
+    this.lookupService.getCodeList('CITY').subscribe((cities) => this.cities.set(cities));
   }
 
   private run<T>(

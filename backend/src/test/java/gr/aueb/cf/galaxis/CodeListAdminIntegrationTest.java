@@ -69,8 +69,8 @@ class CodeListAdminIntegrationTest {
 
         List<String> codes = JsonPath.read(body, "$[*].code");
         List<String> editable = JsonPath.read(body, "$[?(@.editable == true)].code");
-        assertThat(codes).hasSize(12).contains("APP_ROLES", "APPLICATION_STATUS", "CITY", "APPROVAL_STATUS");
-        assertThat(editable).containsExactly("CITY", "EMPLOYMENT_STATUS", "JOB_CATEGORY");
+        assertThat(codes).hasSize(14).contains("APP_ROLES", "APPLICATION_STATUS", "CITY", "APPROVAL_STATUS", "COMPANY_SIZE", "SECTOR");
+        assertThat(editable).containsExactly("CITY", "COMPANY_SIZE", "EMPLOYMENT_STATUS", "JOB_CATEGORY", "SECTOR");
 
         // Μια λίστα με enum φαίνεται, αλλά δεν αλλάζει.
         mockMvc.perform(get("/api/code-lists/APP_ROLES/values").header("Authorization", admin))

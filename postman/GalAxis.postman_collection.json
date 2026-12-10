@@ -107,6 +107,17 @@
           "name": "Create a company",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const digits = Array.from({ length: 8 }, () => Math.floor(Math.random() * 10));",
+                  "const sum = digits.reduce((total, d, i) => total + d * 2 ** (8 - i), 0);",
+                  "pm.collectionVariables.set('vatNumber', digits.join('') + (sum % 11) % 10);"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -148,13 +159,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman Co {{run}}\",\n  \"website\": \"https://postman.example\",\n  \"description\": \"Created by the Postman collection\"\n}",
+              "raw": "{\n  \"name\": \"Postman Co {{run}}\",\n  \"vatNumber\": \"{{vatNumber}}\",\n  \"website\": \"https://postman.example\",\n  \"description\": \"Created by the Postman collection\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "Every new company needs a valid tax number (AFM); the pre-request script makes one."
           }
         },
         {
@@ -3387,6 +3399,327 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"title\": \"Go Developer {{run}}\",\n  \"description\": \"Go, gRPC.\",\n  \"categoryId\": {{categoryId}},\n  \"workMode\": \"REMOTE\",\n  \"employmentType\": \"FULL_TIME\",\n  \"openings\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Company page",
+      "description": "Every approved company has a public page: description, mission, size, sectors, head office and other offices, contact details and its open jobs. Its approved employers and the admins edit it; only an admin changes a tax number that exists. The home map finds a company in its head office and in its offices (cityIds of GET /api/companies).",
+      "item": [
+        {
+          "name": "Company sizes (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set(\"sizeId\", body[1].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/code-lists/COMPANY_SIZE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "code-lists",
+                "COMPANY_SIZE"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Sectors (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set(\"sectorId\", body[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/code-lists/SECTOR",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "code-lists",
+                "SECTOR"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Cities (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set(\"officeCityId\", body[1].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/code-lists/CITY",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "code-lists",
+                "CITY"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "The page of the company (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"name is Orbit {{run}}\", () => pm.expect(body.name).to.eql(pm.variables.replaceIn(\"Orbit {{run}}\")));",
+                  "pm.test(\"approval is APPROVED\", () => pm.expect(body.approval).to.eql(\"APPROVED\"));",
+                  "pm.test(\"editable is False\", () => pm.expect(body.editable).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/companies/{{pendingCompanyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "companies",
+                "{{pendingCompanyId}}"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "The employer edits it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"mission is Make developers happy.\", () => pm.expect(body.mission).to.eql(\"Make developers happy.\"));",
+                  "pm.test(\"editable is True\", () => pm.expect(body.editable).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/api/companies/{{pendingCompanyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "companies",
+                "{{pendingCompanyId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Orbit {{run}}\",\n  \"vatNumber\": \"{{vatNumber}}\",\n  \"description\": \"Developer tools.\",\n  \"mission\": \"Make developers happy.\",\n  \"website\": \"https://orbit.example\",\n  \"email\": \"hello@orbit.example\",\n  \"phone\": \"+30 210 0000000\",\n  \"address\": \"Panepistimiou 1\",\n  \"cityId\": {{signupCityId}},\n  \"sizeId\": {{sizeId}},\n  \"sectorIds\": [\n    {{sectorId}}\n  ],\n  \"officeCityIds\": [\n    {{officeCityId}}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "An employer does not change the tax number",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const digits = Array.from({ length: 8 }, () => Math.floor(Math.random() * 10));",
+                  "const sum = digits.reduce((total, d, i) => total + d * 2 ** (8 - i), 0);",
+                  "pm.collectionVariables.set('vatNumber', digits.join('') + (sum % 11) % 10);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error code VatNumberInvalidArgument\", () => pm.expect(body.code).to.eql(\"VatNumberInvalidArgument\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/api/companies/{{pendingCompanyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "companies",
+                "{{pendingCompanyId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Orbit {{run}}\",\n  \"vatNumber\": \"{{vatNumber}}\",\n  \"sectorIds\": [],\n  \"officeCityIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Another company's employer cannot edit it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error code CompanyNotAuthorized\", () => pm.expect(body.code).to.eql(\"CompanyNotAuthorized\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/api/companies/{{pendingCompanyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "companies",
+                "{{pendingCompanyId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{recruiterToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Orbit {{run}}\",\n  \"sectorIds\": [],\n  \"officeCityIds\": []\n}",
               "options": {
                 "raw": {
                   "language": "json"

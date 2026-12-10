@@ -28,9 +28,12 @@
                   </svg>
                 </a>
               }
-              <a class="btn btn-gx spotlight-jobs" routerLink="/jobs" [queryParams]="{ q: company.name }">
-                {{ 'home.companyJobs' | t }}
-              </a>
+              <div class="d-flex flex-wrap gap-2 spotlight-jobs">
+                <a class="btn btn-gx" [routerLink]="['/companies', company.id]">{{ 'home.companyPage' | t }}</a>
+                <a class="btn btn-outline-secondary" routerLink="/jobs" [queryParams]="{ q: company.name }">
+                  {{ 'home.companyJobs' | t }}
+                </a>
+              </div>
             </div>
           }
         </article>
@@ -58,6 +61,8 @@
         </ul>
       </div>
     </div>
+  } @else if (placeLabel()) {
+    <p class="text-body-secondary">{{ 'home.noCompaniesIn' | t: { city: placeLabel() } }}</p>
   } @else {
     <p class="text-body-secondary">{{ 'home.noCompanies' | t }}</p>
   }

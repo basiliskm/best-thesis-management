@@ -6,8 +6,8 @@ import { Company } from '../../../shared/interfaces/company';
 import { CompanyOrbit } from './company-orbit';
 
 const COMPANIES: Company[] = [
-  { id: 1, name: 'Acme', description: 'Software house', website: 'https://www.acme.example/careers' },
-  { id: 2, name: 'Globex', description: null, website: null },
+  { id: 1, name: 'Acme', description: 'Software house', website: 'https://www.acme.example/careers', cityIds: [] },
+  { id: 2, name: 'Globex', description: null, website: null, cityIds: [] },
 ];
 
 describe('CompanyOrbit', () => {
@@ -29,7 +29,8 @@ describe('CompanyOrbit', () => {
 
     expect(spotlightName(page)).toBe('Acme');
     expect(page.querySelector('.spotlight-link')?.textContent).toContain('acme.example');
-    expect(page.querySelector('.spotlight-jobs')?.getAttribute('href')).toBe('/jobs?q=Acme');
+    expect(page.querySelector('.spotlight-jobs a[href="/jobs?q=Acme"]')).toBeTruthy();
+    expect(page.querySelector('.spotlight-jobs a[href="/companies/1"]')?.textContent).toContain('Company page');
     expect(page.querySelectorAll('.tile')).toHaveLength(2);
   });
 

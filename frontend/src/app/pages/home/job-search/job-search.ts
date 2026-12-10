@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
+import { outputFromObservable } from '@angular/core/rxjs-interop';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Params, Router, RouterLink } from '@angular/router';
@@ -48,6 +49,7 @@ export class JobSearch {
   });
 
   readonly where = toSignal(this.form.controls.where.valueChanges, { initialValue: this.form.controls.where.value });
+  readonly whereChange = outputFromObservable(this.form.controls.where.valueChanges);
 
   readonly whereLabel = computed(() => this.places().find((place) => place.id === this.where())?.label ?? '');
 

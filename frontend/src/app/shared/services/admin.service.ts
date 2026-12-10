@@ -20,6 +20,8 @@ export interface RecruiterRequest {
 
 export interface CompanyRequest {
   name: string;
+  vatNumber: string;
+  cityId: number | null;
   description: string | null;
   website: string | null;
 }

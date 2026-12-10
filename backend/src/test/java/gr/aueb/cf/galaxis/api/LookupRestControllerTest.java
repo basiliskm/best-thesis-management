@@ -49,7 +49,7 @@ class LookupRestControllerTest {
     @Test
     void companiesAreReturnedAsJson() throws Exception {
         when(lookupService.getAllCompanies()).thenReturn(List.of(
-                new CompanyReadOnlyDTO(1L, "Acme", "Software house", "https://acme.example")));
+                new CompanyReadOnlyDTO(1L, "Acme", "Software house", "https://acme.example", List.of(5L))));
 
         mockMvc.perform(get("/api/companies"))
                 .andExpect(status().isOk())
@@ -63,6 +63,15 @@ class LookupRestControllerTest {
                         .content("{\"name\": \"Acme\", \"website\": \"acme\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.website").exists());
+        verify(lookupService, never()).createCompany(any());
+    }
+
+    @Test
+    void aNewCompanyNeedsAValidTaxNumber() throws Exception {
+        mockMvc.perform(post("/api/companies").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\": \"Acme\", \"vatNumber\": \"123456789\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.vatNumber").exists());
         verify(lookupService, never()).createCompany(any());
     }
 

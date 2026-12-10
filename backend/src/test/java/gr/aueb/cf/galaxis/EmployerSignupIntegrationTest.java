@@ -205,6 +205,133 @@ class EmployerSignupIntegrationTest {
         }
     }
 
+    // το προφίλ της εταιρείας
+
+    @Test
+    void theEmployerFillsInTheProfileOfTheirPendingCompany() throws Exception {
+        String username = unique("katerina");
+        String vat = vat();
+        long id = companyId(register(username, "Nebula Soft " + username, vat).andExpect(status().isCreated()));
+        String employer = "Bearer " + token(username, PASSWORD);
+
+        mockMvc.perform(get("/api/companies/" + id)).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/companies/" + id).header("Authorization", employer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.approval").value("PENDING"))
+                .andExpect(jsonPath("$.editable").value(true));
+
+        update(employer, id, profileJson("Nebula Soft " + username, vat, "SIZE_11_50",
+                List.of("SEC_SOFTWARE", "SEC_FINTECH"), List.of("CITY_THESSALONIKI", "CITY_ATHENS")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mission").value("Tools for developers"))
+                .andExpect(jsonPath("$.size.ucode").value("SIZE_11_50"))
+                .andExpect(jsonPath("$.sectors[*].ucode").value(org.hamcrest.Matchers.contains("SEC_SOFTWARE", "SEC_FINTECH")))
+                // η έδρα (Αθήνα) δεν γράφεται δεύτερη φορά στα γραφεία
+                .andExpect(jsonPath("$.offices[*].ucode").value(org.hamcrest.Matchers.contains("CITY_THESSALONIKI")));
+
+        update(employer, id, profileJson("Nebula Soft " + username, vat(), null, List.of(), List.of()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VatNumberInvalidArgument"));
+
+        mockMvc.perform(put("/api/approvals/companies/" + id + "/approve").header("Authorization", admin))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/companies/" + id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.editable").value(false))
+                .andExpect(jsonPath("$.sectors.length()").value(2));
+        String companies = mockMvc.perform(get("/api/companies")).andReturn().getResponse().getContentAsString();
+        List<Integer> cityIds = JsonPath.read(companies, "$[?(@.id == " + id + ")].cityIds[*]");
+        assertThat(cityIds).containsExactly((int) valueId("CITY_ATHENS"), (int) valueId("CITY_THESSALONIKI"));
+    }
+
+    @Test
+    void onlyApprovedEmployersOfTheCompanyAndAdminsEditIt() throws Exception {
+        String owner = unique("ioanna");
+        String vat = vat();
+        long id = companyId(register(owner, "Comet Data " + owner, vat).andExpect(status().isCreated()));
+        mockMvc.perform(put("/api/approvals/companies/" + id + "/approve").header("Authorization", admin))
+                .andExpect(status().isNoContent());
+
+        String joiner = unique("petros");
+        register(joiner, "Comet Data " + owner, vat).andExpect(status().isCreated());
+        String stranger = unique("dimitra");
+        register(stranger, "Quasar " + stranger, vat()).andExpect(status().isCreated());
+
+        String body = profileJson("Comet Data " + owner, vat, null, List.of(), List.of());
+        update("Bearer " + token(joiner, PASSWORD), id, body).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("CompanyNotAuthorized"));
+        update("Bearer " + token(stranger, PASSWORD), id, body).andExpect(status().isForbidden());
+        update("Bearer " + token("basiliskm", StandingUsers.PASSWORD), id, body).andExpect(status().isForbidden());
+        update("Bearer " + token(owner, PASSWORD), id, body).andExpect(status().isOk());
+    }
+
+    @Test
+    void theAdminChangesTheTaxNumberAndTheRulesHold() throws Exception {
+        String username = unique("alexis");
+        long id = companyId(register(username, "Pulsar " + username, vat()).andExpect(status().isCreated()));
+        String other = unique("sofia");
+        String takenVat = vat();
+        register(other, "Andromeda " + other, takenVat).andExpect(status().isCreated());
+
+        String newVat = vat();
+        update(admin, id, profileJson("Pulsar " + username, newVat, null, List.of(), List.of()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.vatNumber").value(newVat));
+        update(admin, id, profileJson("Pulsar " + username, takenVat, null, List.of(), List.of()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("VatNumberAlreadyExists"));
+        update(admin, id, profileJson("Andromeda " + other, newVat, null, List.of(), List.of()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CompanyAlreadyExists"));
+        update(admin, id, profileJson("Pulsar " + username, newVat, "CITY_PATRAS", List.of(), List.of()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("SizeInvalidArgument"));
+        update(admin, id, profileJson("Pulsar " + username, newVat, null,
+                List.of("SEC_SOFTWARE", "SEC_ECOMMERCE", "SEC_FINTECH", "SEC_HEALTH", "SEC_GAMING", "SEC_MEDIA"), List.of()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.sectorIds").exists());
+    }
+
+    @Test
+    void aNewCompanyOfTheAdminNeedsATaxNumber() throws Exception {
+        String name = "Galileo " + unique("co");
+        mockMvc.perform(post("/api/companies").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\": \"%s\"}".formatted(name)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.vatNumber").exists());
+        String vat = vat();
+        mockMvc.perform(post("/api/companies").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\": \"%s\", \"vatNumber\": \"%s\", \"cityId\": %d}"
+                                .formatted(name, vat, valueId("CITY_PATRAS"))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.cityIds[0]").value((int) valueId("CITY_PATRAS")));
+        mockMvc.perform(post("/api/companies").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\": \"%s 2\", \"vatNumber\": \"%s\"}".formatted(name, vat)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("VatNumberAlreadyExists"));
+    }
+
+    private long companyId(ResultActions registered) throws Exception {
+        return ((Number) JsonPath.read(registered.andReturn().getResponse().getContentAsString(), "$.company.id"))
+                .longValue();
+    }
+
+    private String profileJson(String name, String vat, String size, List<String> sectors, List<String> offices) {
+        String sectorIds = String.join(", ", sectors.stream().map(ucode -> String.valueOf(valueId(ucode))).toList());
+        String officeIds = String.join(", ", offices.stream().map(ucode -> String.valueOf(valueId(ucode))).toList());
+        return """
+                {"name": "%s", "vatNumber": "%s", "description": "Developer tools", "mission": "Tools for developers",
+                 "website": "https://example.com", "email": "hello@example.com", "phone": "+30 210 0000000",
+                 "address": "Panepistimiou 1", "cityId": %d, "sizeId": %s, "sectorIds": [%s], "officeCityIds": [%s]}
+                """.formatted(name, vat, valueId("CITY_ATHENS"), size == null ? "null" : valueId(size), sectorIds,
+                officeIds);
+    }
+
+    private ResultActions update(String token, long id, String body) throws Exception {
+        return mockMvc.perform(put("/api/companies/" + id).header("Authorization", token)
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
     private long valueId(String ucode) {
         return jdbc.queryForObject("SELECT id FROM code_list_values WHERE ucode = ?", Long.class, ucode);
     }

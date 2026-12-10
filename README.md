@@ -105,6 +105,8 @@ Access is checked at two levels:
 | `POST /api/categories`, `POST /api/companies` | admins |
 | `GET /api/users`, `POST /api/users/recruiters`, `PUT /api/users/{uuid}/activate`, `/deactivate` | admins |
 | `GET /api/approvals`, `PUT /api/approvals/companies/{id}/approve`, `/reject`, `PUT /api/approvals/members/{uuid}/approve`, `/reject` | admins |
+| `GET /api/companies/{id}` (profile and open jobs) | everyone, for approved companies; its employers and admins otherwise |
+| `PUT /api/companies/{id}` | the company's approved employers, or admins (only admins change an existing tax number) |
 | `GET /api/jobs` (filters `q`, `categoryId`, `companyId`, `workMode`, `employmentType`, `location`, `status`, `mine`; paging and sorting) | everyone logged in |
 | `GET /api/jobs/{uuid}` (for a candidate, with their own application if there is one) | everyone logged in |
 | `POST /api/jobs`, `PUT /api/jobs/{uuid}`, `DELETE /api/jobs/{uuid}` (drafts only) | recruiters, on their company's postings |
@@ -170,6 +172,7 @@ A posting or application that someone may not see returns **404**, not 403, so i
 | `/jobs/new`, `/jobs/:uuid/edit` | recruiter | the posting form. A new posting is a draft until it is published; the openings cannot drop below the hires and open offers |
 | `/applications/mine` | candidate | my applications and where each one stands |
 | `/applications/:uuid` | candidate, recruiter | the application: history, interviews, CV, and only the actions the server says are allowed now |
+| `/companies/:id`, `/companies/:id/edit` | everyone / its employers and admins | the company page: description, mission, size, sectors, head office and offices, contact details and open jobs; and its editing |
 | `/admin` | admin | accounts per role with activate / deactivate (never your own), new recruiters for a company, companies and categories. No applications: admins manage accounts, not hiring |
 
 - **The buttons come from the server.** Every application carries `availableActions` for the side asking. The screen never repeats the state machine, so it cannot offer a move the backend would refuse.
@@ -238,7 +241,7 @@ The repository tests start a real MySQL with Testcontainers. Without Docker they
 
 ## Postman
 
-[postman/](postman/) holds a collection of 70 requests that walks through the whole API in order: the admin creates a company and a recruiter, a candidate signs up with the code from the email, the recruiter publishes a job, the candidate applies with [sample-cv.pdf](postman/sample-cv.pdf), and the application goes through screening, an interview and an offer until the job is filled. Then a folder checks what each role may not do (401, 403, 404), and the last two log out and set a new password. The last two folders edit the value lists and sign up an employer whose new company the admin approves. The email codes are read from Mailpit, so it must be running (`docker compose up -d`).
+[postman/](postman/) holds a collection of 77 requests that walks through the whole API in order: the admin creates a company and a recruiter, a candidate signs up with the code from the email, the recruiter publishes a job, the candidate applies with [sample-cv.pdf](postman/sample-cv.pdf), and the application goes through screening, an interview and an offer until the job is filled. Then a folder checks what each role may not do (401, 403, 404), and the last two log out and set a new password. The last folders edit the value lists, sign up an employer whose new company the admin approves, and edit that company's page. The email codes are read from Mailpit, so it must be running (`docker compose up -d`).
 
 1. Import `GalAxis.postman_collection.json` and `GalAxis.local.postman_environment.json`, and choose the **GalAxis local** environment.
 2. The environment already holds the standing admin (`admin@galaxis.local`, `Admin12345!`). With `STANDING_USERS=false`, set `adminEmail` and `adminPassword` to `ADMIN_EMAIL` and `ADMIN_PASSWORD` of `.env`.

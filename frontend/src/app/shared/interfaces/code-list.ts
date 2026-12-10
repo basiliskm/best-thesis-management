@@ -8,7 +8,7 @@ export interface CodeListValue {
   mapY: number | null;
 }
 
-export type CodeListCode = 'EMPLOYMENT_STATUS' | 'JOB_CATEGORY' | 'CITY';
+export type CodeListCode = 'EMPLOYMENT_STATUS' | 'JOB_CATEGORY' | 'CITY' | 'COMPANY_SIZE' | 'SECTOR';
 
 export const LISTS_WITH_ICON: readonly string[] = ['JOB_CATEGORY'];
 export const LISTS_ON_THE_MAP: readonly string[] = ['CITY'];

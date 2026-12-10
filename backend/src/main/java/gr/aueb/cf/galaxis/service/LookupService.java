@@ -1,6 +1,7 @@
 package gr.aueb.cf.galaxis.service;
 
 import gr.aueb.cf.galaxis.core.exceptions.EntityAlreadyExistsException;
+import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
 import gr.aueb.cf.galaxis.dto.CategoryInsertDTO;
 import gr.aueb.cf.galaxis.dto.CategoryReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.CompanyInsertDTO;
@@ -64,12 +65,19 @@ public class LookupService implements ILookupService {
     }
 
     @Override
-    @Transactional(rollbackFor = EntityAlreadyExistsException.class)
-    public CompanyReadOnlyDTO createCompany(CompanyInsertDTO dto) throws EntityAlreadyExistsException {
-        if (companyRepository.existsByNameIgnoreCase(dto.name().strip())) {
+    @Transactional(rollbackFor = { EntityAlreadyExistsException.class, EntityInvalidArgumentException.class })
+    public CompanyReadOnlyDTO createCompany(CompanyInsertDTO dto)
+            throws EntityAlreadyExistsException, EntityInvalidArgumentException {
+        if (companyRepository.existsByNameIgnoreCase(dto.name().strip().replaceAll("\\s+", " "))) {
             throw new EntityAlreadyExistsException("Company", "Company " + dto.name() + " already exists");
         }
-        Company company = companyRepository.save(new Company(dto.name(), dto.description(), dto.website()));
+        if (companyRepository.findByVatNumber(dto.vatNumber()).isPresent()) {
+            throw new EntityAlreadyExistsException("VatNumber", "Tax number " + dto.vatNumber() + " is taken");
+        }
+        CodeListValue city = dto.cityId() == null ? null
+                : codeListService.requireActiveValue(dto.cityId(), CodeLists.CITY, "City");
+        Company company = companyRepository.save(
+                new Company(dto.name(), dto.vatNumber(), city, dto.description(), dto.website()));
         log.info("Company created id={}", company.getId());
         return mapper.mapToCompanyReadOnlyDTO(company);
     }

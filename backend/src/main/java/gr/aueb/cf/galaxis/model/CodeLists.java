@@ -19,11 +19,15 @@ public final class CodeLists {
     public static final String JOB_CATEGORY_PREFIX = "CAT_";
 
     public static final String CITY = "CITY";
+    public static final String COMPANY_SIZE = "COMPANY_SIZE";
+    public static final String SECTOR = "SECTOR";
 
     private static final Map<String, String> VALUE_PREFIXES = Map.of(
             JOB_CATEGORY, JOB_CATEGORY_PREFIX,
             EMPLOYMENT_STATUS, "EMP_",
-            CITY, "CITY_");
+            CITY, "CITY_",
+            COMPANY_SIZE, "SIZE_",
+            SECTOR, "SEC_");
 
     public static String valuePrefix(String listCode) {
         return VALUE_PREFIXES.getOrDefault(listCode, listCode + "_");

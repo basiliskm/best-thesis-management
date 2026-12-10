@@ -4,7 +4,7 @@ import urllib.error, urllib.request
 REPO = pathlib.Path(__file__).resolve().parent.parent
 MODE = sys.argv[1] if len(sys.argv) > 1 else 'write'
 OUT = REPO / 'postman'
-NUMERIC = {'companyId', 'categoryId', 'employmentStatusId', 'signupCityId'}
+NUMERIC = {'companyId', 'categoryId', 'employmentStatusId', 'signupCityId', 'sizeId', 'sectorId', 'officeCityId'}
 
 CANDIDATE, RECRUITER, ADMIN, EMPLOYER = 'candidateToken', 'recruiterToken', 'adminToken', 'employerToken'
 
@@ -51,10 +51,11 @@ FOLDERS = [
                  "pm.collectionVariables.set('run', Date.now().toString(36));",
              description='Every run of the collection starts here: it picks a new {{run}} suffix for emails and names.'),
         step('Categories (public)', 'GET', '/api/categories', save={'categoryId': '0.id'}),
-        step('Create a company', 'POST', '/api/companies', auth=ADMIN, expect=201,
-             body={'name': 'Postman Co {{run}}', 'website': 'https://postman.example',
+        step('Create a company', 'POST', '/api/companies', auth=ADMIN, expect=201, pre=NEW_VAT,
+             body={'name': 'Postman Co {{run}}', 'vatNumber': '{{vatNumber}}', 'website': 'https://postman.example',
                    'description': 'Created by the Postman collection'},
-             save={'companyId': 'id'}),
+             save={'companyId': 'id'},
+             description='Every new company needs a valid tax number (AFM); the pre-request script makes one.'),
         step('Create a recruiter for the company', 'POST', '/api/users/recruiters', auth=ADMIN, expect=201,
              body={'username': 'recruiter_{{run}}', 'email': 'recruiter.{{run}}@example.com', 'password': '{{password}}',
                    'firstname': 'Anna', 'lastname': 'Recruiter', 'companyId': '{{companyId}}'},
@@ -230,6 +231,28 @@ FOLDERS = [
              body={'title': 'Go Developer {{run}}', 'description': 'Go, gRPC.', 'categoryId': '{{categoryId}}',
                    'workMode': 'REMOTE', 'employmentType': 'FULL_TIME', 'openings': 1},
              check={'status': 'DRAFT'}),
+    ]),
+    ('10. Company page', 'Every approved company has a public page: description, mission, size, sectors, head office '
+                         'and other offices, contact details and its open jobs. Its approved employers and the admins '
+                         'edit it; only an admin changes a tax number that exists. The home map finds a company in '
+                         'its head office and in its offices (cityIds of GET /api/companies).', [
+        step('Company sizes (public)', 'GET', '/api/code-lists/COMPANY_SIZE', save={'sizeId': '1.id'}),
+        step('Sectors (public)', 'GET', '/api/code-lists/SECTOR', save={'sectorId': '0.id'}),
+        step('Cities (public)', 'GET', '/api/code-lists/CITY', save={'officeCityId': '1.id'}),
+        step('The page of the company (public)', 'GET', '/api/companies/{{pendingCompanyId}}',
+             check={'name': 'Orbit {{run}}', 'approval': 'APPROVED', 'editable': False}),
+        step('The employer edits it', 'PUT', '/api/companies/{{pendingCompanyId}}', auth=EMPLOYER,
+             body={'name': 'Orbit {{run}}', 'vatNumber': '{{vatNumber}}', 'description': 'Developer tools.',
+                   'mission': 'Make developers happy.', 'website': 'https://orbit.example', 'email': 'hello@orbit.example',
+                   'phone': '+30 210 0000000', 'address': 'Panepistimiou 1', 'cityId': '{{signupCityId}}',
+                   'sizeId': '{{sizeId}}', 'sectorIds': ['{{sectorId}}'], 'officeCityIds': ['{{officeCityId}}']},
+             check={'mission': 'Make developers happy.', 'editable': True}),
+        step('An employer does not change the tax number', 'PUT', '/api/companies/{{pendingCompanyId}}', auth=EMPLOYER,
+             expect=400, code='VatNumberInvalidArgument', pre=NEW_VAT,
+             body={'name': 'Orbit {{run}}', 'vatNumber': '{{vatNumber}}', 'sectorIds': [], 'officeCityIds': []}),
+        step('Another company\'s employer cannot edit it', 'PUT', '/api/companies/{{pendingCompanyId}}', auth=RECRUITER,
+             expect=403, code='CompanyNotAuthorized',
+             body={'name': 'Orbit {{run}}', 'sectorIds': [], 'officeCityIds': []}),
     ]),
 ]
 

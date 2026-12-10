@@ -18,6 +18,13 @@
             </a>
           </li>
         }
+        @if (auth.user()?.company; as company) {
+          <li class="nav-item">
+            <a class="nav-link" [routerLink]="['/companies', company.id]" routerLinkActive="active">
+              {{ 'nav.myCompany' | t }}
+            </a>
+          </li>
+        }
         @if (auth.hasRole('ADMIN')) {
           <li class="nav-item">
             <a class="nav-link" routerLink="/admin" routerLinkActive="active">{{ 'nav.admin' | t }}</a>

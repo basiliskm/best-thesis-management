@@ -1,9 +1,9 @@
-<app-job-search [categories]="categories()" [cities]="cities()" />
+<app-job-search [categories]="categories()" [cities]="cities()" (whereChange)="where.set($event)" />
 
 @if (loading()) {
   <p class="text-body-secondary mt-5">{{ 'common.loading' | t }}</p>
 } @else if (backendDown()) {
   <div class="alert alert-warning mt-5">{{ 'home.backendDown' | t }}</div>
 } @else {
-  <app-company-orbit [companies]="companies()" />
+  <app-company-orbit [companies]="shownCompanies()" [placeLabel]="placeLabel()" />
 }

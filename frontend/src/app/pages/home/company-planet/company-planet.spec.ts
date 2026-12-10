@@ -20,7 +20,7 @@ describe('CompanyPlanet', () => {
     image.dispatchEvent(new Event('load'));
   }
 
-  const acme: Company = { id: 1, name: 'acme', description: null, website: 'https://www.acme.example/careers' };
+  const acme: Company = { id: 1, name: 'acme', description: null, website: 'https://www.acme.example/careers', cityIds: [] };
 
   it('asks for the logo of the website and shows the initial until it arrives', () => {
     const { planet } = render(acme);

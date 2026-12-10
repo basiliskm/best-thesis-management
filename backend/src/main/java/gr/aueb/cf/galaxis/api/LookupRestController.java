@@ -1,6 +1,7 @@
 package gr.aueb.cf.galaxis.api;
 
 import gr.aueb.cf.galaxis.core.exceptions.EntityAlreadyExistsException;
+import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
 import gr.aueb.cf.galaxis.dto.CategoryInsertDTO;
 import gr.aueb.cf.galaxis.dto.CategoryReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.CompanyInsertDTO;
@@ -38,7 +39,7 @@ public class LookupRestController {
         return ResponseEntity.ok(lookupService.getAllCategories());
     }
 
-    @Operation(summary = "All companies, by name")
+    @Operation(summary = "All approved companies, by name; cityIds = the head office and the other offices")
     @GetMapping("/companies")
     public ResponseEntity<List<CompanyReadOnlyDTO>> getCompanies() {
         return ResponseEntity.ok(lookupService.getAllCompanies());
@@ -59,12 +60,14 @@ public class LookupRestController {
     @Operation(summary = "Create a company (admin)", security = @SecurityRequirement(name = "Bearer Authentication"),
             responses = {
             @ApiResponse(responseCode = "201", description = "Company created"),
-            @ApiResponse(responseCode = "409", description = "A company with this name exists",
+            @ApiResponse(responseCode = "400", description = "Invalid tax number or city",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "409", description = "A company with this name or tax number exists",
                     content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     @PostMapping("/companies")
     public ResponseEntity<CompanyReadOnlyDTO> createCompany(@Valid @RequestBody CompanyInsertDTO dto)
-            throws EntityAlreadyExistsException {
+            throws EntityAlreadyExistsException, EntityInvalidArgumentException {
         return ResponseEntity.status(HttpStatus.CREATED).body(lookupService.createCompany(dto));
     }
 }

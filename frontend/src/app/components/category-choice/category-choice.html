@@ -1,6 +1,6 @@
 <fieldset class="choice" [attr.aria-describedby]="legendId() + '-count'">
   <div class="choice-head">
-    <legend class="form-label mb-0" [id]="legendId()">{{ 'register.jobCategories' | t }}</legend>
+    <legend class="form-label mb-0" [id]="legendId()">{{ label() | t }}</legend>
     <span class="choice-count" [class.full]="full()" [id]="legendId() + '-count'">
       {{ 'register.categoriesCount' | t: { count: selected().length, max: max() } }}
     </span>
@@ -10,9 +10,11 @@
     @for (option of options(); track option.id) {
       <button type="button" class="opt" [attr.aria-pressed]="isOn(option.id)"
               [disabled]="!isOn(option.id) && full()" (click)="toggle(option.id)">
-        <span class="opt-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" focusable="false"><path [attr.d]="icon(option.icon)" /></svg>
-        </span>
+        @if (showIcons()) {
+          <span class="opt-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false"><path [attr.d]="icon(option.icon)" /></svg>
+          </span>
+        }
         <span class="opt-name">{{ option.label }}</span>
         <span class="opt-check" aria-hidden="true">
           <svg viewBox="0 0 24 24" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>

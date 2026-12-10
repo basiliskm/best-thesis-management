@@ -231,7 +231,7 @@ class SchemaCheckTest {
     @Test
     void onlyTheListsWithoutAnEnumAreEditableAndEachValueHasOneName() {
         assertThat(jdbc.queryForList("SELECT code FROM code_list WHERE editable = 1 ORDER BY code", String.class))
-                .containsExactly("CITY", "EMPLOYMENT_STATUS", "JOB_CATEGORY");
+                .containsExactly("CITY", "COMPANY_SIZE", "EMPLOYMENT_STATUS", "JOB_CATEGORY", "SECTOR");
         assertThat(jdbc.queryForList("SELECT description FROM code_list_values WHERE cl_code = 'CITY' ORDER BY display_order",
                 String.class)).startsWith("Athens", "Thessaloniki", "Patras");
         assertThat(jdbc.queryForList("SELECT description FROM code_list_values WHERE description_el IS NULL AND created <= "

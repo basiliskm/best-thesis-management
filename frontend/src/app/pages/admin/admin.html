@@ -220,6 +220,21 @@
                        [class.is-invalid]="companyForm.controls.name.touched && companyForm.controls.name.invalid" />
                 <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
               </div>
+              <div class="col-sm-3">
+                <label class="form-label small" for="c-vat">{{ 'company.vatNumber' | t }}</label>
+                <input id="c-vat" class="form-control font-monospace" formControlName="vatNumber" inputmode="numeric" maxlength="9"
+                       [class.is-invalid]="companyForm.controls.vatNumber.touched && companyForm.controls.vatNumber.invalid" />
+                <div class="invalid-feedback">{{ 'validation.vat' | t }}</div>
+              </div>
+              <div class="col-sm-3">
+                <label class="form-label small" for="c-city">{{ 'company.headOffice' | t }}</label>
+                <select id="c-city" class="form-select" formControlName="cityId">
+                  <option [ngValue]="null">—</option>
+                  @for (city of cities(); track city.id) {
+                    <option [ngValue]="city.id">{{ city.description | localName: city.descriptionEl }}</option>
+                  }
+                </select>
+              </div>
               <div class="col-sm-6">
                 <label class="form-label small" for="c-website">
                   {{ 'admin.website' | t }} <span class="text-body-secondary">({{ 'common.optional' | t }})</span>
@@ -242,7 +257,7 @@
           <ul class="list-group list-group-flush">
             @for (company of companies(); track company.id) {
               <li class="list-group-item px-0 d-flex justify-content-between gap-2">
-                <span>{{ company.name }}</span>
+                <a [routerLink]="['/companies', company.id]">{{ company.name }}</a>
                 @if (company.website) {
                   <a class="small" [href]="company.website" target="_blank" rel="noopener">{{ company.website }}</a>
                 }
