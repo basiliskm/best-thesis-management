@@ -53,7 +53,7 @@ describe('AuthService', () => {
       firstname: 'Maria',
       lastname: 'P',
       employmentStatusId: 1,
-      jobCategoryId: 2,
+      jobCategoryIds: [2, 5],
       language: 'el' as const,
     };
     const result = vi.fn();

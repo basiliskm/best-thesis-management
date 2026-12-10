@@ -36,7 +36,7 @@ public class Mapper {
                 user.getRole() == null ? null : user.getRole().name(),
                 user.isActive(),
                 ucodeOf(user.getEmploymentStatus()),
-                ucodeOf(user.getJobCategory()));
+                user.getJobCategories().stream().map(CodeListValue::getUcode).toList());
     }
 
     public CodeListValueDTO mapToCodeListValueDTO(CodeListValue value) {

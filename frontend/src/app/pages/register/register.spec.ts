@@ -18,6 +18,8 @@ const STATUSES: CodeListValue[] = [
 const CATEGORIES: CodeListValue[] = [
   { id: 21, ucode: 'CAT_BACKEND', description: 'Backend' },
   { id: 22, ucode: 'CAT_GAMES', description: 'Ανάπτυξη Παιχνιδιών' },
+  { id: 23, ucode: 'CAT_FRONTEND', description: 'Frontend' },
+  { id: 24, ucode: 'CAT_MOBILE', description: 'Mobile' },
 ];
 
 const VALID = {
@@ -26,7 +28,7 @@ const VALID = {
   lastname: 'P',
   email: 'Maria@Example.com',
   employmentStatusId: 11,
-  jobCategoryId: 22,
+  jobCategoryIds: [22],
 };
 
 const STARTED: VerificationStarted = { verificationId: 'v-1', expiresAt: '2099-01-01T00:00:00Z', resendAfterSeconds: 60 };
@@ -76,19 +78,22 @@ describe('Register', () => {
       page.submit();
       fixture.detectChanges();
     };
+    const cards = () => Array.from(element.querySelectorAll<HTMLButtonElement>('app-category-choice .opt'));
     return {
+      cards,
       fixture, page, element, i18n, navigate, register, requestSignupCode, verify, forget, getCodeList,
       options: options$, toPasswordStep, setPasswords,
     };
   }
 
-  it('fills both dropdowns from the code lists, translated where a translation exists', () => {
-    const { fixture, i18n, getCodeList, options } = render();
+  it('fills the dropdown and the category cards from the code lists, translated where a translation exists', () => {
+    const { fixture, i18n, getCodeList, options, cards } = render();
 
     expect(getCodeList).toHaveBeenCalledWith('EMPLOYMENT_STATUS');
     expect(getCodeList).toHaveBeenCalledWith('JOB_CATEGORY');
     expect(options('employmentStatus')).toEqual(['Choose…', 'Full-time', 'Student']);
-    expect(options('jobCategory')).toEqual(['Choose…', 'Backend', 'Ανάπτυξη Παιχνιδιών']);
+    expect(cards().map((card) => card.textContent?.trim())).toEqual(['Backend', 'Ανάπτυξη Παιχνιδιών', 'Frontend', 'Mobile']);
+    expect(cards().every((card) => card.querySelector('.opt-icon path')?.getAttribute('d'))).toBe(true);
 
     i18n.setLang('el');
     fixture.detectChanges();
@@ -101,11 +106,44 @@ describe('Register', () => {
     page.continue();
     page.form.setValue({ ...VALID, username: 'maria@example' });
     page.continue();
-    page.form.setValue({ ...VALID, jobCategoryId: null as unknown as number });
+    page.form.setValue({ ...VALID, jobCategoryIds: [] });
     page.continue();
 
     expect(verify).not.toHaveBeenCalled();
-    expect(page.invalid('jobCategoryId')).toBe(true);
+    expect(page.invalid('jobCategoryIds')).toBe(true);
+  });
+
+  it('picks up to three categories from the cards, then locks the rest until one is dropped', () => {
+    const { fixture, page, cards, element } = render();
+    const click = (index: number) => {
+      cards()[index].click();
+      fixture.detectChanges();
+    };
+
+    click(3);
+    click(0);
+    click(2);
+
+    expect(page.form.controls.jobCategoryIds.value).toEqual([24, 21, 23]);
+    expect(cards().map((card) => card.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'true', 'true']);
+    expect(cards()[1].disabled).toBe(true);
+    expect(element.querySelector('.choice-count')?.textContent?.trim()).toBe('3 / 3');
+
+    click(0);
+    expect(cards()[1].disabled).toBe(false);
+    click(1);
+    expect(page.form.controls.jobCategoryIds.value).toEqual([24, 23, 22]);
+  });
+
+  it('shows that a category is missing only after the user tried to continue', () => {
+    const { fixture, page, element } = render();
+    expect(element.querySelector('.choice-error')).toBeNull();
+
+    page.form.setValue({ ...VALID, jobCategoryIds: [] });
+    page.continue();
+    fixture.detectChanges();
+
+    expect(element.querySelector('.choice-error')?.textContent).toContain('Pick at least one specialty');
   });
 
   it('asks for a code with the details and the language of the screen, then asks for the password', () => {
@@ -116,7 +154,6 @@ describe('Register', () => {
     expect(verify).toHaveBeenCalledWith('maria@example.com', 'signup', expect.any(Function));
     expect(requestSignupCode).toHaveBeenCalledWith({ ...VALID, language: 'en' });
     expect(page.step()).toBe('password');
-    expect(element.textContent).toContain('Step 2 of 2');
     expect(element.textContent).toContain('Your email maria@example.com is confirmed.');
     expect(element.querySelector('#confirmPassword')).not.toBeNull();
   });

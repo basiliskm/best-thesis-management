@@ -1,5 +1,7 @@
 package gr.aueb.cf.galaxis.dto;
 
+import java.util.List;
+
 public record UserReadOnlyDTO(
         String uuid,
         String username,
@@ -9,6 +11,6 @@ public record UserReadOnlyDTO(
         String role,
         boolean active,
         String employmentStatus,
-        String jobCategory
+        List<String> jobCategories
 ) {
 }

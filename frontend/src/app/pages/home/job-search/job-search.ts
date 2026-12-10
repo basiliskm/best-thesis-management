@@ -8,7 +8,7 @@ import { TranslatePipe } from '../../../core/i18n/i18n.pipes';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { Category } from '../../../shared/interfaces/category';
 import { CareerMap } from '../career-map/career-map';
-import { categoryIcon } from '../category-icons';
+import { categoryIcon } from '../../../shared/category-icons';
 import { CategoryPicker } from '../category-picker/category-picker';
 import { PLACES, PlaceId } from '../places';
 

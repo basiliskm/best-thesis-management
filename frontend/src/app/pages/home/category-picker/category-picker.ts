@@ -2,7 +2,7 @@ import { Component, computed, input, model } from '@angular/core';
 
 import { TranslatePipe } from '../../../core/i18n/i18n.pipes';
 import { Category } from '../../../shared/interfaces/category';
-import { categoryIcon } from '../category-icons';
+import { categoryIcon } from '../../../shared/category-icons';
 import { PlaceId } from '../places';
 
 @Component({

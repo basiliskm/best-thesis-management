@@ -62,8 +62,8 @@ class StandingUsersTest {
         assertThat(users).allSatisfy(user ->
                 assertThat(encoder.matches(StandingUsers.PASSWORD, user.getCredential().getPasswordHash())).isTrue());
         assertThat(users.get(2).getEmploymentStatus()).isSameAs(fullTime);
-        assertThat(users.get(2).getJobCategory()).isSameAs(fullStack);
-        assertThat(users.get(0).getJobCategory()).isNull();
+        assertThat(users.get(2).getJobCategories()).containsExactly(fullStack);
+        assertThat(users.get(0).getJobCategories()).isEmpty();
     }
 
     @Test
@@ -85,7 +85,7 @@ class StandingUsersTest {
 
         assertThat(saved(2)).allSatisfy(user -> {
             assertThat(user.getEmploymentStatus()).isNull();
-            assertThat(user.getJobCategory()).isNull();
+            assertThat(user.getJobCategories()).isEmpty();
         });
     }
 

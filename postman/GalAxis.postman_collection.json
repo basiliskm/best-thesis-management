@@ -348,7 +348,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"email\": \"maria.{{run}}@example.com\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Candidate\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryId\": {{categoryId}},\n  \"language\": \"en\"\n}",
+              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"email\": \"maria.{{run}}@example.com\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Candidate\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryIds\": [\n    {{categoryId}}\n  ],\n  \"language\": \"en\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -555,7 +555,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"email\": \"maria.{{run}}@example.com\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Candidate\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryId\": {{categoryId}},\n  \"password\": \"{{password}}\",\n  \"confirmPassword\": \"{{password}}\",\n  \"verificationToken\": \"{{signupToken}}\"\n}",
+              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"email\": \"maria.{{run}}@example.com\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Candidate\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryIds\": [\n    {{categoryId}}\n  ],\n  \"password\": \"{{password}}\",\n  \"confirmPassword\": \"{{password}}\",\n  \"verificationToken\": \"{{signupToken}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -603,7 +603,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"email\": \"maria.other.{{run}}@example.com\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Other\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryId\": {{categoryId}},\n  \"password\": \"{{password}}\",\n  \"confirmPassword\": \"{{password}}\",\n  \"verificationToken\": \"{{signupToken}}\"\n}",
+              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"email\": \"maria.other.{{run}}@example.com\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Other\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryIds\": [\n    {{categoryId}}\n  ],\n  \"password\": \"{{password}}\",\n  \"confirmPassword\": \"{{password}}\",\n  \"verificationToken\": \"{{signupToken}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -651,7 +651,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"maria2_{{run}}\",\n  \"email\": \"maria.other.{{run}}@example.com\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Candidate\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryId\": {{categoryId}},\n  \"password\": \"{{password}}\",\n  \"confirmPassword\": \"{{password}}\",\n  \"verificationToken\": \"{{signupToken}}\"\n}",
+              "raw": "{\n  \"username\": \"maria2_{{run}}\",\n  \"email\": \"maria.other.{{run}}@example.com\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Candidate\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryIds\": [\n    {{categoryId}}\n  ],\n  \"password\": \"{{password}}\",\n  \"confirmPassword\": \"{{password}}\",\n  \"verificationToken\": \"{{signupToken}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

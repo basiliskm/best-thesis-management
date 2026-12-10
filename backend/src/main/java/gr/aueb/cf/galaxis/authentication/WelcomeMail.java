@@ -19,6 +19,7 @@ public record WelcomeMail(String subject, String html, String text) {
             Map.entry("cardTitle", "Κάρτα πληρώματος"),
             Map.entry("usernameLabel", "Όνομα χρήστη"),
             Map.entry("specialtyLabel", "Ειδικότητα"),
+            Map.entry("specialtiesLabel", "Ειδικότητες"),
             Map.entry("sinceLabel", "Στο πλήρωμα από"),
             Map.entry("stepsTitle", "Τα πρώτα σου βήματα"),
             Map.entry("step1Title", "Εξερεύνησε τις αγγελίες"),
@@ -44,6 +45,7 @@ public record WelcomeMail(String subject, String html, String text) {
             Map.entry("cardTitle", "Crew card"),
             Map.entry("usernameLabel", "Username"),
             Map.entry("specialtyLabel", "Specialty"),
+            Map.entry("specialtiesLabel", "Specialties"),
             Map.entry("sinceLabel", "Crew member since"),
             Map.entry("stepsTitle", "Your first steps"),
             Map.entry("step1Title", "Explore the jobs"),
@@ -71,6 +73,8 @@ public record WelcomeMail(String subject, String html, String text) {
         String since = today.format(greek ? EL_DATE : EN_DATE);
         String subject = words.get("subject").formatted(event.firstname());
         String headline = words.get("headline").formatted(event.firstname());
+        String specialty = String.join(", ", event.specialties());
+        String specialtyLabel = words.get(event.specialties().size() == 1 ? "specialtyLabel" : "specialtiesLabel");
 
         Map<String, String> values = new HashMap<>();
         words.forEach((key, value) -> values.put(key, escape(value)));
@@ -78,7 +82,8 @@ public record WelcomeMail(String subject, String html, String text) {
         values.put("headline", escape(headline));
         values.put("lang", greek ? "el" : "en");
         values.put("username", escape(event.username()));
-        values.put("specialty", escape(event.specialty()));
+        values.put("specialty", escape(specialty));
+        values.put("specialtyLabel", escape(specialtyLabel));
         values.put("since", escape(since));
         values.put("ctaUrl", escape(base + "/jobs"));
         values.put("resetUrl", escape(base + "/forgot-password"));
@@ -91,7 +96,7 @@ public record WelcomeMail(String subject, String html, String text) {
                 "",
                 words.get("cardTitle").toUpperCase(greek ? GREEK : Locale.ENGLISH),
                 "  " + words.get("usernameLabel") + ": " + event.username(),
-                "  " + words.get("specialtyLabel") + ": " + event.specialty(),
+                "  " + specialtyLabel + ": " + specialty,
                 "  " + words.get("sinceLabel") + ": " + since,
                 "",
                 words.get("stepsTitle"),

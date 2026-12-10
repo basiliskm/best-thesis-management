@@ -9,7 +9,7 @@ export interface User {
   role: Role;
   active: boolean;
   employmentStatus?: string | null;
-  jobCategory?: string | null;
+  jobCategories?: string[];
 }
 
 export interface UserSummary {
@@ -29,7 +29,7 @@ export interface SignupRequest {
   firstname: string;
   lastname: string;
   employmentStatusId: number;
-  jobCategoryId: number;
+  jobCategoryIds: number[];
   language: 'el' | 'en';
 }
 

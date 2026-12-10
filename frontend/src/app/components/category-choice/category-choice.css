@@ -1,0 +1,146 @@
+.choice {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.choice legend {
+  float: none;
+  width: auto;
+  font-size: inherit;
+}
+
+.choice-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+/* «2 / 3»: γίνεται μπλε όταν γεμίσει το όριο. */
+.choice-count {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--gx-muted);
+  white-space: nowrap;
+}
+
+.choice-count.full {
+  color: var(--gx-text-primary);
+}
+
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.5rem;
+  padding: 2px;
+  border-radius: 0.9rem;
+}
+
+.choice-grid.is-invalid {
+  outline: 1.5px solid var(--bs-form-invalid-border-color);
+  outline-offset: 3px;
+}
+
+/* Μια κάρτα: εικονίδιο σε κύκλο, όνομα, και ο κύκλος του ✓ δεξιά. */
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3.25rem;
+  padding: 0.5rem 0.6rem;
+  border: 1.5px solid var(--gx-line);
+  border-radius: 0.8rem;
+  background: var(--bs-body-bg);
+  color: var(--gx-ink);
+  text-align: left;
+  transition: all 0.15s ease;
+}
+
+.opt:hover:not(:disabled) {
+  border-color: var(--gx-text-primary);
+  box-shadow: var(--gx-card-hover-shadow);
+}
+
+.opt:focus-visible {
+  outline: 3px solid var(--gx-btn-bg);
+  outline-offset: 2px;
+}
+
+.opt[aria-pressed='true'] {
+  border-color: var(--gx-btn-bg);
+  background: var(--gx-primary-soft);
+}
+
+/* Κλειδωμένη όταν γεμίσει το όριο: αχνή, αλλά το όνομα διαβάζεται. */
+.opt:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.opt-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  background: var(--gx-primary-soft);
+  color: var(--gx-text-primary);
+}
+
+.opt-icon svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  stroke-width: 1.9;
+}
+
+.opt[aria-pressed='true'] .opt-icon {
+  background: var(--gx-btn-bg);
+  color: #fff;
+}
+
+.opt-name {
+  flex: 1;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.opt-check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1.5px solid var(--gx-line);
+  border-radius: 50%;
+  color: transparent;
+}
+
+.opt-check svg {
+  width: 0.8rem;
+  height: 0.8rem;
+  stroke-width: 3;
+}
+
+.opt[aria-pressed='true'] .opt-check {
+  border-color: var(--gx-btn-bg);
+  background: var(--gx-btn-bg);
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opt {
+    transition: none;
+  }
+}

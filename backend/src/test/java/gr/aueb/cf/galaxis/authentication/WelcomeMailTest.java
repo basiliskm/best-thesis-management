@@ -3,6 +3,7 @@ package gr.aueb.cf.galaxis.authentication;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -12,7 +13,7 @@ class WelcomeMailTest {
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 9);
 
     private static CandidateRegistered maria(String firstname, String language) {
-        return new CandidateRegistered(UUID.randomUUID(), "maria@example.com", firstname, "maria_p", "Backend",
+        return new CandidateRegistered(UUID.randomUUID(), "maria@example.com", firstname, "maria_p", List.of("Backend"),
                 language);
     }
 
@@ -49,5 +50,14 @@ class WelcomeMailTest {
                 "http://localhost:4200", TODAY);
 
         assertThat(mail.html()).doesNotContain("evil.example\">").contains("&lt;a href=");
+    }
+
+    @Test
+    void severalSpecialtiesAreListedUnderAPluralLabel() {
+        WelcomeMail mail = WelcomeMail.of(new CandidateRegistered(UUID.randomUUID(), "maria@example.com", "Μαρία",
+                "maria_p", List.of("Backend", "Mobile"), "el"), "http://localhost:4200", TODAY);
+
+        assertThat(mail.html()).contains("Ειδικότητες").contains("Backend, Mobile");
+        assertThat(mail.text()).contains("Ειδικότητες: Backend, Mobile");
     }
 }

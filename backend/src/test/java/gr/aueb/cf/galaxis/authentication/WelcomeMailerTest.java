@@ -6,6 +6,7 @@ import org.springframework.mail.MailSendException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -22,7 +23,7 @@ class WelcomeMailerTest {
     private final WelcomeMailer mailer = new WelcomeMailer(mailSender, "http://localhost:4200",
             Clock.fixed(Instant.parse("2026-12-09T10:00:00Z"), ZoneId.of("Europe/Athens")));
     private final CandidateRegistered event =
-            new CandidateRegistered(UUID.randomUUID(), "maria@example.com", "Maria", "maria_p", "Backend", "el");
+            new CandidateRegistered(UUID.randomUUID(), "maria@example.com", "Maria", "maria_p", List.of("Backend"), "el");
 
     @Test
     void sendsTheWelcomeToTheNewCandidate() {

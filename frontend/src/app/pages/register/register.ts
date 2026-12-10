@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 
+import { CategoryChoice, CategoryOption } from '../../components/category-choice/category-choice';
 import { EmailVerification } from '../../components/verification-dialog/email-verification';
 import { NewPasswordFields } from '../../components/new-password-fields/new-password-fields';
 import { AuthService } from '../../core/auth/auth.service';
@@ -14,13 +15,15 @@ import { LookupService } from '../../shared/services/lookup.service';
 import { PASSWORD_PATTERN, passwordsMatch } from '../../shared/password';
 import { USERNAME_PATTERN } from '../../shared/username';
 
-type DetailsField = 'username' | 'firstname' | 'lastname' | 'email' | 'employmentStatusId' | 'jobCategoryId';
+type DetailsField = 'username' | 'firstname' | 'lastname' | 'email' | 'employmentStatusId' | 'jobCategoryIds';
+
+const MAX_CATEGORIES = 3;
 
 const SERVER_FIELDS: Record<string, DetailsField> = {
   Username: 'username',
   Email: 'email',
   EmploymentStatus: 'employmentStatusId',
-  JobCategory: 'jobCategoryId',
+  JobCategory: 'jobCategoryIds',
 };
 
 const PASSWORD_FIELDS: Record<string, 'password' | 'confirmPassword'> = {
@@ -31,7 +34,7 @@ const PASSWORD_FIELDS: Record<string, 'password' | 'confirmPassword'> = {
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, NewPasswordFields],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, NewPasswordFields, CategoryChoice],
   providers: [EmailVerification],
   templateUrl: './register.html',
 })
@@ -49,7 +52,7 @@ export class Register implements OnInit {
     lastname: ['', [Validators.required, Validators.maxLength(100)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
     employmentStatusId: [null as number | null, Validators.required],
-    jobCategoryId: [null as number | null, Validators.required],
+    jobCategoryIds: [[] as number[], [Validators.required, Validators.maxLength(MAX_CATEGORIES)]],
   });
 
   readonly passwordForm = this.fb.group(
@@ -66,6 +69,10 @@ export class Register implements OnInit {
 
   readonly employmentStatuses = signal<CodeListValue[]>([]);
   readonly jobCategories = signal<CodeListValue[]>([]);
+  readonly maxCategories = MAX_CATEGORIES;
+  readonly categoryOptions = computed<CategoryOption[]>(() =>
+    this.jobCategories().map((value) => ({ id: value.id, label: this.label(value), name: value.description })),
+  );
 
   readonly submitting = signal(false);
   private readonly error = signal<unknown>(null);
@@ -147,6 +154,10 @@ export class Register implements OnInit {
     this.step.set('details');
   }
 
+  pickCategories(ids: number[]): void {
+    this.form.controls.jobCategoryIds.setValue(ids);
+  }
+
   invalid(name: DetailsField): boolean {
     const control = this.form.controls[name];
     return control.touched && control.invalid;
@@ -154,7 +165,7 @@ export class Register implements OnInit {
 
   private details() {
     const value = this.form.getRawValue();
-    return { ...value, employmentStatusId: value.employmentStatusId!, jobCategoryId: value.jobCategoryId! };
+    return { ...value, employmentStatusId: value.employmentStatusId! };
   }
 
   private registrationFailed(error: unknown): void {

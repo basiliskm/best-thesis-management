@@ -26,7 +26,7 @@ def read_code(email, var, subject=None):
                             'code in the inbox and set {{' + var + '}} by hand.')
 
 SIGNUP = {'username': 'maria_{{run}}', 'email': 'maria.{{run}}@example.com', 'firstname': 'Maria',
-          'lastname': 'Candidate', 'employmentStatusId': '{{employmentStatusId}}', 'jobCategoryId': '{{categoryId}}'}
+          'lastname': 'Candidate', 'employmentStatusId': '{{employmentStatusId}}', 'jobCategoryIds': ['{{categoryId}}']}
 PASSWORDS = {'password': '{{password}}', 'confirmPassword': '{{password}}'}
 
 INTERVIEW_AT = "pm.collectionVariables.set('interviewAt', new Date(Date.now() + 7 * 86400000).toISOString());"

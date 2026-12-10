@@ -38,6 +38,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -84,11 +85,11 @@ class UserServiceTest {
 
     private static CandidateRegisterDTO candidate(String username, String email) {
         return new CandidateRegisterDTO(username, email, "Secret#123", "Secret#123", "Maria", "Papadopoulou",
-                1L, 2L, "token", "el");
+                1L, List.of(2L, 2L), "token", "el");
     }
 
     private static CandidateSignupDTO signup(String username, String email) {
-        return new CandidateSignupDTO(username, email, "Maria", "Papadopoulou", 1L, 2L, "el");
+        return new CandidateSignupDTO(username, email, "Maria", "Papadopoulou", 1L, List.of(2L), "el");
     }
 
     private static RecruiterInsertDTO recruiter(Long companyId) {
@@ -121,10 +122,10 @@ class UserServiceTest {
         assertThat(result.email()).isEqualTo("maria@example.com");
         assertThat(result.role()).isEqualTo("CANDIDATE");
         assertThat(result.employmentStatus()).isEqualTo("EMP_FULL_TIME");
-        assertThat(result.jobCategory()).isEqualTo("CAT_BACKEND");
+        assertThat(result.jobCategories()).containsExactly("CAT_BACKEND");
 
         verify(events).publishEvent(new CandidateRegistered(saved.getValue().getUuid(), "maria@example.com", "Maria", "maria.p",
-                "Backend", "el"));
+                List.of("Backend"), "el"));
     }
 
     @Test

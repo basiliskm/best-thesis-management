@@ -27,6 +27,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -54,18 +55,18 @@ class AuthRestControllerTest {
     private static final String VALID_REGISTRATION = """
             {"username": "maria", "email": "maria@example.com", "password": "Secret#123",
              "confirmPassword": "Secret#123", "firstname": "Maria", "lastname": "Papadopoulou",
-             "employmentStatusId": 1, "jobCategoryId": 12, "verificationToken": "token-from-the-email-step"}
+             "employmentStatusId": 1, "jobCategoryIds": [12, 3], "verificationToken": "token-from-the-email-step"}
             """;
 
     private static final String VALID_SIGNUP = """
             {"username": "maria", "email": "maria@example.com", "firstname": "Maria", "lastname": "Papadopoulou",
-             "employmentStatusId": 1, "jobCategoryId": 12, "language": "el"}
+             "employmentStatusId": 1, "jobCategoryIds": [12], "language": "el"}
             """;
 
     private static final UUID VERIFICATION_ID = UUID.fromString("0b7e4f3a-0000-4000-8000-000000000009");
 
     private static final UserReadOnlyDTO MARIA = new UserReadOnlyDTO("8f6c1c1e-0000-4000-8000-000000000001",
-            "maria", "maria@example.com", "Maria", "Papadopoulou", "CANDIDATE", true, "EMP_FULL_TIME", "CAT_BACKEND");
+            "maria", "maria@example.com", "Maria", "Papadopoulou", "CANDIDATE", true, "EMP_FULL_TIME", List.of("CAT_BACKEND"));
 
     @Test
     void registerReturns201AndTheNewCandidate() throws Exception {
@@ -96,6 +97,19 @@ class AuthRestControllerTest {
     }
 
     @Test
+    void moreThanThreeSpecialtiesAreRefused() throws Exception {
+        String four = """
+                {"username": "maria_p", "email": "maria@example.com", "firstname": "Maria", "lastname": "P",
+                 "employmentStatusId": 1, "jobCategoryIds": [1, 2, 3, 4], "language": "el"}
+                """;
+
+        mockMvc.perform(post("/api/auth/register/code").contentType(MediaType.APPLICATION_JSON).content(four))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.jobCategoryIds").exists());
+        verify(userService, never()).startCandidateSignup(any(), any());
+    }
+
+    @Test
     void registerReportsEveryInvalidFieldByName() throws Exception {
         String invalid = """
                 {"username": "no spaces!", "email": "not-an-email", "password": "weak", "firstname": "",
@@ -110,7 +124,7 @@ class AuthRestControllerTest {
                 .andExpect(jsonPath("$.errors.password").exists())
                 .andExpect(jsonPath("$.errors.firstname").exists())
                 .andExpect(jsonPath("$.errors.employmentStatusId").exists())
-                .andExpect(jsonPath("$.errors.jobCategoryId").exists());
+                .andExpect(jsonPath("$.errors.jobCategoryIds").exists());
         verify(userService, never()).registerCandidate(any(), any());
     }
 

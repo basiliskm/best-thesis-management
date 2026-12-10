@@ -21,9 +21,13 @@ import org.springframework.security.core.userdetails.UserDetails;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity
@@ -58,6 +62,13 @@ public class User extends AbstractEntity implements UserDetails {
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @BatchSize(size = 50)
     private List<UserRole> roles = new ArrayList<>();
+
+    @Getter(AccessLevel.NONE)
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    @BatchSize(size = 50)
+    private Set<UserJobCategory> jobCategories = new HashSet<>();
+
+    public static final int MAX_JOB_CATEGORIES = 3;
 
     public User(String username, String email, String passwordHash, String firstname, String lastname, Role role) {
         this.firstname = firstname.strip();
@@ -107,16 +118,34 @@ public class User extends AbstractEntity implements UserDetails {
         return details == null ? null : details.getEmploymentStatus();
     }
 
-    public CodeListValue getJobCategory() {
-        return details == null ? null : details.getJobCategory();
+    public List<CodeListValue> getJobCategories() {
+        return jobCategories.stream()
+                .map(UserJobCategory::getJobCategory)
+                .sorted(Comparator.comparingInt(CodeListValue::getDisplayOrder).thenComparing(CodeListValue::getUcode))
+                .toList();
     }
 
     public String getFullName() {
         return firstname + " " + lastname;
     }
 
-    public void changeProfile(CodeListValue employmentStatus, CodeListValue jobCategory) {
-        details.changeProfile(employmentStatus, jobCategory);
+    public void changeProfile(CodeListValue employmentStatus, List<CodeListValue> categories) {
+        Set<CodeListValue> wanted = new LinkedHashSet<>(categories);
+        if (wanted.isEmpty() || wanted.size() > MAX_JOB_CATEGORIES) {
+            throw new IllegalArgumentException("A candidate has 1 to " + MAX_JOB_CATEGORIES + " job categories, not "
+                    + wanted.size());
+        }
+        for (CodeListValue category : wanted) {
+            if (!category.belongsTo(CodeLists.JOB_CATEGORY)) {
+                throw new IllegalArgumentException(category.getUcode() + " is not a value of list " + CodeLists.JOB_CATEGORY);
+            }
+        }
+        details.changeProfile(employmentStatus);
+        jobCategories.removeIf(existing -> !wanted.contains(existing.getJobCategory()));
+        Set<CodeListValue> kept = new HashSet<>(getJobCategories());
+        wanted.stream()
+                .filter(category -> !kept.contains(category))
+                .forEach(category -> jobCategories.add(new UserJobCategory(this, category)));
     }
 
     public boolean isActive() {

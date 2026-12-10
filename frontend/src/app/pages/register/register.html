@@ -2,13 +2,7 @@
   <div class="col-sm-11 col-md-8 col-lg-6">
     <div class="card shadow-sm">
       <div class="card-body p-4">
-        <h1 class="h4 mb-1">{{ 'register.title' | t }}</h1>
-        <p class="small fw-semibold gx-step mb-1">
-          {{ (step() === 'details' ? 'register.stepDetails' : 'register.stepPassword') | t }}
-        </p>
-        @if (step() === 'details') {
-          <p class="text-body-secondary small">{{ 'register.lead' | t }}</p>
-        }
+        <h1 class="h4 mb-3">{{ 'register.title' | t }}</h1>
 
         @if (errorMessage(); as message) {
           <div class="alert alert-danger py-2" role="alert">{{ message }}</div>
@@ -50,7 +44,7 @@
             <div class="col-sm-6">
               <label class="form-label" for="username">{{ 'register.username' | t }}</label>
               <input id="username" class="form-control" formControlName="username" autocomplete="username"
-                     autocapitalize="none" spellcheck="false" aria-describedby="username-hint"
+                     autocapitalize="none" spellcheck="false"
                      [class.is-invalid]="invalid('username')" />
               @if (invalid('username')) {
                 <div class="invalid-feedback">
@@ -76,7 +70,6 @@
                 </div>
               }
             </div>
-            <div id="username-hint" class="form-text mt-1">{{ 'register.usernameHint' | t }}</div>
           </div>
 
           <div class="row g-3 mb-3">
@@ -93,22 +86,13 @@
                 <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
               }
             </div>
-            <div class="col-sm-6">
-              <label class="form-label" for="jobCategory">{{ 'register.jobCategory' | t }}</label>
-              <select id="jobCategory" class="form-select" formControlName="jobCategoryId"
-                      [class.is-invalid]="invalid('jobCategoryId')">
-                <option [ngValue]="null" disabled>{{ 'register.choose' | t }}</option>
-                @for (value of jobCategories(); track value.id) {
-                  <option [ngValue]="value.id">{{ label(value) }}</option>
-                }
-              </select>
-              @if (invalid('jobCategoryId') && form.controls.jobCategoryId.hasError('required')) {
-                <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
-              }
+            <div class="col-12">
+              <app-category-choice legendId="jobCategories" [options]="categoryOptions()" [max]="maxCategories"
+                                   [invalid]="invalid('jobCategoryIds')" [selected]="form.controls.jobCategoryIds.value"
+                                   (selectedChange)="pickCategories($event)" (touched)="form.controls.jobCategoryIds.markAsTouched()" />
             </div>
           </div>
 
-          <p class="form-text mb-3">{{ 'register.codeHint' | t }}</p>
           <button type="submit" class="btn btn-gx w-100" [disabled]="submitting()">{{ 'register.continue' | t }}</button>
         </form>
 

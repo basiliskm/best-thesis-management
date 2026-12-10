@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface UserRepository extends JpaRepository<User, Long> {
-    @EntityGraph(attributePaths = { "details", "details.employmentStatus", "details.jobCategory",
+    @EntityGraph(attributePaths = { "details", "details.employmentStatus", "jobCategories", "jobCategories.jobCategory",
             "credential", "roles" })
     Optional<User> findByUuid(UUID uuid);
 

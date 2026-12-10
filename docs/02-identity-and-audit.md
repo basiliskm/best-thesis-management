@@ -178,7 +178,8 @@ Stack (δεν άλλαξε):
 Παρακάτω δεν τα ξαναγράφω. Κάθε πίνακας και κάθε στήλη έχει σχόλιο (`V8`).
 
 ```
-code_list ──< code_list_values ──┬── user_details.active_id / employment_status_id / job_category_id
+code_list ──< code_list_values ──┬── user_details.active_id / employment_status_id
+                                 ├── user_job_categories.job_category_id   (από το V10)
                                  ├── user_roles.role_id
                                  ├── user_log.event_id
                                  ├── job_postings.category_id / work_mode_id / employment_type_id / status_id
@@ -186,6 +187,7 @@ code_list ──< code_list_values ──┬── user_details.active_id / empl
 users ──1:1── user_details
       ──1:1── user_credentials
       ──1:N── user_roles
+      ──1:N── user_job_categories (1 έως 3 ειδικότητες του υποψηφίου, από το V10)
       ──1:N── user_log            (user_id κενό σε αποτυχία με άγνωστο χρήστη)
 ```
 
@@ -218,11 +220,23 @@ URLs και στο `sub` του JWT), `firstname`, `lastname`.
 | user_id | BIGINT FK UNIQUE | FK -> USERS. One row per user |
 | email | VARCHAR(150) UNIQUE | Contact and login email, stored in lower case |
 | employment_status_id | BIGINT FK, κενό | List: EMPLOYMENT_STATUS |
-| job_category_id | BIGINT FK, κενό | List: JOB_CATEGORY. Η ειδικότητα του υποψηφίου |
 | active_id | BIGINT FK | List: ACTIVE_STATUS |
 
-Τα `employment_status_id` και `job_category_id` είναι προαιρετικά, γιατί ο admin και οι
-recruiters δεν τα έχουν. Στην εγγραφή υποψηφίου είναι υποχρεωτικά.
+Το `employment_status_id` είναι προαιρετικό, γιατί ο admin και οι recruiters δεν το έχουν.
+Στην εγγραφή υποψηφίου είναι υποχρεωτικό.
+
+**user_job_categories** (από το `V10`, 10/12): οι ειδικότητες του υποψηφίου, 1 έως 3 (απόφαση
+χρήστη). Ως το `V9` ήταν μία, στη στήλη `user_details.job_category_id`· το `V10` τη μετέφερε εδώ
+και την έσβησε.
+
+| στήλη | τύπος | σχόλιο |
+| --- | --- | --- |
+| user_id | BIGINT FK | FK -> USERS. The candidate who has the specialisation |
+| job_category_id | BIGINT FK | List: JOB_CATEGORY |
+
+- `UNIQUE (user_id, job_category_id)`: η ίδια ειδικότητα μία φορά.
+- Το «το πολύ 3» το ελέγχουν το DTO (`@Size(max = 3)`), ο `User.changeProfile` και ο trigger
+  `bi_user_job_categories`. Το «τουλάχιστον 1» μόνο η εφαρμογή, γιατί ισχύει μόνο για υποψηφίους.
 
 **user_credentials**
 
@@ -277,6 +291,7 @@ recruiters δεν τα έχουν. Στην εγγραφή υποψηφίου ε
 | `V7__audit_triggers.sql` | οι triggers του audit και ο έλεγχος λίστας |
 | `V8__comments.sql` | σχόλιο σε κάθε πίνακα και κάθε στήλη |
 | `V9__verification_codes.sql` | ο πίνακας `verification_codes` και η λίστα `VERIFICATION_PURPOSE`, για τον κωδικό στο email (§12) |
+| `V10__user_job_categories.sql` | ο πίνακας `user_job_categories` (1 έως 3 ειδικότητες)· μεταφέρει το `user_details.job_category_id` και μετά το σβήνει, με νέους triggers στο `user_details` |
 | `db/checks/schema_check.sql` | μόνο ανάγνωση. Βρίσκει πίνακες ή στήλες χωρίς σχόλιο, πίνακες χωρίς audit πεδία ή χωρίς trigger, και στήλες ENUM / CHECK με λίστα κειμένου. Κενό αποτέλεσμα = OK. Το τρέχει το `SchemaCheckTest` σε κάθε build. |
 
 Κανένα `id` δεν αλλάζει. Όλα τα FK των υπαρχόντων δεδομένων μένουν όπως είναι, και τα
@@ -292,7 +307,7 @@ container της MySQL με το `--log-bin-trust-function-creators=1`, και �
 
 | endpoint | ποιος | τι κάνει |
 | --- | --- | --- |
-| `POST /api/auth/register/code` | όλοι | στοιχεία υποψηφίου (username, email, ονοματεπώνυμο, `employmentStatusId`, `jobCategoryId`) και `language` → 202· στέλνει κωδικό στο email (§12) |
+| `POST /api/auth/register/code` | όλοι | στοιχεία υποψηφίου (username, email, ονοματεπώνυμο, `employmentStatusId`, `jobCategoryIds`: 1 έως 3) και `language` → 202· στέλνει κωδικό στο email (§12) |
 | `POST /api/auth/verifications/{verificationId}` | όλοι | `{code}` → token μίας χρήσης |
 | `POST /api/auth/register` | όλοι | τα ίδια στοιχεία, `password`, `confirmPassword` και `verificationToken` → 201· γράφει SIGNUP |
 | `POST /api/auth/password-reset/code` | όλοι | `{email, language}` → 202 για κάθε email· κωδικός φεύγει μόνο για ενεργό λογαριασμό |

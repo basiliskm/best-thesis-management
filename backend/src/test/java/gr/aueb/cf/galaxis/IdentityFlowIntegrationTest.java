@@ -42,6 +42,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -156,7 +157,7 @@ class IdentityFlowIntegrationTest {
     private ResultActions requestSignupCode(String username, String email) throws Exception {
         String body = """
                 {"username": "%s", "email": "%s", "firstname": "Maria", "lastname": "Papadopoulou",
-                 "employmentStatusId": %d, "jobCategoryId": %d, "language": "el"}
+                 "employmentStatusId": %d, "jobCategoryIds": [%d], "language": "el"}
                 """.formatted(username, email, valueId("EMP_FULL_TIME"), valueId("CAT_BACKEND"));
         return mockMvc.perform(post("/api/auth/register/code").contentType(MediaType.APPLICATION_JSON).content(body)
                 .header("User-Agent", BROWSER));
@@ -200,10 +201,10 @@ class IdentityFlowIntegrationTest {
     private ResultActions completeRegistration(String username, String email, String token) throws Exception {
         String body = """
                 {"username": "%s", "email": "%s", "password": "%s", "confirmPassword": "%s", "firstname": "Maria",
-                 "lastname": "Papadopoulou", "employmentStatusId": %d, "jobCategoryId": %d, "verificationToken": "%s",
+                 "lastname": "Papadopoulou", "employmentStatusId": %d, "jobCategoryIds": [%d, %d], "verificationToken": "%s",
                  "language": "el"}
-                """.formatted(username, email, PASSWORD, PASSWORD, valueId("EMP_FULL_TIME"), valueId("CAT_BACKEND"),
-                token);
+                """.formatted(username, email, PASSWORD, PASSWORD, valueId("EMP_FULL_TIME"), valueId("CAT_FRONTEND"),
+                valueId("CAT_BACKEND"), token);
         return mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(body)
                 .header("User-Agent", BROWSER));
     }
@@ -244,8 +245,8 @@ class IdentityFlowIntegrationTest {
                 WHERE c.username IN ('basiliskm', 'stef')""", String.class))
                 .containsExactly("ROLE_CANDIDATE", "ROLE_CANDIDATE");
         assertThat(jdbc.queryForObject("""
-                SELECT v.ucode FROM user_details d
-                JOIN user_credentials c ON c.user_id = d.user_id JOIN code_list_values v ON v.id = d.job_category_id
+                SELECT v.ucode FROM user_job_categories j
+                JOIN user_credentials c ON c.user_id = j.user_id JOIN code_list_values v ON v.id = j.job_category_id
                 WHERE c.username = 'stef'""", String.class)).isEqualTo("CAT_FULL_STACK");
         assertThat(jdbc.queryForObject("SELECT created_by FROM users WHERE id = ?", Long.class, userId("basiliskm")))
                 .isZero();
@@ -287,7 +288,8 @@ class IdentityFlowIntegrationTest {
                 .andExpect(jsonPath("$.email").value(username + "@example.com"))
                 .andExpect(jsonPath("$.role").value("CANDIDATE"))
                 .andExpect(jsonPath("$.employmentStatus").value("EMP_FULL_TIME"))
-                .andExpect(jsonPath("$.jobCategory").value("CAT_BACKEND"));
+                .andExpect(jsonPath("$.jobCategories[0]").value("CAT_BACKEND"))
+                .andExpect(jsonPath("$.jobCategories[1]").value("CAT_FRONTEND"));
 
         long id = userId(username);
         Map<String, Object> row = jdbc.queryForMap("""
@@ -317,6 +319,27 @@ class IdentityFlowIntegrationTest {
         assertThat(log.get("user_agent")).isEqualTo(BROWSER);
         assertThat(log.get("log_date")).isNotNull();
         assertThat(number(log, "created_by")).isZero();
+
+        // Δύο ειδικότητες, δύο γραμμές, υπογεγραμμένες κι αυτές από τον system.
+        assertThat(jdbc.queryForList("""
+                SELECT v.ucode FROM user_job_categories j JOIN code_list_values v ON v.id = j.job_category_id
+                WHERE j.user_id = ? AND j.created_by = 0 ORDER BY v.ucode""", String.class, id))
+                .containsExactly("CAT_BACKEND", "CAT_FRONTEND");
+    }
+
+    @Test
+    void theDatabaseRefusesAFourthSpecialtyAndAValueOfAnotherList() throws Exception {
+        String username = unique("eleni");
+        register(username, username + "@example.com").andExpect(status().isCreated());
+        long id = userId(username);
+        String insert = "INSERT INTO user_job_categories (user_id, job_category_id) VALUES (?, ?)";
+
+        jdbc.update(insert, id, valueId("CAT_MOBILE"));
+        assertThatThrownBy(() -> jdbc.update(insert, id, valueId("CAT_DEVOPS_CLOUD")))
+                .hasMessageContaining("at most 3 specialisations");
+        assertThatThrownBy(() -> jdbc.update("UPDATE user_job_categories SET job_category_id = ? WHERE user_id = ? LIMIT 1",
+                valueId("ROLE_ADMIN"), id))
+                .hasMessageContaining("not a value of list JOB_CATEGORY");
     }
 
     @Test
@@ -358,7 +381,7 @@ class IdentityFlowIntegrationTest {
     void aValueOfTheWrongListIsRefused() throws Exception {
         String body = """
                 {"username": "%s", "email": "%s@example.com", "firstname": "A", "lastname": "B",
-                 "employmentStatusId": %d, "jobCategoryId": %d}
+                 "employmentStatusId": %d, "jobCategoryIds": [%d]}
                 """.formatted(unique("x"), unique("x"), valueId("ROLE_ADMIN"), valueId("CAT_BACKEND"));
 
         mockMvc.perform(post("/api/auth/register/code").contentType(MediaType.APPLICATION_JSON).content(body))

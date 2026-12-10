@@ -35,6 +35,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -56,7 +58,7 @@ public class UserService implements IUserService {
             VerificationException.class })
     public VerificationStartedDTO startCandidateSignup(CandidateSignupDTO dto, ClientInfo client)
             throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException {
-        checkCandidate(dto.username(), dto.email(), dto.employmentStatusId(), dto.jobCategoryId());
+        checkCandidate(dto.username(), dto.email(), dto.employmentStatusId(), dto.jobCategoryIds());
         return verificationService.issue(VerificationPurpose.SIGNUP, dto.email(), null, true, dto.language(), client);
     }
 
@@ -66,17 +68,18 @@ public class UserService implements IUserService {
     public UserReadOnlyDTO registerCandidate(CandidateRegisterDTO dto, ClientInfo client)
             throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException {
         CandidateLists lists = checkCandidate(dto.username(), dto.email(), dto.employmentStatusId(),
-                dto.jobCategoryId());
+                dto.jobCategoryIds());
         verificationService.consume(dto.verificationToken(), VerificationPurpose.SIGNUP, dto.email());
 
         User user = new User(dto.username(), dto.email(), passwordEncoder.encode(dto.password()),
                 dto.firstname(), dto.lastname(), Role.CANDIDATE);
-        user.changeProfile(lists.employmentStatus(), lists.jobCategory());
+        user.changeProfile(lists.employmentStatus(), lists.jobCategories());
         user = userRepository.save(user);
         loginHistory.record(user, LoginEvent.SIGNUP, client);
         // Το email καλωσορίσματος φεύγει μετά το commit, από τον WelcomeMailer.
         events.publishEvent(new CandidateRegistered(user.getUuid(), user.getEmail(), user.getFirstname(),
-                user.getUsername(), lists.jobCategory().getDescription(), dto.language()));
+                user.getUsername(),
+                user.getJobCategories().stream().map(CodeListValue::getDescription).toList(), dto.language()));
 
         log.info("Candidate registered uuid={}", user.getUuid());
         return mapper.mapToUserReadOnlyDTO(user);
@@ -130,16 +133,21 @@ public class UserService implements IUserService {
         return mapper.mapToUserReadOnlyDTO(user);
     }
 
-    private record CandidateLists(CodeListValue employmentStatus, CodeListValue jobCategory) {
+    private record CandidateLists(CodeListValue employmentStatus, List<CodeListValue> jobCategories) {
     }
 
-    private CandidateLists checkCandidate(String username, String email, Long employmentStatusId, Long jobCategoryId)
+    private CandidateLists checkCandidate(String username, String email, Long employmentStatusId,
+                                          List<Long> jobCategoryIds)
             throws EntityAlreadyExistsException, EntityInvalidArgumentException {
         ensureUsernameIsFree(username);
         ensureEmailIsFree(email);
-        return new CandidateLists(
-                codeListService.requireActiveValue(employmentStatusId, CodeLists.EMPLOYMENT_STATUS, "EmploymentStatus"),
-                codeListService.requireActiveValue(jobCategoryId, CodeLists.JOB_CATEGORY, "JobCategory"));
+        CodeListValue employmentStatus =
+                codeListService.requireActiveValue(employmentStatusId, CodeLists.EMPLOYMENT_STATUS, "EmploymentStatus");
+        List<CodeListValue> categories = new ArrayList<>();
+        for (Long id : jobCategoryIds.stream().distinct().toList()) {
+            categories.add(codeListService.requireActiveValue(id, CodeLists.JOB_CATEGORY, "JobCategory"));
+        }
+        return new CandidateLists(employmentStatus, categories);
     }
 
     private void ensureUsernameIsFree(String username) throws EntityAlreadyExistsException {

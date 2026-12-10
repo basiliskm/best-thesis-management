@@ -36,10 +36,6 @@ public class UserDetail extends AbstractEntity {
     @JoinColumn(name = "employment_status_id")
     private CodeListValue employmentStatus;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "job_category_id")
-    private CodeListValue jobCategory;
-
     @Convert(converter = AccountStatusConverter.class)
     @Column(name = "active_id", nullable = false)
     private AccountStatus accountStatus;
@@ -50,11 +46,9 @@ public class UserDetail extends AbstractEntity {
         this.accountStatus = AccountStatus.ACTIVE;
     }
 
-    void changeProfile(CodeListValue employmentStatus, CodeListValue jobCategory) {
+    void changeProfile(CodeListValue employmentStatus) {
         requireList(employmentStatus, CodeLists.EMPLOYMENT_STATUS);
-        requireList(jobCategory, CodeLists.JOB_CATEGORY);
         this.employmentStatus = employmentStatus;
-        this.jobCategory = jobCategory;
     }
 
     void changeStatus(AccountStatus status) {

@@ -54,8 +54,9 @@ public class StandingUsers implements ApplicationRunner {
             }
             User user = new User(account.username(), account.email(), passwordEncoder.encode(PASSWORD),
                     account.firstname(), account.lastname(), account.role());
-            if (account.role() == Role.CANDIDATE) {
-                user.changeProfile(value(EMPLOYMENT_STATUS), value(JOB_CATEGORY));
+            CodeListValue category = value(JOB_CATEGORY);
+            if (account.role() == Role.CANDIDATE && category != null) {
+                user.changeProfile(value(EMPLOYMENT_STATUS), List.of(category));
             }
             userRepository.save(user);
             log.info("Created the standing user {}.", account.username());
