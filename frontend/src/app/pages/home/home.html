@@ -1,4 +1,4 @@
-<app-job-search [categories]="categories()" />
+<app-job-search [categories]="categories()" [cities]="cities()" />
 
 @if (loading()) {
   <p class="text-body-secondary mt-5">{{ 'common.loading' | t }}</p>

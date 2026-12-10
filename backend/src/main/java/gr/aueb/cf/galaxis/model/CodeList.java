@@ -24,4 +24,7 @@ public class CodeList extends AbstractEntity {
 
     @Column(nullable = false, length = 200)
     private String description;
+
+    @Column(nullable = false)
+    private boolean editable;
 }

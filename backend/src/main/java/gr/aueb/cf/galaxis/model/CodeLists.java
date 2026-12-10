@@ -1,6 +1,7 @@
 package gr.aueb.cf.galaxis.model;
 
 import java.util.List;
+import java.util.Map;
 
 public final class CodeLists {
     public static final String APP_ROLES = "APP_ROLES";
@@ -15,6 +16,21 @@ public final class CodeLists {
     public static final String VERIFICATION_PURPOSE = "VERIFICATION_PURPOSE";
 
     public static final String JOB_CATEGORY_PREFIX = "CAT_";
+
+    public static final String CITY = "CITY";
+
+    private static final Map<String, String> VALUE_PREFIXES = Map.of(
+            JOB_CATEGORY, JOB_CATEGORY_PREFIX,
+            EMPLOYMENT_STATUS, "EMP_",
+            CITY, "CITY_");
+
+    public static String valuePrefix(String listCode) {
+        return VALUE_PREFIXES.getOrDefault(listCode, listCode + "_");
+    }
+
+    public static boolean isBoundToEnum(String listCode) {
+        return ENUMS.stream().anyMatch(binding -> binding.listCode().equals(listCode));
+    }
 
     public record EnumBinding<E extends Enum<E>>(Class<E> type, String listCode, String prefix) {
         public String ucodeOf(E value) {

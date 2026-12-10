@@ -4,6 +4,7 @@ import gr.aueb.cf.galaxis.dto.ApplicationReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.ApplicationRefDTO;
 import gr.aueb.cf.galaxis.dto.ApplicationSummaryDTO;
 import gr.aueb.cf.galaxis.dto.CategoryReadOnlyDTO;
+import gr.aueb.cf.galaxis.dto.CodeListValueAdminDTO;
 import gr.aueb.cf.galaxis.dto.CodeListValueDTO;
 import gr.aueb.cf.galaxis.dto.CompanyReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.InterviewReadOnlyDTO;
@@ -40,8 +41,14 @@ public class Mapper {
                 user.getJobCategories().stream().map(CodeListValue::getUcode).toList());
     }
 
+    public CodeListValueAdminDTO mapToCodeListValueAdminDTO(CodeListValue value, long uses) {
+        return new CodeListValueAdminDTO(value.getId(), value.getUcode(), value.getDescription(), value.getDescriptionEl(),
+                value.getIcon(), value.getMapX(), value.getMapY(), value.getDisplayOrder(), value.isActive(), uses);
+    }
+
     public CodeListValueDTO mapToCodeListValueDTO(CodeListValue value) {
-        return new CodeListValueDTO(value.getId(), value.getUcode(), value.getDescription());
+        return new CodeListValueDTO(value.getId(), value.getUcode(), value.getDescription(), value.getDescriptionEl(),
+                value.getIcon(), value.getMapX(), value.getMapY());
     }
 
     public UserSummaryDTO mapToUserSummaryDTO(User user) {
@@ -53,7 +60,8 @@ public class Mapper {
     }
 
     public CategoryReadOnlyDTO mapToCategoryReadOnlyDTO(CodeListValue category) {
-        return new CategoryReadOnlyDTO(category.getId(), category.getDescription());
+        return new CategoryReadOnlyDTO(category.getId(), category.getUcode(), category.getDescription(),
+                category.getDescriptionEl(), category.getIcon());
     }
 
     public JobPostingReadOnlyDTO mapToJobPostingReadOnlyDTO(JobPosting posting, LocalDate today) {
@@ -69,6 +77,7 @@ public class Mapper {
                 posting.getCompany().getName(),
                 posting.getCategory().getId(),
                 posting.getCategory().getDescription(),
+                posting.getCategory().getDescriptionEl(),
                 posting.getLocation(),
                 posting.getWorkMode().name(),
                 posting.getEmploymentType().name(),

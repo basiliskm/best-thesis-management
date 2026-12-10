@@ -1,19 +1,20 @@
 import { TestBed } from '@angular/core/testing';
 
 import { I18nService } from '../../../core/i18n/i18n.service';
+import { CATEGORY_ICONS } from '../../../shared/category-icons';
 import { CategoryPicker } from './category-picker';
 
 describe('CategoryPicker', () => {
-  function render() {
+  function render(lang: 'en' | 'el' = 'en') {
     localStorage.clear();
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ imports: [CategoryPicker] });
-    TestBed.inject(I18nService).setLang('en');
+    TestBed.inject(I18nService).setLang(lang);
     const fixture = TestBed.createComponent(CategoryPicker);
     fixture.componentRef.setInput('categories', [
-      { id: 1, name: 'Backend' },
-      { id: 2, name: 'Frontend' },
-      { id: 3, name: 'Mobile' },
+      { id: 1, ucode: 'CAT_BACKEND', name: 'Backend', nameEl: null, icon: 'server' },
+      { id: 2, ucode: 'CAT_FRONTEND', name: 'Frontend', nameEl: null, icon: 'browser' },
+      { id: 3, ucode: 'CAT_MOBILE', name: 'Mobile', nameEl: 'Εφαρμογές κινητών', icon: 'phone' },
     ]);
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
@@ -44,5 +45,26 @@ describe('CategoryPicker', () => {
     fixture.detectChanges();
 
     expect(page.querySelector('[aria-live]')?.textContent?.trim()).toBe('2 categories: Backend · Frontend');
+  });
+
+  it('draws the icon the admin picked, and the star when there is none', () => {
+    const { fixture, card } = render();
+    const iconOf = (name: string) => card(name).querySelector('.cat-icon path')?.getAttribute('d');
+
+    fixture.componentRef.setInput('categories', [
+      { id: 1, ucode: 'CAT_BACKEND', name: 'Back-end', nameEl: null, icon: 'gamepad' },
+      { id: 2, ucode: 'CAT_ROBOTICS', name: 'Robotics', nameEl: null, icon: null },
+    ]);
+    fixture.detectChanges();
+
+    expect(iconOf('Back-end')).toBe(CATEGORY_ICONS.gamepad);
+    expect(iconOf('Robotics')).toBe(CATEGORY_ICONS.star);
+  });
+
+  it('names a category in the language of the screen, in English when it has no Greek name', () => {
+    const { page } = render('el');
+    const names = [...page.querySelectorAll('.cat-name')].map((name) => name.textContent?.trim());
+
+    expect(names).toEqual(['Backend', 'Frontend', 'Εφαρμογές κινητών']);
   });
 });

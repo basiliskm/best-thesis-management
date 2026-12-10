@@ -4,17 +4,18 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Params, Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../core/auth/auth.service';
-import { TranslatePipe } from '../../../core/i18n/i18n.pipes';
+import { TranslatePipe, LocalNamePipe } from '../../../core/i18n/i18n.pipes';
 import { I18nService } from '../../../core/i18n/i18n.service';
+import { CodeListValue } from '../../../shared/interfaces/code-list';
 import { Category } from '../../../shared/interfaces/category';
 import { CareerMap } from '../career-map/career-map';
 import { categoryIcon } from '../../../shared/category-icons';
 import { CategoryPicker } from '../category-picker/category-picker';
-import { PLACES, PlaceId } from '../places';
+import { REMOTE, placesOf } from '../places';
 
 @Component({
   selector: 'app-job-search',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, CareerMap, CategoryPicker],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, CareerMap, CategoryPicker],
   templateUrl: './job-search.html',
   styleUrl: './job-search.css',
 })
@@ -24,13 +25,17 @@ export class JobSearch {
   protected readonly auth = inject(AuthService);
 
   readonly categories = input<Category[]>([]);
+  readonly cities = input<CodeListValue[]>([]);
 
-  protected readonly places = PLACES;
+  protected readonly remote = REMOTE;
+  readonly places = computed(() =>
+    placesOf(this.cities(), (city) => this.i18n.name(city), this.i18n.t('city.remote')),
+  );
   protected readonly icon = categoryIcon;
 
   readonly form = inject(FormBuilder).nonNullable.group({
     q: '',
-    where: '' as PlaceId | '',
+    where: '',
   });
 
   readonly picked = signal<number[]>([]);
@@ -44,12 +49,17 @@ export class JobSearch {
 
   readonly where = toSignal(this.form.controls.where.valueChanges, { initialValue: this.form.controls.where.value });
 
+  readonly whereLabel = computed(() => this.places().find((place) => place.id === this.where())?.label ?? '');
+
   readonly goLabel = computed(() => {
     const where = this.where();
-    return where ? `home.go.${where}` : 'home.go';
+    if (!where) {
+      return this.i18n.t('home.go');
+    }
+    return where === REMOTE ? this.i18n.t('home.go.remote') : this.i18n.t('home.go.city', { city: this.whereLabel() });
   });
 
-  pick(place: PlaceId): void {
+  pick(place: string): void {
     this.form.controls.where.setValue(this.where() === place ? '' : place);
   }
 
@@ -67,8 +77,8 @@ export class JobSearch {
     return {
       q: q.trim() || null,
       categoryId: picked.length ? picked : null,
-      location: where && where !== 'remote' ? this.i18n.t(`city.${where}`) : null,
-      workMode: where === 'remote' ? 'REMOTE' : null,
+      location: where && where !== REMOTE ? this.whereLabel() || null : null,
+      workMode: where === REMOTE ? 'REMOTE' : null,
     };
   }
 }

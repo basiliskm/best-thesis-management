@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { Category } from '../interfaces/category';
+import { CodeList, CodeListValueAdmin, CodeListValueRequest } from '../interfaces/code-list';
 import { Company } from '../interfaces/company';
 import { Page } from '../interfaces/page';
 import { Role, User } from '../interfaces/user';
@@ -48,7 +48,36 @@ export class AdminService {
     return this.http.post<Company>(`${this.apiUrl}/companies`, request);
   }
 
-  createCategory(name: string): Observable<Category> {
-    return this.http.post<Category>(`${this.apiUrl}/categories`, { name });
+  // λίστες τιμών
+
+  getCodeLists(): Observable<CodeList[]> {
+    return this.http.get<CodeList[]>(`${this.apiUrl}/code-lists`);
+  }
+
+  getCodeListValues(code: string): Observable<CodeListValueAdmin[]> {
+    return this.http.get<CodeListValueAdmin[]>(`${this.apiUrl}/code-lists/${code}/values`);
+  }
+
+  addCodeListValue(code: string, request: CodeListValueRequest): Observable<CodeListValueAdmin> {
+    return this.http.post<CodeListValueAdmin>(`${this.apiUrl}/code-lists/${code}/values`, request);
+  }
+
+  renameCodeListValue(code: string, id: number, request: CodeListValueRequest): Observable<CodeListValueAdmin> {
+    return this.http.put<CodeListValueAdmin>(`${this.apiUrl}/code-lists/${code}/values/${id}`, request);
+  }
+
+  reorderCodeList(code: string, valueIds: number[]): Observable<CodeListValueAdmin[]> {
+    return this.http.put<CodeListValueAdmin[]>(`${this.apiUrl}/code-lists/${code}/order`, { valueIds });
+  }
+
+  setCodeListValueActive(code: string, id: number, active: boolean): Observable<CodeListValueAdmin> {
+    return this.http.put<CodeListValueAdmin>(
+      `${this.apiUrl}/code-lists/${code}/values/${id}/${active ? 'activate' : 'deactivate'}`,
+      null,
+    );
+  }
+
+  deleteCodeListValue(code: string, id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/code-lists/${code}/values/${id}`);
   }
 }

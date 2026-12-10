@@ -43,6 +43,14 @@ export class I18nService {
     );
   }
 
+  name(value: { description: string; descriptionEl?: string | null }): string {
+    return this.pick(value.description, value.descriptionEl);
+  }
+
+  pick(name: string, nameEl?: string | null): string {
+    return this.lang() === 'el' && nameEl ? nameEl : name;
+  }
+
   has(key: string): boolean {
     return key in DICTIONARIES[this.lang()];
   }

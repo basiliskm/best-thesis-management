@@ -1,13 +1,17 @@
-import { Component, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 
 import { TranslatePipe } from '../../../core/i18n/i18n.pipes';
-import { PlaceId } from '../places';
+import { GREECE_OUTLINE } from '../../../shared/greece-map';
+import { Place, REMOTE } from '../places';
 
-interface Point {
-  id: PlaceId;
+interface Point extends Place {
   x: number;
   y: number;
+  flip: boolean;
 }
+
+const LABEL_WIDTH = 75;
+const LABEL_HEIGHT = 16;
 
 interface Star {
   x: number;
@@ -15,13 +19,6 @@ interface Star {
   r: number;
   opacity: number;
 }
-
-const POINTS: readonly Point[] = [
-  { id: 'thessaloniki', x: 233, y: 76 },
-  { id: 'patras', x: 150, y: 252 },
-  { id: 'athens', x: 272, y: 272 },
-  { id: 'remote', x: 48, y: 187 },
-];
 
 function starfield(count: number, seed: number): Star[] {
   let state = seed;
@@ -37,6 +34,30 @@ function starfield(count: number, seed: number): Star[] {
   }));
 }
 
+function constellation(points: Point[]): [Point, Point][] {
+  if (points.length < 2) {
+    return [];
+  }
+  const joined = [points[0]];
+  const rest = points.slice(1);
+  const lines: [Point, Point][] = [];
+  while (rest.length) {
+    let best: [number, Point, number] = [Infinity, joined[0], 0];
+    rest.forEach((point, index) => {
+      for (const other of joined) {
+        const distance = (point.x - other.x) ** 2 + (point.y - other.y) ** 2;
+        if (distance < best[0]) {
+          best = [distance, other, index];
+        }
+      }
+    });
+    const [point] = rest.splice(best[2], 1);
+    lines.push([best[1], point]);
+    joined.push(point);
+  }
+  return lines;
+}
+
 @Component({
   selector: 'app-career-map',
   imports: [TranslatePipe],
@@ -44,13 +65,29 @@ function starfield(count: number, seed: number): Star[] {
   styleUrl: './career-map.css',
 })
 export class CareerMap {
-  readonly selected = input<PlaceId | ''>('');
-  readonly picked = output<PlaceId>();
+  readonly places = input<Place[]>([]);
+  readonly selected = input('');
+  readonly picked = output<string>();
 
-  protected readonly points = POINTS;
+  protected readonly remote = REMOTE;
   protected readonly stars = starfield(48, 4417);
-  protected readonly lines = POINTS.filter((p) => p.id !== 'remote')
-    .map((p) => `${p.x},${p.y}`)
-    .concat(`${POINTS[0].x},${POINTS[0].y}`)
-    .join(' ');
+  protected readonly greece = GREECE_OUTLINE;
+  protected readonly points = computed<Point[]>(() => {
+    const placed = this.places().filter(
+      (place): place is Place & { x: number; y: number } => typeof place.x === 'number' && typeof place.y === 'number',
+    );
+    return placed.map((place) => ({
+      ...place,
+      flip:
+        place.x > 400 - LABEL_WIDTH ||
+        placed.some(
+          (other) =>
+            other !== place &&
+            other.x > place.x &&
+            other.x - place.x < LABEL_WIDTH &&
+            Math.abs(other.y - place.y) < LABEL_HEIGHT,
+        ),
+    }));
+  });
+  protected readonly lines = computed(() => constellation(this.points().filter((point) => point.id !== REMOTE)));
 }

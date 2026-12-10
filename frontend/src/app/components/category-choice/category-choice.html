@@ -11,7 +11,7 @@
       <button type="button" class="opt" [attr.aria-pressed]="isOn(option.id)"
               [disabled]="!isOn(option.id) && full()" (click)="toggle(option.id)">
         <span class="opt-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" focusable="false"><path [attr.d]="icon(option.name)" /></svg>
+          <svg viewBox="0 0 24 24" focusable="false"><path [attr.d]="icon(option.icon)" /></svg>
         </span>
         <span class="opt-name">{{ option.label }}</span>
         <span class="opt-check" aria-hidden="true">

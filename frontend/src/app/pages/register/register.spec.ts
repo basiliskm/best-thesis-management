@@ -12,14 +12,15 @@ import { LookupService } from '../../shared/services/lookup.service';
 import { Register } from './register';
 
 const STATUSES: CodeListValue[] = [
-  { id: 11, ucode: 'EMP_FULL_TIME', description: 'Full-time' },
-  { id: 12, ucode: 'EMP_STUDENT', description: 'Student' },
+  { id: 11, ucode: 'EMP_FULL_TIME', description: 'Full-time', descriptionEl: null, icon: null, mapX: null, mapY: null },
+  { id: 12, ucode: 'EMP_STUDENT', description: 'Student', descriptionEl: null, icon: null, mapX: null, mapY: null },
 ];
+// Τα ονόματα έρχονται από τη βάση, ίδια σε όλες τις γλώσσες (V13).
 const CATEGORIES: CodeListValue[] = [
-  { id: 21, ucode: 'CAT_BACKEND', description: 'Backend' },
-  { id: 22, ucode: 'CAT_GAMES', description: 'Ανάπτυξη Παιχνιδιών' },
-  { id: 23, ucode: 'CAT_FRONTEND', description: 'Frontend' },
-  { id: 24, ucode: 'CAT_MOBILE', description: 'Mobile' },
+  { id: 21, ucode: 'CAT_BACKEND', description: 'Backend', descriptionEl: null, icon: 'server', mapX: null, mapY: null },
+  { id: 22, ucode: 'CAT_GAMES', description: 'Game development', descriptionEl: null, icon: null, mapX: null, mapY: null },
+  { id: 23, ucode: 'CAT_FRONTEND', description: 'Frontend', descriptionEl: null, icon: 'browser', mapX: null, mapY: null },
+  { id: 24, ucode: 'CAT_MOBILE', description: 'Mobile', descriptionEl: null, icon: 'phone', mapX: null, mapY: null },
 ];
 
 const VALID = {
@@ -92,12 +93,13 @@ describe('Register', () => {
     expect(getCodeList).toHaveBeenCalledWith('EMPLOYMENT_STATUS');
     expect(getCodeList).toHaveBeenCalledWith('JOB_CATEGORY');
     expect(options('employmentStatus')).toEqual(['Choose…', 'Full-time', 'Student']);
-    expect(cards().map((card) => card.textContent?.trim())).toEqual(['Backend', 'Ανάπτυξη Παιχνιδιών', 'Frontend', 'Mobile']);
+    expect(cards().map((card) => card.textContent?.trim())).toEqual(['Backend', 'Game development', 'Frontend', 'Mobile']);
     expect(cards().every((card) => card.querySelector('.opt-icon path')?.getAttribute('d'))).toBe(true);
 
     i18n.setLang('el');
     fixture.detectChanges();
-    expect(options('employmentStatus')).toEqual(['Επίλεξε…', 'Πλήρης απασχόληση', 'Φοιτητής / φοιτήτρια']);
+    expect(options('employmentStatus')).toEqual(['Επίλεξε…', 'Full-time', 'Student']);
+    expect(cards().map((card) => card.textContent?.trim())).toEqual(['Backend', 'Game development', 'Frontend', 'Mobile']);
   });
 
   it('sends no code until every field is valid', () => {

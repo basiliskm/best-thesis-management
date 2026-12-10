@@ -45,7 +45,7 @@
                         [class.is-invalid]="invalid('categoryId')">
                   <option [ngValue]="null" disabled>{{ 'jobForm.chooseCategory' | t }}</option>
                   @for (category of categories(); track category.id) {
-                    <option [ngValue]="category.id">{{ category.name }}</option>
+                    <option [ngValue]="category.id">{{ category.name | localName: category.nameEl }}</option>
                   }
                 </select>
                 @if (invalid('categoryId')) {

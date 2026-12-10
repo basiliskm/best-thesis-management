@@ -1,0 +1,47 @@
+.picker {
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+}
+
+svg:focus-visible {
+  outline: 2px solid #fcd34d;
+  outline-offset: -2px;
+}
+
+.greece {
+  fill: rgb(159 176 255 / 12%);
+  stroke: rgb(195 206 255 / 45%);
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+}
+
+.mark {
+  fill: #c3ceff;
+  opacity: 0.75;
+}
+
+.mark-label {
+  fill: #c3ceff;
+  font-size: 12px;
+}
+
+.here-glow {
+  fill: rgb(252 211 77 / 30%);
+}
+
+.here {
+  fill: #fcd34d;
+}
+
+.here-label {
+  fill: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}

@@ -1,0 +1,243 @@
+.list-group {
+  --bs-list-group-active-bg: var(--gx-btn-bg);
+  --bs-list-group-active-border-color: var(--gx-btn-bg);
+  --bs-list-group-active-color: #fff;
+}
+
+.count {
+  min-width: 1.75rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--gx-tone-gray-bg);
+  color: var(--gx-tone-gray-fg);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.list-group-item.active .count {
+  background: rgb(255 255 255 / 22%);
+  color: #fff;
+}
+
+.locked-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.4rem 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--gx-text-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: start;
+}
+
+.locked-toggle:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.locked-toggle .chevron {
+  margin-inline-start: auto;
+}
+
+.locked-toggle[aria-expanded='true'] .chevron {
+  transform: rotate(180deg);
+}
+
+.lock {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.8;
+}
+
+.order-col {
+  width: 2.5rem;
+}
+
+.order-btn {
+  padding: 0 0.3rem;
+  line-height: 1;
+}
+
+.order-btn svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.value-active {
+  background: var(--gx-tone-green-bg);
+  color: var(--gx-tone-green-fg);
+}
+
+.value-inactive {
+  background: var(--gx-tone-gray-bg);
+  color: var(--gx-tone-gray-fg);
+}
+
+/* Οι ανενεργές τιμές σε πιο αχνό κείμενο, όπως οι ανενεργοί λογαριασμοί. */
+.inactive-row > td {
+  --bs-table-color-state: var(--bs-secondary-color);
+}
+
+.add-form {
+  padding-top: 1rem;
+  border-top: 1px solid var(--gx-line);
+}
+
+/* Η τιμή με το εικονίδιό της, όπως φαίνεται στις κάρτες. */
+.value-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.value-icon,
+.icon-choice svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.value-icon {
+  color: var(--gx-text-primary);
+}
+
+.icon-picker {
+  position: relative;
+  display: inline-block;
+}
+
+.icon-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 15rem;
+  border: 1px solid var(--bs-border-color);
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  text-align: start;
+}
+
+.icon-toggle:hover,
+.icon-toggle[aria-expanded='true'] {
+  border-color: var(--gx-text-primary);
+}
+
+.icon-current {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  background: var(--gx-tone-blue-bg);
+  color: var(--gx-text-primary);
+}
+
+.icon-current svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon-name {
+  flex-grow: 1;
+}
+
+.chevron {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s ease;
+}
+
+.icon-toggle[aria-expanded='true'] .chevron {
+  transform: rotate(180deg);
+}
+
+/* Το πλέγμα ανοίγει πάνω από ό,τι ακολουθεί, όπως ένα dropdown. */
+.icon-panel {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 2.5rem);
+  gap: 0.4rem;
+  padding: 0.6rem;
+  border: 1px solid var(--gx-line);
+  border-radius: 0.75rem;
+  background: var(--bs-body-bg);
+  box-shadow: 0 0.75rem 1.75rem rgb(0 0 0 / 18%);
+}
+
+.icon-choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--gx-line);
+  border-radius: 0.6rem;
+  background: var(--gx-surface);
+  color: var(--bs-body-color);
+}
+
+.icon-choice:hover {
+  border-color: var(--gx-text-primary);
+}
+
+.icon-choice[aria-pressed='true'] {
+  border-color: var(--gx-btn-bg);
+  background: var(--gx-btn-bg);
+  color: #fff;
+}
+
+.map-picker {
+  display: block;
+  max-width: 26rem;
+}
+
+.act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+}
+
+.act svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

@@ -38,7 +38,7 @@ class LookupRestControllerTest {
     @Test
     void categoriesAreReturnedAsJson() throws Exception {
         when(lookupService.getAllCategories()).thenReturn(List.of(
-                new CategoryReadOnlyDTO(1L, "Backend"), new CategoryReadOnlyDTO(2L, "Frontend")));
+                new CategoryReadOnlyDTO(1L, "CAT_BACKEND", "Backend", "Backend", "server"), new CategoryReadOnlyDTO(2L, "CAT_FRONTEND", "Frontend", "Frontend", "browser")));
 
         mockMvc.perform(get("/api/categories"))
                 .andExpect(status().isOk())

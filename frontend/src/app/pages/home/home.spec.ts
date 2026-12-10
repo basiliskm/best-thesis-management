@@ -13,7 +13,11 @@ describe('Home', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [Home],
-      providers: [provideRouter([]), provideHttpClient(), { provide: LookupService, useValue: lookup }],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        { provide: LookupService, useValue: { getCodeList: () => of([]), ...lookup } },
+      ],
     });
     TestBed.inject(I18nService).setLang('en');
     const fixture = TestBed.createComponent(Home);
@@ -23,7 +27,7 @@ describe('Home', () => {
 
   it('lists the categories and companies from the backend', () => {
     const page = render({
-      getCategories: () => of([{ id: 1, name: 'Backend' }]),
+      getCategories: () => of([{ id: 1, ucode: 'CAT_BACKEND', name: 'Backend', nameEl: null, icon: 'server' }]),
       getCompanies: () =>
         of([{ id: 1, name: 'Acme', description: null, website: 'https://acme.example' }]),
     });

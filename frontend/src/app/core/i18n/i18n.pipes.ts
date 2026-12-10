@@ -12,6 +12,15 @@ export class TranslatePipe implements PipeTransform {
   }
 }
 
+@Pipe({ name: 'localName', pure: false })
+export class LocalNamePipe implements PipeTransform {
+  private readonly i18n = inject(I18nService);
+
+  transform(name: string | null | undefined, nameEl?: string | null): string {
+    return this.i18n.pick(name ?? '', nameEl);
+  }
+}
+
 @Pipe({ name: 'gxDate', pure: false })
 export class LocalDatePipe implements PipeTransform {
   private readonly i18n = inject(I18nService);

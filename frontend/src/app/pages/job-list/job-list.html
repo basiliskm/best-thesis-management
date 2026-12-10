@@ -49,7 +49,7 @@
               [attr.aria-pressed]="isPicked(category.id)"
               (click)="toggleCategory(category.id)"
             >
-              {{ category.name }}
+              {{ category.name | localName: category.nameEl }}
             </button>
           }
         </div>
@@ -90,7 +90,7 @@
                 <span class="gx-badge gx-job-{{ job.status }}">{{ 'jobStatus.' + job.status | t }}</span>
               }
             </div>
-            <div class="text-body-secondary small mb-2">{{ job.companyName }} · {{ job.categoryName }}</div>
+            <div class="text-body-secondary small mb-2">{{ job.companyName }} · {{ job.categoryName | localName: job.categoryNameEl }}</div>
             <div class="gx-meta mb-2">
               @if (job.location) {
                 <span><span class="material-symbols-outlined">location_on</span>{{ job.location }}</span>

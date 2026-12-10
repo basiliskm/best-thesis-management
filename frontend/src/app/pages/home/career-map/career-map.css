@@ -20,6 +20,14 @@
   height: 100%;
 }
 
+/* Η Ελλάδα στο φόντο: αχνή, για να μένουν μπροστά τα αστέρια των πόλεων. */
+.greece {
+  fill: rgb(159 176 255 / 9%);
+  stroke: rgb(195 206 255 / 32%);
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+}
+
 .orbit {
   fill: none;
   stroke: rgb(159 176 255 / 38%);
@@ -165,4 +173,10 @@
   .point[aria-pressed='true'] .star::after {
     animation: none;
   }
+}
+
+.point--flip {
+  flex-direction: row-reverse;
+  padding: 0.5rem 0.5rem 0.5rem 0.6rem;
+  transform: translate(calc(-100% + 0.95rem), -50%);
 }

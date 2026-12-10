@@ -3,7 +3,7 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Va
 import { Router, RouterLink } from '@angular/router';
 
 import { apiErrorBody, apiErrorMessage } from '../../core/http/api-error';
-import { TranslatePipe } from '../../core/i18n/i18n.pipes';
+import { TranslatePipe, LocalNamePipe } from '../../core/i18n/i18n.pipes';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { Category } from '../../shared/interfaces/category';
 import { EMPLOYMENT_TYPES, EmploymentType, Job, JobForm as JobFormValue, WORK_MODES, WorkMode } from '../../shared/interfaces/job';
@@ -34,7 +34,7 @@ export function salaryRange(group: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-job-form',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe],
   templateUrl: './job-form.html',
 })
 export class JobFormPage {

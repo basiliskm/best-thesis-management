@@ -162,6 +162,36 @@ FOLDERS = [
              body={'username': 'maria_{{run}}', 'password': '{{newPassword}}'},
              check={'user.username': 'maria_{{run}}'}),
     ]),
+    ('8. Value lists (admin)', 'The admin edits the lists that have no enum in the code (JOB_CATEGORY, EMPLOYMENT_STATUS, '
+                               'CITY): new values, changes (one name, the same in every language; a specialty also has an '
+                               'icon, a city a Greek name and a place on the home map), order, deactivation. A value that some '
+                               'record uses is only deactivated (the forms stop offering it); an unused value is '
+                               'deleted. The other lists are shown but never change.', [
+        step('Every list', 'GET', '/api/code-lists', auth=ADMIN,
+             description='editable = false: the code depends on every value of the list (roles, stages, ...).'),
+        step('Add a city', 'POST', '/api/code-lists/CITY/values', auth=ADMIN, expect=201,
+             body={'description': 'Postman City {{run}}', 'descriptionEl': 'Πόλη Postman {{run}}', 'mapX': 180, 'mapY': 200},
+             save={'cityId': 'id'}, check={'active': True, 'uses': 0, 'mapX': 180, 'mapY': 200},
+             description='It goes to the end of the list; its code (CITY_...) is made from the name. descriptionEl is '
+                         'shown when the screen is in Greek; mapX / mapY place it on the home map (400 x 340).'),
+        step('The same name again', 'POST', '/api/code-lists/CITY/values', auth=ADMIN, expect=409,
+             code='CodeListValueAlreadyExists', body={'description': 'postman city {{run}}'}),
+        step('Rename the city', 'PUT', '/api/code-lists/CITY/values/{{cityId}}', auth=ADMIN,
+             body={'description': 'Postman Town {{run}}', 'descriptionEl': 'Πόλη Postman {{run}}', 'mapX': 190, 'mapY': 210},
+             check={'description': 'Postman Town {{run}}', 'mapX': 190},
+             description='The code stays, so every record that uses the value keeps it.'),
+        step('Deactivate the city', 'PUT', '/api/code-lists/CITY/values/{{cityId}}/deactivate', auth=ADMIN,
+             check={'active': False}, description='No longer offered in the forms (GET /api/code-lists/CITY).'),
+        step('Activate it again', 'PUT', '/api/code-lists/CITY/values/{{cityId}}/activate', auth=ADMIN,
+             check={'active': True}),
+        step('A used value cannot be deleted', 'DELETE', '/api/code-lists/EMPLOYMENT_STATUS/values/{{employmentStatusId}}',
+             auth=ADMIN, expect=409, code='CodeListValueInvalidState',
+             description='The candidate of folder 2 has this employment status: deactivate it instead.'),
+        step('A list of the code does not change', 'POST', '/api/code-lists/APP_ROLES/values', auth=ADMIN,
+             expect=409, code='CodeListInvalidState', body={'description': 'Auditor'}),
+        step('Only admins edit the lists', 'GET', '/api/code-lists', auth=RECRUITER, expect=403),
+        step('Delete the unused city', 'DELETE', '/api/code-lists/CITY/values/{{cityId}}', auth=ADMIN, expect=204),
+    ]),
 ]
 
 # Postman
@@ -247,7 +277,7 @@ def write():
         'variable': [{'key': key, 'value': ''} for key in
                      ('run', ADMIN, RECRUITER, CANDIDATE, 'categoryId', 'employmentStatusId', 'companyId', 'jobUuid',
                       'applicationUuid', 'interviewAt', 'verificationId', 'verificationCode', 'signupToken',
-                      'resetToken')],
+                      'resetToken', 'cityId')],
     }
     environment = {
         'id': str(uuid.uuid5(uuid.NAMESPACE_URL, 'galaxis-postman-local')),

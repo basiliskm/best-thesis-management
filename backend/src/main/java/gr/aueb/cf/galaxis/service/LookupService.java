@@ -18,24 +18,23 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class LookupService implements ILookupService {
     private static final Sort BY_NAME = Sort.by("name");
-    private static final Sort BY_DESCRIPTION = Sort.by("description");
-    private static final int UCODE_MAX_LENGTH = 50;
+    private static final Sort BY_DISPLAY_ORDER = Sort.by("displayOrder", "description");
 
     private final CodeListValueRepository codeListValueRepository;
     private final CompanyRepository companyRepository;
+    private final ICodeListService codeListService;
     private final Mapper mapper;
 
     @Override
     @Transactional(readOnly = true)
     public List<CategoryReadOnlyDTO> getAllCategories() {
-        return codeListValueRepository.findAllByListCodeAndActiveTrue(CodeLists.JOB_CATEGORY, BY_DESCRIPTION).stream()
+        return codeListValueRepository.findAllByListCodeAndActiveTrue(CodeLists.JOB_CATEGORY, BY_DISPLAY_ORDER).stream()
                 .map(mapper::mapToCategoryReadOnlyDTO)
                 .toList();
     }
@@ -57,7 +56,8 @@ public class LookupService implements ILookupService {
         }
         int displayOrder = codeListValueRepository.findMaxDisplayOrder(CodeLists.JOB_CATEGORY) + 10;
         CodeListValue category = codeListValueRepository.save(
-                new CodeListValue(CodeLists.JOB_CATEGORY, uniqueCategoryUcode(name), name, displayOrder));
+                new CodeListValue(CodeLists.JOB_CATEGORY, codeListService.newUcode(CodeLists.JOB_CATEGORY, name), name,
+                        displayOrder));
         log.info("Category created id={} ucode={}", category.getId(), category.getUcode());
         return mapper.mapToCategoryReadOnlyDTO(category);
     }
@@ -71,16 +71,5 @@ public class LookupService implements ILookupService {
         Company company = companyRepository.save(new Company(dto.name(), dto.description(), dto.website()));
         log.info("Company created id={}", company.getId());
         return mapper.mapToCompanyReadOnlyDTO(company);
-    }
-
-    private String uniqueCategoryUcode(String name) {
-        String body = name.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "_").replaceAll("^_+|_+$", "");
-        String base = CodeLists.JOB_CATEGORY_PREFIX + (body.isEmpty() ? "CUSTOM" : body);
-        base = base.substring(0, Math.min(base.length(), UCODE_MAX_LENGTH - 4));   // χώρος για «_99»
-        String ucode = base;
-        for (int n = 2; codeListValueRepository.existsByUcode(ucode); n++) {
-            ucode = base + "_" + n;
-        }
-        return ucode;
     }
 }

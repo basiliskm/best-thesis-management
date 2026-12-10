@@ -1,0 +1,295 @@
+import { Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Observable } from 'rxjs';
+
+import { apiErrorMessage } from '../../../core/http/api-error';
+import { LocalNamePipe, TranslatePipe } from '../../../core/i18n/i18n.pipes';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { MessageKey } from '../../../core/i18n/messages.en';
+import { CATEGORY_ICON_KEYS, categoryIcon } from '../../../shared/category-icons';
+import {
+  CodeList,
+  CodeListValueAdmin,
+  CodeListValueRequest,
+  LISTS_ON_THE_MAP,
+  LISTS_WITH_ICON,
+} from '../../../shared/interfaces/code-list';
+import { AdminService } from '../../../shared/services/admin.service';
+import { CityMapPicker, MapMark } from './city-map-picker/city-map-picker';
+
+@Component({
+  selector: 'app-code-lists',
+  imports: [NgTemplateOutlet, ReactiveFormsModule, TranslatePipe, LocalNamePipe, CityMapPicker],
+  host: { '(document:click)': 'closeIconsOutside($event)' },
+  templateUrl: './code-lists.html',
+  styleUrl: './code-lists.css',
+})
+export class CodeLists {
+  private readonly adminService = inject(AdminService);
+  private readonly i18n = inject(I18nService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly fb = inject(FormBuilder).nonNullable;
+
+  readonly lists = signal<CodeList[]>([]);
+  readonly selectedCode = signal<string | null>(null);
+  readonly selected = computed(() => this.lists().find((list) => list.code === this.selectedCode()) ?? null);
+  readonly values = signal<CodeListValueAdmin[]>([]);
+  readonly sortedLists = computed(() =>
+    [...this.lists()].sort(
+      (a, b) =>
+        Number(b.editable) - Number(a.editable) ||
+        this.listName(a).localeCompare(this.listName(b), this.i18n.locale()),
+    ),
+  );
+  readonly editableLists = computed(() => this.sortedLists().filter((list) => list.editable));
+  readonly lockedLists = computed(() => this.sortedLists().filter((list) => !list.editable));
+  readonly showLocked = signal(false);
+  readonly activeCount = computed(() => this.values().filter((value) => value.active).length);
+  readonly hasIcon = computed(() => LISTS_WITH_ICON.includes(this.selectedCode() ?? ''));
+  readonly onTheMap = computed(() => LISTS_ON_THE_MAP.includes(this.selectedCode() ?? ''));
+
+  protected readonly iconKeys = CATEGORY_ICON_KEYS;
+  readonly iconsOpen = signal(false);
+  protected readonly icon = categoryIcon;
+
+  readonly editingId = signal<number | null>(null);
+  readonly confirmingDeleteId = signal<number | null>(null);
+
+  readonly notice = signal<{ key: MessageKey; params?: Record<string, string> } | null>(null);
+  private readonly error = signal<unknown>(null);
+  readonly errorMessage = computed(() => (this.error() ? apiErrorMessage(this.error(), this.i18n) : null));
+  readonly working = signal(false);
+
+  readonly form = this.fb.group({
+    description: ['', [Validators.required, Validators.maxLength(200)]],
+    descriptionEl: ['', Validators.maxLength(200)],
+    icon: '',
+    mapX: this.fb.control<number | null>(null),
+    mapY: this.fb.control<number | null>(null),
+  });
+  readonly position = signal<{ x: number; y: number } | null>(null);
+  readonly marks = computed<MapMark[]>(() =>
+    this.values()
+      .filter((value) => value.id !== this.editingId() && value.mapX !== null && value.mapY !== null)
+      .map((value) => ({ x: value.mapX!, y: value.mapY!, label: this.i18n.name(value) })),
+  );
+
+  constructor() {
+    this.adminService.getCodeLists().subscribe({
+      next: (lists) => {
+        this.lists.set(lists);
+        const first = this.sortedLists()[0];
+        if (first) {
+          this.select(first.code);
+        }
+      },
+      error: (error: unknown) => this.error.set(error),
+    });
+  }
+
+  listName(list: CodeList): string {
+    const key = 'codeLists.name.' + list.code;
+    return this.i18n.has(key) ? this.i18n.t(key) : list.description;
+  }
+
+  toggleLocked(): void {
+    this.showLocked.update((show) => !show);
+    if (!this.showLocked() && this.selected() && !this.selected()!.editable) {
+      const first = this.editableLists()[0];
+      if (first) {
+        this.select(first.code);
+      }
+    }
+  }
+
+  select(code: string): void {
+    this.selectedCode.set(code);
+    this.values.set([]);
+    this.cancelEdit();
+    this.confirmingDeleteId.set(null);
+    this.notice.set(null);
+    this.error.set(null);
+    this.loadValues();
+  }
+
+  // νέα τιμή, αλλαγή
+
+  submit(): void {
+    const code = this.selectedCode();
+    if (!code || this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    const request = this.request();
+    const editing = this.values().find((value) => value.id === this.editingId());
+    if (editing) {
+      this.run(this.adminService.renameCodeListValue(code, editing.id, request), (saved) => {
+        this.replace(saved);
+        this.cancelEdit();
+        this.notice.set({ key: 'codeLists.renamed', params: { name: this.i18n.name(saved) } });
+      });
+      return;
+    }
+    this.run(this.adminService.addCodeListValue(code, request), (value) => {
+      this.values.update((values) => [...values, value]);
+      this.cancelEdit();
+      this.changeCount(code, +1);
+      this.notice.set({ key: 'codeLists.added', params: { name: this.i18n.name(value) } });
+    });
+  }
+
+  edit(value: CodeListValueAdmin): void {
+    this.confirmingDeleteId.set(null);
+    this.iconsOpen.set(false);
+    this.editingId.set(value.id);
+    this.form.setValue({
+      description: value.description,
+      descriptionEl: value.descriptionEl ?? '',
+      icon: value.icon ?? '',
+      mapX: value.mapX,
+      mapY: value.mapY,
+    });
+    this.position.set(value.mapX !== null && value.mapY !== null ? { x: value.mapX, y: value.mapY } : null);
+    // Η φόρμα είναι κάτω από τον πίνακα: να φαίνεται ότι πήρε την τιμή.
+    this.host.nativeElement.querySelector('.add-form')?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  cancelEdit(): void {
+    this.iconsOpen.set(false);
+    this.editingId.set(null);
+    this.form.reset();
+    this.position.set(null);
+  }
+
+  pickIcon(key: string): void {
+    this.form.controls.icon.setValue(this.form.controls.icon.value === key ? '' : key);
+    this.iconsOpen.set(false);
+  }
+
+  closeIcons(toggle: HTMLElement): void {
+    if (this.iconsOpen()) {
+      this.iconsOpen.set(false);
+      toggle.focus();
+    }
+  }
+
+  closeIconsOutside(event: Event): void {
+    if (this.iconsOpen() && !(event.target as Element | null)?.closest?.('.icon-picker')) {
+      this.iconsOpen.set(false);
+    }
+  }
+
+  place(position: { x: number; y: number }): void {
+    this.form.patchValue({ mapX: position.x, mapY: position.y });
+    this.position.set(position);
+  }
+
+  clearPlace(): void {
+    this.form.patchValue({ mapX: null, mapY: null });
+    this.position.set(null);
+  }
+
+  // σειρά, κατάσταση, διαγραφή
+
+  move(index: number, step: -1 | 1): void {
+    const code = this.selectedCode();
+    const ids = this.values().map((value) => value.id);
+    const target = index + step;
+    if (!code || target < 0 || target >= ids.length) {
+      return;
+    }
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    this.run(this.adminService.reorderCodeList(code, ids), (values) => this.values.set(values));
+  }
+
+  setActive(value: CodeListValueAdmin, active: boolean): void {
+    const code = this.selectedCode();
+    if (!code) {
+      return;
+    }
+    this.run(this.adminService.setCodeListValueActive(code, value.id, active), (saved) => {
+      this.replace(saved);
+      this.notice.set({
+        key: active ? 'codeLists.activated' : 'codeLists.deactivated',
+        params: { name: this.i18n.name(saved) },
+      });
+    });
+  }
+
+  isLastActive(value: CodeListValueAdmin): boolean {
+    return value.active && this.activeCount() <= 1;
+  }
+
+  askDelete(value: CodeListValueAdmin): void {
+    this.cancelEdit();
+    this.confirmingDeleteId.set(value.id);
+  }
+
+  delete(value: CodeListValueAdmin): void {
+    const code = this.selectedCode();
+    if (!code) {
+      return;
+    }
+    this.run(this.adminService.deleteCodeListValue(code, value.id), () => {
+      this.values.update((values) => values.filter((other) => other.id !== value.id));
+      this.confirmingDeleteId.set(null);
+      this.changeCount(code, -1);
+      this.notice.set({ key: 'codeLists.deleted', params: { name: this.i18n.name(value) } });
+    });
+  }
+
+  // βοηθητικά
+
+  private loadValues(): void {
+    const code = this.selectedCode();
+    if (!code) {
+      return;
+    }
+    this.adminService.getCodeListValues(code).subscribe({
+      next: (values) => {
+        if (this.selectedCode() === code) {
+          this.values.set(values);
+        }
+      },
+      error: (error: unknown) => this.error.set(error),
+    });
+  }
+
+  private request(): CodeListValueRequest {
+    const raw = this.form.getRawValue();
+    const onTheMap = this.onTheMap();
+    return {
+      description: raw.description.trim(),
+      descriptionEl: raw.descriptionEl.trim() || null,
+      icon: this.hasIcon() ? raw.icon || null : null,
+      mapX: onTheMap ? raw.mapX : null,
+      mapY: onTheMap ? raw.mapY : null,
+    };
+  }
+
+  private replace(saved: CodeListValueAdmin): void {
+    this.values.update((values) => values.map((value) => (value.id === saved.id ? saved : value)));
+  }
+
+  private changeCount(code: string, step: number): void {
+    this.lists.update((lists) => lists.map((list) => (list.code === code ? { ...list, values: list.values + step } : list)));
+  }
+
+  private run<T>(request: Observable<T>, done: (result: T) => void): void {
+    this.working.set(true);
+    this.notice.set(null);
+    this.error.set(null);
+    request.subscribe({
+      next: (result) => {
+        this.working.set(false);
+        done(result);
+      },
+      error: (error: unknown) => {
+        this.working.set(false);
+        this.error.set(error);
+        this.loadValues();
+      },
+    });
+  }
+}

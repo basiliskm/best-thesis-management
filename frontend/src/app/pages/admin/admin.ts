@@ -7,7 +7,6 @@ import { apiErrorBody, apiErrorMessage } from '../../core/http/api-error';
 import { TranslatePipe } from '../../core/i18n/i18n.pipes';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { MessageKey } from '../../core/i18n/messages.en';
-import { Category } from '../../shared/interfaces/category';
 import { Company } from '../../shared/interfaces/company';
 import { Page } from '../../shared/interfaces/page';
 import { Role, User } from '../../shared/interfaces/user';
@@ -15,14 +14,15 @@ import { AdminService } from '../../shared/services/admin.service';
 import { LookupService } from '../../shared/services/lookup.service';
 import { PASSWORD_PATTERN } from '../../shared/password';
 import { USERNAME_PATTERN } from '../../shared/username';
+import { CodeLists } from './code-lists/code-lists';
 
-export type AdminTab = 'users' | 'recruiter' | 'companies';
+export type AdminTab = 'users' | 'recruiter' | 'companies' | 'lists';
 
 const ROLES: Role[] = ['CANDIDATE', 'RECRUITER', 'ADMIN'];
 
 @Component({
   selector: 'app-admin',
-  imports: [ReactiveFormsModule, TranslatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe, CodeLists],
   templateUrl: './admin.html',
   styleUrl: './admin.css',
 })
@@ -55,15 +55,11 @@ export class AdminPage {
     companyId: [null as number | null, Validators.required],
   });
 
-  // εταιρείες και κατηγορίες
-  readonly categories = signal<Category[]>([]);
+  // εταιρείες
   readonly companyForm = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(150)]],
     website: ['', [Validators.maxLength(255), Validators.pattern(/^https?:\/\/\S+$/)]],
     description: ['', Validators.maxLength(5000)],
-  });
-  readonly categoryForm = this.fb.group({
-    name: ['', [Validators.required, Validators.maxLength(100)]],
   });
 
   constructor() {
@@ -126,7 +122,7 @@ export class AdminPage {
     );
   }
 
-  // εταιρείες και κατηγορίες
+  // εταιρείες
 
   createCompany(): void {
     if (this.companyForm.invalid) {
@@ -149,27 +145,10 @@ export class AdminPage {
     );
   }
 
-  createCategory(): void {
-    if (this.categoryForm.invalid) {
-      this.categoryForm.markAllAsTouched();
-      return;
-    }
-    this.run(
-      this.adminService.createCategory(this.categoryForm.getRawValue().name.trim()),
-      (category) => {
-        this.categoryForm.reset();
-        this.notice.set({ key: 'admin.categoryCreated', params: { name: category.name } });
-        this.loadLookups();
-      },
-      this.categoryForm,
-    );
-  }
-
   // βοηθητικά
 
   private loadLookups(): void {
     this.lookupService.getCompanies().subscribe((companies) => this.companies.set(companies));
-    this.lookupService.getCategories().subscribe((categories) => this.categories.set(categories));
   }
 
   private run<T>(

@@ -1,20 +1,22 @@
-import { Component, computed, input, model } from '@angular/core';
+import { Component, computed, input, model, inject } from '@angular/core';
 
-import { TranslatePipe } from '../../../core/i18n/i18n.pipes';
+import { TranslatePipe, LocalNamePipe } from '../../../core/i18n/i18n.pipes';
+import { I18nService } from '../../../core/i18n/i18n.service';
 import { Category } from '../../../shared/interfaces/category';
 import { categoryIcon } from '../../../shared/category-icons';
-import { PlaceId } from '../places';
 
 @Component({
   selector: 'app-category-picker',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, LocalNamePipe],
   templateUrl: './category-picker.html',
   styleUrl: './category-picker.css',
 })
 export class CategoryPicker {
   readonly categories = input<Category[]>([]);
-  readonly place = input<PlaceId | ''>('');
+  readonly placeLabel = input('');
   readonly selected = model<number[]>([]);
+
+  private readonly i18n = inject(I18nService);
 
   protected readonly icon = categoryIcon;
 
@@ -22,7 +24,7 @@ export class CategoryPicker {
     const ids = new Set(this.selected());
     return this.categories()
       .filter((category) => ids.has(category.id))
-      .map((category) => category.name)
+      .map((category) => this.i18n.pick(category.name, category.nameEl))
       .join(' · ');
   });
 

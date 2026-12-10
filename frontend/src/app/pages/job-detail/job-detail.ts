@@ -5,7 +5,7 @@ import { Observable } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/http/api-error';
-import { LocalDatePipe, TranslatePipe } from '../../core/i18n/i18n.pipes';
+import { LocalDatePipe, TranslatePipe, LocalNamePipe } from '../../core/i18n/i18n.pipes';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { MessageKey } from '../../core/i18n/messages.en';
 import {
@@ -35,7 +35,7 @@ export function cvProblem(file: File | null): MessageKey | null {
 
 @Component({
   selector: 'app-job-detail',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalDatePipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, LocalDatePipe],
   templateUrl: './job-detail.html',
   styleUrl: './job-detail.css',
 })

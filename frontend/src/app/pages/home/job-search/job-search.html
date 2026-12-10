@@ -30,14 +30,14 @@
             <span class="visually-hidden">{{ 'home.whereLabel' | t }}</span>
             <select class="form-select" formControlName="where">
               <option value="">{{ 'home.anywhere' | t }}</option>
-              @for (place of places; track place) {
-                <option [value]="place">{{ 'city.' + place | t }}</option>
+              @for (place of places(); track place.id) {
+                <option [value]="place.id">{{ place.label }}</option>
               }
             </select>
           </label>
 
           <button class="btn btn-gx go" type="submit">
-            {{ goLabel() | t }}
+            {{ goLabel() }}
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13m-5-5 5 5-5 5" /></svg>
           </button>
 
@@ -47,11 +47,11 @@
                 <button
                   type="button"
                   class="token"
-                  [attr.aria-label]="'home.unpick' | t: { name: category.name }"
+                  [attr.aria-label]="'home.unpick' | t: { name: (category.name | localName: category.nameEl) }"
                   (click)="unpick(category.id)"
                 >
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path [attr.d]="icon(category.name)" /></svg>
-                  {{ category.name }}
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path [attr.d]="icon(category.icon)" /></svg>
+                  {{ category.name | localName: category.nameEl }}
                   <svg class="token-x" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7 7 17" /></svg>
                 </button>
               }
@@ -62,9 +62,9 @@
 
       <div class="places" role="group" [attr.aria-label]="'home.places' | t">
         <span class="places-label" aria-hidden="true">{{ 'home.places' | t }}</span>
-        @for (place of places; track place) {
-          <button type="button" class="chip" [attr.aria-pressed]="where() === place" (click)="pick(place)">
-            @if (place === 'remote') {
+        @for (place of places(); track place.id) {
+          <button type="button" class="chip" [attr.aria-pressed]="where() === place.id" (click)="pick(place.id)">
+            @if (place.id === remote) {
               <svg class="chip-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <rect x="4.5" y="5" width="15" height="10" rx="1.5" />
                 <path d="M2.5 19h19" />
@@ -72,7 +72,7 @@
             } @else {
               <span class="chip-star" aria-hidden="true"></span>
             }
-            {{ 'city.' + place | t }}
+            {{ place.label }}
           </button>
         }
       </div>
@@ -88,13 +88,13 @@
     </div>
 
     <div class="col-lg-5 d-none d-lg-block">
-      <app-career-map [selected]="where()" (picked)="pick($event)" />
+      <app-career-map [places]="places()" [selected]="where()" (picked)="pick($event)" />
     </div>
   </div>
 
   <app-category-picker
     [categories]="categories()"
-    [place]="where()"
+    [placeLabel]="whereLabel()"
     [(selected)]="picked"
   />
 </section>

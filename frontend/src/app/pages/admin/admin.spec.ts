@@ -37,6 +37,7 @@ describe('AdminPage', () => {
       getUsers: vi.fn(() => of({ content: [ME, MARIA], page: 0, size: 20, totalElements: 2, totalPages: 1 })),
       setActive: vi.fn((uuid: string, active: boolean) => of({ ...MARIA, active })),
       createRecruiter: vi.fn(() => of({ ...MARIA, uuid: 'u-3', email: 'anna@acme.example', type: 'RECRUITER' })),
+      getCodeLists: vi.fn(() => of([])),
     };
     TestBed.configureTestingModule({
       imports: [AdminPage],
@@ -47,7 +48,6 @@ describe('AdminPage', () => {
           provide: LookupService,
           useValue: {
             getCompanies: () => of([{ id: 7, name: 'Acme', description: null, website: null }]),
-            getCategories: () => of([]),
           },
         },
       ],
@@ -106,5 +106,19 @@ describe('AdminPage', () => {
       expect.objectContaining({ username: 'anna.r', email: 'anna@acme.example', companyId: 7 }),
     );
     expect(page.notice()?.key).toBe('admin.recruiterCreated');
+  });
+
+  it('edits the value lists in their own tab, instead of a new-category form', () => {
+    const { fixture, element, admin } = render();
+    const tab = (name: string) => [...element.querySelectorAll<HTMLButtonElement>('.nav-link')].find((b) => b.textContent?.trim() === name)!;
+
+    tab('Companies').click();
+    fixture.detectChanges();
+    expect(element.querySelector('#cat-name')).toBeNull();
+
+    tab('Lists').click();
+    fixture.detectChanges();
+    expect(element.querySelector('app-code-lists')).not.toBeNull();
+    expect(admin.getCodeLists).toHaveBeenCalled();
   });
 });

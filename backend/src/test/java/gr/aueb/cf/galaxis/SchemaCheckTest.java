@@ -167,9 +167,9 @@ class SchemaCheckTest {
                 WHERE r.user_id IN (1, 2, 3) ORDER BY r.user_id""", String.class))
                 .containsExactly("ROLE_ADMIN", "ROLE_RECRUITER", "ROLE_CANDIDATE");
         Map<String, Object> skroutz = jdbc.queryForMap(
-                "SELECT name, vat_number, email, phone, address, city, logo_path FROM companies WHERE id = 1");
+                "SELECT name, vat_number, email, phone, address, city_id, logo_path FROM companies WHERE id = 1");
         assertThat(skroutz.get("name")).isEqualTo("Skroutz");
-        assertThat(skroutz).containsEntry("vat_number", null).containsEntry("logo_path", null).containsEntry("city", null);
+        assertThat(skroutz).containsEntry("vat_number", null).containsEntry("logo_path", null).containsEntry("city_id", null);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM user_details WHERE avatar_path IS NOT NULL", Integer.class))
                 .isZero();
     }
@@ -225,6 +225,60 @@ class SchemaCheckTest {
             }
         } finally {
             jdbc.update("DELETE FROM companies WHERE name IN ('Vat One', 'Vat None', 'Vat Two', 'Vat Bad')");
+        }
+    }
+
+    @Test
+    void onlyTheListsWithoutAnEnumAreEditableAndEachValueHasOneName() {
+        assertThat(jdbc.queryForList("SELECT code FROM code_list WHERE editable = 1 ORDER BY code", String.class))
+                .containsExactly("CITY", "EMPLOYMENT_STATUS", "JOB_CATEGORY");
+        assertThat(jdbc.queryForList("SELECT description FROM code_list_values WHERE cl_code = 'CITY' ORDER BY display_order",
+                String.class)).startsWith("Athens", "Thessaloniki", "Patras");
+        assertThat(jdbc.queryForList("SELECT description FROM code_list_values WHERE description_el IS NULL AND created <= "
+                + "(SELECT installed_on FROM flyway_schema_history WHERE version = '16')", String.class))
+                .containsExactlyInAnyOrder("Ανάπτυξη Παιχνιδιών", "Embedded");
+        assertThat(jdbc.queryForObject("SELECT description_el FROM code_list_values WHERE ucode = 'EMP_STUDENT'",
+                String.class)).isEqualTo("Φοιτητής / φοιτήτρια");
+        assertThat(jdbc.queryForObject("SELECT description_el FROM code_list_values WHERE ucode = 'ROLE_RECRUITER'",
+                String.class)).isEqualTo("Εργοδότης");
+    }
+
+    @Test
+    void categoriesKeepTheirIconsAndCitiesGetAGreekNameAndAPlaceOnTheMap() {
+        assertThat(jdbc.queryForObject("SELECT icon FROM code_list_values WHERE ucode = 'CAT_BACKEND'", String.class))
+                .isEqualTo("server");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM code_list_values WHERE cl_code = 'JOB_CATEGORY' AND icon IS NULL "
+                + "AND ucode IN ('CAT_FRONTEND', 'CAT_MOBILE', 'CAT_IT_SUPPORT')", Integer.class)).isZero();
+        Map<String, Object> athens = jdbc.queryForMap(
+                "SELECT description_el, map_x, map_y FROM code_list_values WHERE ucode = 'CITY_ATHENS'");
+        assertThat(athens).containsEntry("description_el", "Αθήνα");
+        assertThat(((Number) athens.get("map_x")).intValue()).isEqualTo(192); // V15: η θέση της πάνω στην Ελλάδα
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM code_list_values WHERE cl_code = 'CITY' AND map_x IS NULL",
+                Integer.class)).isZero();
+
+        long athensId = roleId("CITY_ATHENS");
+        assertThatThrownBy(() -> jdbc.update("UPDATE code_list_values SET map_x = 401 WHERE id = ?", athensId))
+                .hasMessageContaining("ck_code_list_values_map");
+        assertThatThrownBy(() -> jdbc.update("UPDATE code_list_values SET map_y = NULL WHERE id = ?", athensId))
+                .hasMessageContaining("ck_code_list_values_map");
+        assertThatThrownBy(() -> jdbc.update("UPDATE code_list_values SET icon = 'Not An Icon' WHERE id = ?", athensId))
+                .hasMessageContaining("ck_code_list_values_icon");
+    }
+
+    @Test
+    void aCompanyCityIsAValueOfTheCityListAndAUsedCityCannotBeDeleted() {
+        long athens = roleId("CITY_ATHENS");
+        try {
+            jdbc.update("INSERT INTO companies (name, city_id) VALUES ('City One', ?)", athens);
+
+            assertThatThrownBy(() -> jdbc.update("INSERT INTO companies (name, city_id) VALUES ('City Bad', ?)",
+                    roleId("ROLE_ADMIN"))).hasMessageContaining("not a value of list CITY");
+            assertThatThrownBy(() -> jdbc.update("UPDATE companies SET city_id = ? WHERE name = 'City One'",
+                    roleId("EMP_STUDENT"))).hasMessageContaining("not a value of list CITY");
+            assertThatThrownBy(() -> jdbc.update("DELETE FROM code_list_values WHERE id = ?", athens))
+                    .hasMessageContaining("fk_companies_city");
+        } finally {
+            jdbc.update("DELETE FROM companies WHERE name IN ('City One', 'City Bad')");
         }
     }
 

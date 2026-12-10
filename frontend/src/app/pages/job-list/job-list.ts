@@ -5,7 +5,7 @@ import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/http/api-error';
-import { LocalDatePipe, TranslatePipe } from '../../core/i18n/i18n.pipes';
+import { LocalDatePipe, TranslatePipe, LocalNamePipe } from '../../core/i18n/i18n.pipes';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { Category } from '../../shared/interfaces/category';
 import { EMPLOYMENT_TYPES, EmploymentType, Job, JobFilters, WORK_MODES, WorkMode } from '../../shared/interfaces/job';
@@ -15,7 +15,7 @@ import { LookupService } from '../../shared/services/lookup.service';
 
 @Component({
   selector: 'app-job-list',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalDatePipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, LocalDatePipe],
   templateUrl: './job-list.html',
   styleUrl: './job-list.css',
 })

@@ -15,7 +15,7 @@
           <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
             <div>
               <h1 class="h3 mb-1">{{ job.title }}</h1>
-              <div class="text-body-secondary">{{ job.companyName }} · {{ job.categoryName }}</div>
+              <div class="text-body-secondary">{{ job.companyName }} · {{ job.categoryName | localName: job.categoryNameEl }}</div>
             </div>
             <span class="gx-badge gx-job-{{ job.status }}">{{ 'jobStatus.' + job.status | t }}</span>
           </div>

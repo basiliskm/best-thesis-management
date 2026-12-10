@@ -71,7 +71,7 @@ export class Register implements OnInit {
   readonly jobCategories = signal<CodeListValue[]>([]);
   readonly maxCategories = MAX_CATEGORIES;
   readonly categoryOptions = computed<CategoryOption[]>(() =>
-    this.jobCategories().map((value) => ({ id: value.id, label: this.label(value), name: value.description })),
+    this.jobCategories().map((value) => ({ id: value.id, label: this.label(value), icon: value.icon })),
   );
 
   readonly submitting = signal(false);
@@ -92,8 +92,7 @@ export class Register implements OnInit {
   }
 
   label(value: CodeListValue): string {
-    const key = 'codeList.' + value.ucode;
-    return this.i18n.has(key) ? this.i18n.t(key) : value.description;
+    return this.i18n.name(value);
   }
 
   continue(): void {

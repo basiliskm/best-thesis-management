@@ -180,6 +180,7 @@ Stack (δεν άλλαξε):
 ```
 code_list ──< code_list_values ──┬── user_details.active_id / employment_status_id
                                  ├── user_job_categories.job_category_id   (από το V10)
+                                 ├── companies.city_id                     (από το V12)
                                  ├── user_roles.role_id
                                  ├── user_log.event_id
                                  ├── job_postings.category_id / work_mode_id / employment_type_id / status_id
@@ -198,6 +199,7 @@ users ──1:1── user_details
 | id | BIGINT PK | Primary key |
 | code | VARCHAR(30) UNIQUE | Stable list key used by the code, e.g. APP_ROLES |
 | description | VARCHAR(200) | What the list holds |
+| editable | TINYINT(1) | The admin may change its values (1: YES, 0: NO), από το V12 |
 
 **code_list_values**: μία γραμμή ανά τιμή
 
@@ -206,7 +208,10 @@ users ──1:1── user_details
 | id | BIGINT PK | Primary key |
 | cl_code | VARCHAR(30) FK | FK -> CODE_LIST. The list this value belongs to |
 | ucode | VARCHAR(50) UNIQUE | Stable value key the code searches by, e.g. ROLE_ADMIN |
-| description | VARCHAR(200) | Label shown when the screen has no translation for the ucode |
+| description | VARCHAR(200) | English name of the value: «Όνομα (ENG)» (V16) |
+| description_el | VARCHAR(200) NULL | Greek name of the value: «Όνομα (GR)»· κενό = το αγγλικό (V14, για όλες τις λίστες από το V16) |
+| icon | VARCHAR(40) NULL | Icon of the value on the screen: a key of the icon set of the frontend (V14) |
+| map_x, map_y | INT NULL | Position of a city on the home map, 400 × 340, both or none (V14) |
 | display_order | INT | Position of the value in dropdowns |
 | active | TINYINT(1) | Value can be chosen for new records (1: YES, 0: NO) |
 
@@ -261,7 +266,9 @@ URLs και στο `sub` του JWT), `firstname`, `lastname`.
   έχει γραμμή εκεί.
 
 **companies** (στήλες από το `V11`): `vat_number CHAR(9)` (ΑΦΜ, UNIQUE, CHECK 9 ψηφία, κενό στις
-παλιές εταιρείες), `email`, `phone`, `address`, `city`, `logo_path`. Το όνομα είναι μοναδικό χωρίς
+παλιές εταιρείες), `email`, `phone`, `address`, `logo_path`. Η πόλη της έδρας είναι από το `V12`
+τιμή της λίστας `CITY` (`city_id`, FK + έλεγχος λίστας στους triggers), αντί για το ελεύθερο
+κείμενο `city` του `V11`. Το όνομα είναι μοναδικό χωρίς
 διάκριση πεζών-κεφαλαίων και τόνων (collation `utf8mb4_0900_ai_ci`), και ο trigger κόβει τα περιττά
 κενά, οπότε «Skroutz», « SKROUTZ » και «Skroútz» είναι η ίδια εταιρεία.
 
@@ -287,10 +294,54 @@ URLs και στο `sub` του JWT), `firstname`, `lastname`.
 | `JOB_STATUS` | `JOB_DRAFT` · `JOB_OPEN` · `JOB_FILLED` · `JOB_CLOSED` |
 | `APPLICATION_STATUS` | `APPL_SUBMITTED` · `APPL_SCREENING` · `APPL_INTERVIEW` · `APPL_OFFERED` · `APPL_HIRED` · `APPL_DECLINED` · `APPL_REJECTED` · `APPL_WITHDRAWN` |
 | `VERIFICATION_PURPOSE` | `VER_SIGNUP` · `VER_PASSWORD_RESET` (V9, §12) |
+| `CITY` | `CITY_ATHENS` · `CITY_THESSALONIKI` · `CITY_PATRAS` · `CITY_HERAKLION` · `CITY_LARISSA` · `CITY_IOANNINA` (V12) + όσες προσθέσει ο admin |
 
 Ακριβής κατάλογος με σειρά και περιγραφές: `V3__code_lists.sql`. Στη Java, τα enums
 (`Role`, `AccountStatus`, `WorkMode`, …) αντιστοιχούν σε τιμές μέσω converters, με UCODE =
 πρόθεμα + όνομα του enum.
+
+**Ο admin αλλάζει τις λίστες** (V12, αίτημα χρήστη 10/12, καρτέλα «Λίστες» στη σελίδα του admin):
+- **Ποιες:** μόνο όσες δεν είναι δεμένες με enum (`code_list.editable = 1`): `JOB_CATEGORY`,
+  `EMPLOYMENT_STATUS`, `CITY`. Οι υπόλοιπες φαίνονται, αλλά δεν αλλάζουν: ο κώδικας εξαρτάται από
+  κάθε τιμή τους (μια νέα τιμή δεν θα σήμαινε τίποτα, μια απενεργοποίηση θα έσπαγε τη ροή), και τα
+  ονόματά τους στην οθόνη έρχονται από τις μεταφράσεις του frontend.
+- **Τι αλλάζει:** νέα τιμή (στο τέλος, ucode = πρόθεμα της λίστας + το όνομα με λατινικά, π.χ.
+  «Volos» ή «Βόλος» → `CITY_VOLOS`), όνομα, σειρά, ενεργή / ανενεργή. Το ucode δεν αλλάζει
+  ποτέ (το φυλά ο trigger `bu_code_list_values`), οπότε μια μετονομασία δεν αγγίζει τις εγγραφές.
+- **Διαγραφή (κανόνας του χρήστη):** τιμή που τη χρησιμοποιεί έστω μία εγγραφή δεν διαγράφεται, μόνο
+  απενεργοποιείται: δεν προσφέρεται πια στις φόρμες, και όσες εγγραφές την έχουν την κρατούν. Μια
+  αχρησιμοποίητη τιμή διαγράφεται κανονικά. Η χρήση μετριέται σε όλα τα FK της βάσης προς το
+  `code_list_values` (από το `information_schema`, οπότε ένας νέος πίνακας με λίστα μετρά αμέσως),
+  και το FK της βάσης αρνείται τη διαγραφή ούτως ή άλλως.
+- **Η τελευταία ενεργή τιμή** μιας λίστας ούτε απενεργοποιείται ούτε διαγράφεται: ένα υποχρεωτικό
+  dropdown (π.χ. στην εγγραφή) θα έμενε άδειο.
+- **Δύο ονόματα ανά τιμή** (τελική απόφαση χρήστη 10/12, `V16`): «Όνομα (ENG)» = `description` και
+  «Όνομα (GR)» = `description_el`, σε **κάθε** λίστα. Η οθόνη δείχνει αυτό της γλώσσας της (pipe
+  `localName`, `I18nService.name`), και ένα κενό ελληνικό όνομα δείχνει το αγγλικό. Το `V16`
+  συμπλήρωσε τα ελληνικά όλων των αρχικών τιμών, με τις λέξεις των μεταφράσεων της οθόνης. Οι
+  κατηγορίες στέλνουν `name` / `nameEl`, οι αγγελίες `categoryName` / `categoryNameEl`, και το email
+  καλωσορίσματος γράφει τις ειδικότητες στη γλώσσα της εγγραφής.
+- **Ιστορικό: ένα όνομα ανά τιμή** (ενδιάμεση απόφαση 10/12, `V13`, που την άλλαξε το `V16`): το `description` φαίνεται όπως είναι σε
+  όλες τις γλώσσες. Οι αρχικές τιμές μένουν στα αγγλικά (Full-time, Athens…). Το `V12` είχε και
+  ελληνικό όνομα (`description_el`), που το `V13` σβήνει. Τα παλιά κλειδιά `codeList.EMP_*` του
+  frontend έφυγαν: η οθόνη δείχνει ό,τι γράφει ο admin.
+- **Εικονίδιο, ελληνικό όνομα, θέση στον χάρτη** (αιτήματα χρήστη 10/12, `V14`): κάθε λίστα έχει
+  όσα χρειάζεται, και η οθόνη του admin δείχνει μόνο αυτά.
+  - **Ειδικότητες:** εικονίδιο. Ο admin το διαλέγει από ένα σύνολο έτοιμων εικονιδίων του frontend
+    (`shared/category-icons.ts`), σε επιλογέα που ανοίγει με κουμπί. Η βάση κρατά μόνο το κλειδί (π.χ. `server`), ενώ κενό ή άγνωστο
+    κλειδί σημαίνει το αστέρι. Νέο εικονίδιο = μια γραμμή εκεί και το όνομά του (`icon.<κλειδί>`)
+    στις μεταφράσεις.
+  - **Πόλεις:** θέση στον χάρτη της αρχικής (`map_x`, `map_y`). Ο admin ορίζει τη θέση με κλικ στον ίδιο
+    χάρτη.
+  - **Ο χάρτης έχει την Ελλάδα στο φόντο** (`shared/greece-map.ts`): απλοποιημένο περίγραμμα από
+    γεωγραφικές συντεταγμένες, με την ίδια προβολή που δίνει τις θέσεις των πόλεων. Το `V15` έβαλε
+    τις έξι αρχικές πόλεις στις πραγματικές τους θέσεις.
+  - **Οι κλειδωμένες λίστες** (με enum) φαίνονται χωριστά στην καρτέλα, μόνο όταν ο admin ανοίξει
+    την ομάδα τους.
+  - Ο χάρτης της αρχικής δείχνει **κάθε ενεργή πόλη με θέση**. Μια πόλη χωρίς θέση φαίνεται μόνο
+    στη λίστα και στα chips.
+  - Οι γραμμές του αστερισμού ενώνουν κάθε πόλη με την κοντινότερη (ελάχιστο συνδετικό δέντρο).
+  - Η πόλη φιλτράρει το `location` των αγγελιών με το όνομά της στη γλώσσα της οθόνης.
 
 ## 7. Τα migrations
 
@@ -305,6 +356,11 @@ URLs και στο `sub` του JWT), `firstname`, `lastname`.
 | `V9__verification_codes.sql` | ο πίνακας `verification_codes` και η λίστα `VERIFICATION_PURPOSE`, για τον κωδικό στο email (§12) |
 | `V10__user_job_categories.sql` | ο πίνακας `user_job_categories` (1 έως 3 ειδικότητες)· μεταφέρει το `user_details.job_category_id` και μετά το σβήνει, με νέους triggers στο `user_details` |
 | `V11__company_profile_avatar_and_user_type.sql` | ΑΦΜ, επικοινωνία, έδρα και λογότυπο στην εταιρεία· `avatar_path` στον χρήστη· ένας τύπος ανά χρήστη και ROLE_ADMIN ως δικαίωμα (triggers του `user_roles`), καθαρό όνομα εταιρείας (triggers του `companies`) |
+| `V12__editable_code_lists_and_city.sql` | `code_list.editable` (ποιες λίστες αλλάζει ο admin), `code_list_values.description_el`, η λίστα `CITY`, και `companies.city` → `city_id` με νέους triggers στο `companies` |
+| `V13__one_name_per_list_value.sql` | σβήνει το `description_el`: ένα όνομα ανά τιμή, ίδιο σε όλες τις γλώσσες |
+| `V14__list_value_icon_greek_name_and_map.sql` | `icon` (οι ειδικότητες), `description_el` και `map_x` / `map_y` (οι πόλεις), με CHECK και τις αρχικές τιμές |
+| `V15__cities_on_the_map_of_greece.sql` | μόνο δεδομένα: οι έξι πόλεις στις πραγματικές τους θέσεις πάνω στον χάρτη της Ελλάδας, εκτός αν ο admin τις έχει ήδη μετακινήσει |
+| `V16__greek_name_for_every_list_value.sql` | «Όνομα (GR)» σε κάθε λίστα: σχόλια των δύο στηλών, και τα ελληνικά ονόματα όλων των αρχικών τιμών (μόνο όπου είναι κενά) |
 | `db/checks/schema_check.sql` | μόνο ανάγνωση. Βρίσκει πίνακες ή στήλες χωρίς σχόλιο, πίνακες χωρίς audit πεδία ή χωρίς trigger, και στήλες ENUM / CHECK με λίστα κειμένου. Κενό αποτέλεσμα = OK. Το τρέχει το `SchemaCheckTest` σε κάθε build. |
 
 Κανένα `id` δεν αλλάζει. Όλα τα FK των υπαρχόντων δεδομένων μένουν όπως είναι, και τα
@@ -328,14 +384,25 @@ container της MySQL με το `--log-bin-trust-function-creators=1`, και �
 | `POST /api/auth/login` | όλοι | `{username, password}`, όπου username = username ή email → token + χρήστης· γράφει LOGIN_OK / LOGIN_FAIL |
 | `POST /api/auth/logout` | συνδεδεμένοι | 204· ακυρώνει τα tokens, γράφει LOGOUT |
 | `GET /api/auth/me` | συνδεδεμένοι | ο χρήστης του token |
-| `GET /api/code-lists/{code}` | όλοι | οι ενεργές τιμές μιας λίστας `{id, ucode, description}` |
+| `GET /api/code-lists/{code}` | όλοι | οι ενεργές τιμές μιας λίστας `{id, ucode, description}`, με τη σειρά τους |
+| `GET /api/code-lists` | ADMIN | όλες οι λίστες `{code, description, editable, values}` (V12) |
+| `GET /api/code-lists/{code}/values` | ADMIN | όλες οι τιμές, και οι ανενεργές, με `displayOrder`, `active` και `uses` (πόσες εγγραφές τη χρησιμοποιούν) |
+| `POST /api/code-lists/{code}/values` | ADMIN | `{description, descriptionEl?, icon?, mapX?, mapY?}` → 201, στο τέλος της λίστας |
+| `PUT /api/code-lists/{code}/values/{id}` | ADMIN | νέο όνομα, ελληνικό όνομα, εικονίδιο, θέση στον χάρτη· το ucode μένει |
+| `PUT /api/code-lists/{code}/order` | ADMIN | `{valueIds}`: όλα τα id της λίστας με τη νέα σειρά |
+| `PUT /api/code-lists/{code}/values/{id}/deactivate` · `/activate` | ADMIN | ανενεργή / ενεργή |
+| `DELETE /api/code-lists/{code}/values/{id}` | ADMIN | 204, μόνο αν καμία εγγραφή δεν τη χρησιμοποιεί |
 | `POST /api/users/recruiters` | ADMIN | νέος recruiter, πλέον και με username |
 
 Νέοι κωδικοί σφάλματος:
 - `UsernameAlreadyExists` (409);
 - `EmploymentStatusInvalidArgument` / `JobCategoryInvalidArgument` (400), για τιμή εκτός λίστας ή ανενεργή·
 - `TOKEN_REVOKED` (401)·
-- οι πέντε `VERIFICATION_*` του κωδικού στο email (§12).
+- οι πέντε `VERIFICATION_*` του κωδικού στο email (§12)·
+- των λιστών (V12, 409 εκτός αν γράφεται αλλιώς): `CodeListInvalidState` (λίστα με enum),
+  `CodeListValueInvalidState` (τιμή σε χρήση), `CodeListLastValueInvalidState` (η τελευταία ενεργή),
+  `CodeListValueAlreadyExists` (ίδιο όνομα στη λίστα), `CodeListOrderInvalidArgument` (400: η σειρά
+  δεν έχει όλα τα id), `CodeListNotFound` / `CodeListValueNotFound` (404).
 
 Το `INVALID_CREDENTIALS` λέει πλέον «Wrong username or password, or the account is temporarily locked.».
 
@@ -359,6 +426,7 @@ container της MySQL με το `--log-bin-trust-function-creators=1`, και �
 | --- | --- |
 | `SchemaCheckTest` | μια βάση στο V2 με δεδομένα (`db/sample_v2_data.sql`: ελληνικό email, διπλά usernames, ανενεργός χρήστης, ελληνική κατηγορία) περνά στο V8 χωρίς απώλειες· το `schema_check.sql` είναι κενό· ένας «σπασμένος» πίνακας πιάνεται· οι triggers σφραγίζουν εγγραφή απ' έξω με 0 και αρνούνται τιμή άλλης λίστας |
 | `IdentityFlowIntegrationTest` | από HTTP ως τη MySQL. Καλύπτει: signup (4 πίνακες + SIGNUP με IP και browser, όλα με created_by 0, hash BCrypt)· ίδιο email ή username με άλλα κεφαλαία → 409· τιμή άλλης λίστας → 400· λάθος κωδικό και άγνωστο χρήστη (ίδια απάντηση, LOGIN_FAIL)· κλείδωμα μετά από 5 αποτυχίες· ανενεργό λογαριασμό· claims του token· logout με TOKEN_REVOKED και audit από τον ίδιο τον χρήστη· ανοιχτές λίστες |
+| `CodeListAdminIntegrationTest` | οι λίστες του admin από το HTTP ως τη MySQL (V12): μόνο οι λίστες χωρίς enum αλλάζουν· νέα τιμή στο τέλος, με ucode από το όνομα (και από ελληνικό, με λατινικά)· ίδιο όνομα → 409· μετονομασία που κρατά το ucode· σειρά μόνο με όλα τα id· τιμή σε χρήση (εταιρεία με την πόλη) → μόνο απενεργοποίηση, αχρησιμοποίητη → διαγραφή· η τελευταία ενεργή μένει |
 | unit / web slice | `UserServiceTest`, `AuthRestControllerTest`, `SecurityRulesTest` (logout, παλιό και νέο token, ανοιχτές λίστες), `JwtServiceTest` (claims) |
 | κωδικός email (§12) | `VerificationServiceTest` (όρια, λήξη, μπλοκάρισμα, token μίας χρήσης, με σταθερό ρολόι)· `VerificationMailerTest` (θέμα και κείμενο ανά γλώσσα, αποτυχία SMTP χωρίς exception)· στο `IdentityFlowIntegrationTest` οι δύο ροές από το HTTP ως τη MySQL, με «γραμματοκιβώτιο» στη θέση του SMTP |
 | frontend | `verification-dialog` (μόνο ψηφία, λάθος κωδικός, αντίστροφη μέτρηση και νέος κωδικός, Esc), `email-verification` (ίδιος κωδικός όταν ξανανοίγει, νέος για άλλο email), `register` (δύο βήματα, token που μένει, λήξη), `forgot-password`, `password` (`passwordsMatch`)· `auth.service` (logout στον server και τοπικά), `auth.interceptor` (TOKEN_REVOKED, 401 στο ίδιο το logout), `login`, `register` (λίστες, μεταφράσεις, λάθη ανά πεδίο), `admin` (username) |

@@ -64,7 +64,7 @@ describe('JobFormPage', () => {
       providers: [
         provideRouter([]),
         { provide: JobService, useValue: jobs },
-        { provide: LookupService, useValue: { getCategories: () => of([{ id: 1, name: 'Backend' }]) } },
+        { provide: LookupService, useValue: { getCategories: () => of([{ id: 1, ucode: 'CAT_BACKEND', name: 'Backend', nameEl: null, icon: 'server' }]) } },
         { provide: ApplicationService, useValue: { getStats: () => of(taken) } },
       ],
     });

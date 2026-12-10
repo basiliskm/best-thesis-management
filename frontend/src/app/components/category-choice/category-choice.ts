@@ -6,7 +6,7 @@ import { categoryIcon } from '../../shared/category-icons';
 export interface CategoryOption {
   id: number;
   label: string;
-  name: string;
+  icon: string | null;
 }
 
 @Component({

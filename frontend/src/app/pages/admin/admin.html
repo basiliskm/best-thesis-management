@@ -1,5 +1,4 @@
-<h1 class="h3 mb-1">{{ 'admin.title' | t }}</h1>
-<p class="text-body-secondary">{{ 'admin.lead' | t }}</p>
+<h1 class="h3 mb-3">{{ 'admin.title' | t }}</h1>
 
 <ul class="nav nav-tabs mb-3" role="tablist">
   <li class="nav-item" role="presentation">
@@ -17,7 +16,13 @@
   <li class="nav-item" role="presentation">
     <button type="button" class="nav-link" role="tab" [class.active]="tab() === 'companies'"
             [attr.aria-selected]="tab() === 'companies'" (click)="show('companies')">
-      {{ 'admin.companiesAndCategories' | t }}
+      {{ 'admin.companies' | t }}
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button type="button" class="nav-link" role="tab" [class.active]="tab() === 'lists'"
+            [attr.aria-selected]="tab() === 'lists'" (click)="show('lists')">
+      {{ 'codeLists.title' | t }}
     </button>
   </li>
 </ul>
@@ -128,7 +133,6 @@
     <!-- νέος recruiter -->
     <div class="card admin-form">
       <div class="card-body">
-        <p class="small text-body-secondary">{{ 'admin.recruiterLead' | t }}</p>
         <form [formGroup]="recruiterForm" (ngSubmit)="createRecruiter()" novalidate>
           <div class="row g-3">
             <div class="col-sm-6">
@@ -179,7 +183,6 @@
               <div class="invalid-feedback">
                 {{ (recruiterForm.controls.password.hasError('required') ? 'validation.required' : 'validation.password') | t }}
               </div>
-              <div class="form-text">{{ 'register.passwordHint' | t }}</div>
             </div>
           </div>
           <div class="d-flex justify-content-end mt-3">
@@ -191,74 +194,55 @@
   }
 
   @case ('companies') {
-    <!-- εταιρείες και κατηγορίες -->
-    <div class="row g-4">
-      <section class="col-lg-7">
-        <div class="card h-100">
-          <div class="card-body">
-            <h2 class="h5">{{ 'admin.companies' | t }}</h2>
-            <form [formGroup]="companyForm" (ngSubmit)="createCompany()" novalidate class="mb-3">
-              <div class="row g-2">
-                <div class="col-sm-6">
-                  <label class="form-label small" for="c-name">{{ 'admin.companyName' | t }}</label>
-                  <input id="c-name" class="form-control" formControlName="name"
-                         [class.is-invalid]="companyForm.controls.name.touched && companyForm.controls.name.invalid" />
-                  <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
-                </div>
-                <div class="col-sm-6">
-                  <label class="form-label small" for="c-website">
-                    {{ 'admin.website' | t }} <span class="text-body-secondary">({{ 'common.optional' | t }})</span>
-                  </label>
-                  <input id="c-website" class="form-control" formControlName="website" placeholder="https://"
-                         [class.is-invalid]="companyForm.controls.website.touched && companyForm.controls.website.invalid" />
-                  <div class="invalid-feedback">{{ 'admin.websiteRule' | t }}</div>
-                </div>
-                <div class="col-12">
-                  <label class="form-label small" for="c-description">
-                    {{ 'admin.description' | t }} <span class="text-body-secondary">({{ 'common.optional' | t }})</span>
-                  </label>
-                  <textarea id="c-description" class="form-control" rows="2" formControlName="description"></textarea>
-                </div>
-              </div>
-              <div class="d-flex justify-content-end mt-2">
-                <button type="submit" class="btn btn-sm btn-gx" [disabled]="working()">{{ 'admin.addCompany' | t }}</button>
-              </div>
-            </form>
-            <ul class="list-group list-group-flush">
-              @for (company of companies(); track company.id) {
-                <li class="list-group-item px-0 d-flex justify-content-between gap-2">
-                  <span>{{ company.name }}</span>
-                  @if (company.website) {
-                    <a class="small" [href]="company.website" target="_blank" rel="noopener">{{ company.website }}</a>
-                  }
-                </li>
-              }
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <section class="col-lg-5">
-        <div class="card h-100">
-          <div class="card-body">
-            <h2 class="h5">{{ 'home.categories' | t }}</h2>
-            <form [formGroup]="categoryForm" (ngSubmit)="createCategory()" novalidate class="mb-3">
-              <label class="form-label small" for="cat-name">{{ 'admin.categoryName' | t }}</label>
-              <div class="input-group has-validation">
-                <input id="cat-name" class="form-control" formControlName="name"
-                       [class.is-invalid]="categoryForm.controls.name.touched && categoryForm.controls.name.invalid" />
-                <button type="submit" class="btn btn-gx" [disabled]="working()">{{ 'admin.add' | t }}</button>
+    <!-- εταιρείες -->
+    <section>
+      <div class="card">
+        <div class="card-body">
+          <h2 class="h5">{{ 'admin.companies' | t }}</h2>
+          <form [formGroup]="companyForm" (ngSubmit)="createCompany()" novalidate class="mb-3">
+            <div class="row g-2">
+              <div class="col-sm-6">
+                <label class="form-label small" for="c-name">{{ 'admin.companyName' | t }}</label>
+                <input id="c-name" class="form-control" formControlName="name"
+                       [class.is-invalid]="companyForm.controls.name.touched && companyForm.controls.name.invalid" />
                 <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
               </div>
-            </form>
-            <div class="d-flex flex-wrap gap-2">
-              @for (category of categories(); track category.id) {
-                <span class="category-chip">{{ category.name }}</span>
-              }
+              <div class="col-sm-6">
+                <label class="form-label small" for="c-website">
+                  {{ 'admin.website' | t }} <span class="text-body-secondary">({{ 'common.optional' | t }})</span>
+                </label>
+                <input id="c-website" class="form-control" formControlName="website" placeholder="https://"
+                       [class.is-invalid]="companyForm.controls.website.touched && companyForm.controls.website.invalid" />
+                <div class="invalid-feedback">{{ 'admin.websiteRule' | t }}</div>
+              </div>
+              <div class="col-12">
+                <label class="form-label small" for="c-description">
+                  {{ 'admin.description' | t }} <span class="text-body-secondary">({{ 'common.optional' | t }})</span>
+                </label>
+                <textarea id="c-description" class="form-control" rows="2" formControlName="description"></textarea>
+              </div>
             </div>
-          </div>
+            <div class="d-flex justify-content-end mt-2">
+              <button type="submit" class="btn btn-sm btn-gx" [disabled]="working()">{{ 'admin.addCompany' | t }}</button>
+            </div>
+          </form>
+          <ul class="list-group list-group-flush">
+            @for (company of companies(); track company.id) {
+              <li class="list-group-item px-0 d-flex justify-content-between gap-2">
+                <span>{{ company.name }}</span>
+                @if (company.website) {
+                  <a class="small" [href]="company.website" target="_blank" rel="noopener">{{ company.website }}</a>
+                }
+              </li>
+            }
+          </ul>
         </div>
-      </section>
-    </div>
+      </div>
+    </section>
+  }
+
+  @case ('lists') {
+    <!-- λίστες τιμών -->
+    <app-code-lists />
   }
 }

@@ -39,6 +39,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -111,7 +112,7 @@ class SecurityRulesTest {
 
     @Test
     void onlyAnAdminCreatesCategoriesAndCompanies() throws Exception {
-        when(lookupService.createCategory(any())).thenReturn(new CategoryReadOnlyDTO(12L, "Robotics"));
+        when(lookupService.createCategory(any())).thenReturn(new CategoryReadOnlyDTO(12L, "CAT_ROBOTICS", "Robotics", "Ρομποτική", null));
         String category = "{\"name\": \"Robotics\"}";
 
         mockMvc.perform(post("/api/categories")).andExpect(status().isUnauthorized());
@@ -125,6 +126,34 @@ class SecurityRulesTest {
                         .contentType(MediaType.APPLICATION_JSON).content(category))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("Robotics"));
+    }
+
+    @Test
+    void onlyAnAdminEditsTheLists() throws Exception {
+        String value = "{\"description\": \"Volos\"}";
+
+        mockMvc.perform(get("/api/code-lists")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/code-lists/CITY/values").header("Authorization", bearer(candidate)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/code-lists/CITY/values").header("Authorization", bearer(recruiter))
+                        .contentType(MediaType.APPLICATION_JSON).content(value))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/code-lists/CITY/values/1/deactivate").header("Authorization", bearer(candidate)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/code-lists/CITY/order").header("Authorization", bearer(recruiter))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"valueIds\": [1]}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/code-lists/CITY/values/1").header("Authorization", bearer(candidate)))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/code-lists").header("Authorization", bearer(admin))).andExpect(status().isOk());
+        mockMvc.perform(get("/api/code-lists/CITY/values").header("Authorization", bearer(admin)))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/code-lists/CITY/values").header("Authorization", bearer(admin))
+                        .contentType(MediaType.APPLICATION_JSON).content(value))
+                .andExpect(status().isCreated());
+        mockMvc.perform(delete("/api/code-lists/CITY/values/1").header("Authorization", bearer(admin)))
+                .andExpect(status().isNoContent());
     }
 
     // tokens και admin

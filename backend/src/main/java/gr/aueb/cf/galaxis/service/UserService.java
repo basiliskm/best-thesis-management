@@ -79,7 +79,7 @@ public class UserService implements IUserService {
         // Το email καλωσορίσματος φεύγει μετά το commit, από τον WelcomeMailer.
         events.publishEvent(new CandidateRegistered(user.getUuid(), user.getEmail(), user.getFirstname(),
                 user.getUsername(),
-                user.getJobCategories().stream().map(CodeListValue::getDescription).toList(), dto.language()));
+                user.getJobCategories().stream().map(category -> category.nameIn(dto.language())).toList(), dto.language()));
 
         log.info("Candidate registered uuid={}", user.getUuid());
         return mapper.mapToUserReadOnlyDTO(user);

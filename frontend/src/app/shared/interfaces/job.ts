@@ -16,6 +16,7 @@ export interface Job {
   companyName: string;
   categoryId: number;
   categoryName: string;
+  categoryNameEl: string | null;
   location: string | null;
   workMode: WorkMode;
   employmentType: EmploymentType;

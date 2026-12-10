@@ -24,9 +24,9 @@ describe('JobList', () => {
           useValue: {
             getCategories: () =>
               of([
-                { id: 1, name: 'Backend' },
-                { id: 4, name: 'Mobile' },
-                { id: 6, name: 'QA & Testing' },
+                { id: 1, ucode: 'CAT_BACKEND', name: 'Backend', nameEl: null, icon: 'server' },
+                { id: 4, ucode: 'CAT_MOBILE', name: 'Mobile', nameEl: null, icon: 'phone' },
+                { id: 6, ucode: 'CAT_QA_TESTING', name: 'QA & Testing', nameEl: null, icon: 'check' },
               ]),
           },
         },

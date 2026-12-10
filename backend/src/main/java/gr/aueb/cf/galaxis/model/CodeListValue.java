@@ -30,6 +30,18 @@ public class CodeListValue extends AbstractEntity {
     @Column(nullable = false, length = 200)
     private String description;
 
+    @Column(name = "description_el", length = 200)
+    private String descriptionEl;
+
+    @Column(length = 40)
+    private String icon;
+
+    @Column(name = "map_x")
+    private Integer mapX;
+
+    @Column(name = "map_y")
+    private Integer mapY;
+
     @Column(name = "display_order", nullable = false)
     private int displayOrder;
 
@@ -41,6 +53,39 @@ public class CodeListValue extends AbstractEntity {
         this.ucode = ucode;
         this.description = description.strip();
         this.displayOrder = displayOrder;
+    }
+
+    public void rename(String description) {
+        this.description = description.strip();
+    }
+
+    public String nameIn(String language) {
+        return "el".equals(language) && descriptionEl != null ? descriptionEl : description;
+    }
+
+    public void renameInGreek(String descriptionEl) {
+        this.descriptionEl = blankToNull(descriptionEl);
+    }
+
+    public void changeIcon(String icon) {
+        this.icon = blankToNull(icon);
+    }
+
+    public void placeOnMap(Integer mapX, Integer mapY) {
+        this.mapX = mapX;
+        this.mapY = mapY;
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
+    }
+
+    public void moveTo(int displayOrder) {
+        this.displayOrder = displayOrder;
+    }
+
+    public void activate() {
+        this.active = true;
     }
 
     public boolean belongsTo(String expectedListCode) {
