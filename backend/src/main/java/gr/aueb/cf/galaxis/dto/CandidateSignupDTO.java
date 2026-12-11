@@ -1,12 +1,15 @@
 package gr.aueb.cf.galaxis.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public record CandidateSignupDTO(
@@ -29,6 +32,12 @@ public record CandidateSignupDTO(
 
         @NotEmpty @Size(max = 3)
         List<@NotNull Long> jobCategoryIds,
+        @NotNull @Past
+        LocalDate birthDate,
+        @NotNull
+        Long cityId,
+        @NotEmpty @Size(max = 20)
+        List<@NotNull @Valid TechnologySkillInsertDTO> technologies,
 
         @Pattern(regexp = MailLanguage.REGEX, message = MailLanguage.MESSAGE)
         String language

@@ -74,6 +74,7 @@ public class CodeListService implements ICodeListService {
                 .collect(Collectors.groupingBy(CodeListValue::getListCode, Collectors.counting()));
         return codeListRepository.findAll(Sort.by("code")).stream()
                 .map(list -> new CodeListReadOnlyDTO(list.getCode(), list.getDescription(), list.isEditable(),
+                        CodeLists.groupListOf(list.getCode()),
                         counts.getOrDefault(list.getCode(), 0L)))
                 .toList();
     }
@@ -87,7 +88,8 @@ public class CodeListService implements ICodeListService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public CodeListValueAdminDTO addValue(String listCode, CodeListValueInsertDTO dto)
-            throws EntityNotFoundException, EntityInvalidStateException, EntityAlreadyExistsException {
+            throws EntityNotFoundException, EntityInvalidStateException, EntityAlreadyExistsException,
+            EntityInvalidArgumentException {
         CodeList list = requireEditable(listCode);
         String name = dto.description().strip();
         if (codeListValueRepository.existsByListCodeAndDescriptionIgnoreCase(list.getCode(), name)) {
@@ -104,7 +106,8 @@ public class CodeListService implements ICodeListService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public CodeListValueAdminDTO renameValue(String listCode, Long valueId, CodeListValueInsertDTO dto)
-            throws EntityNotFoundException, EntityInvalidStateException, EntityAlreadyExistsException {
+            throws EntityNotFoundException, EntityInvalidStateException, EntityAlreadyExistsException,
+            EntityInvalidArgumentException {
         CodeListValue value = requireValue(requireEditable(listCode), valueId);
         String name = dto.description().strip();
         if (codeListValueRepository.existsByListCodeAndDescriptionIgnoreCaseAndIdNot(value.getListCode(), name, valueId)) {
@@ -189,10 +192,23 @@ public class CodeListService implements ICodeListService {
 
     // βοηθητικά
 
-    private static void applyDetails(CodeListValue value, CodeListValueInsertDTO dto) {
+    private void applyDetails(CodeListValue value, CodeListValueInsertDTO dto) throws EntityInvalidArgumentException {
         value.renameInGreek(dto.descriptionEl());
         value.changeIcon(dto.icon());
         value.placeOnMap(dto.mapX(), dto.mapY());
+        String groupList = CodeLists.groupListOf(value.getListCode());
+        if (groupList == null) {
+            return;
+        }
+        // Η ομάδα που έχει ήδη η τιμή μένει, ακόμη κι αν απενεργοποιήθηκε.
+        CodeListValue group = dto.groupId() == null ? null : codeListValueRepository.findById(dto.groupId())
+                .filter(found -> found.belongsTo(groupList))
+                .filter(found -> found.isActive() || found.getId().equals(value.getParentId()))
+                .orElse(null);
+        if (group == null) {
+            throw new EntityInvalidArgumentException("Group", "Choose an active value of list " + groupList);
+        }
+        value.changeGroup(group);
     }
 
     private static final Map<Character, String> GREEK = Map.ofEntries(

@@ -12,20 +12,30 @@ import { LookupService } from '../../shared/services/lookup.service';
 import { Register } from './register';
 
 const STATUSES: CodeListValue[] = [
-  { id: 11, ucode: 'EMP_FULL_TIME', description: 'Full-time', descriptionEl: null, icon: null, mapX: null, mapY: null },
-  { id: 12, ucode: 'EMP_STUDENT', description: 'Student', descriptionEl: null, icon: null, mapX: null, mapY: null },
+  { id: 11, ucode: 'EMP_FULL_TIME', description: 'Full-time', descriptionEl: null, icon: null, mapX: null, mapY: null, groupId: null },
+  { id: 12, ucode: 'EMP_STUDENT', description: 'Student', descriptionEl: null, icon: null, mapX: null, mapY: null, groupId: null },
 ];
 // Τα ονόματα έρχονται από τη βάση, ίδια σε όλες τις γλώσσες (V13).
 const CATEGORIES: CodeListValue[] = [
-  { id: 21, ucode: 'CAT_BACKEND', description: 'Backend', descriptionEl: null, icon: 'server', mapX: null, mapY: null },
-  { id: 22, ucode: 'CAT_GAMES', description: 'Game development', descriptionEl: null, icon: null, mapX: null, mapY: null },
-  { id: 23, ucode: 'CAT_FRONTEND', description: 'Frontend', descriptionEl: null, icon: 'browser', mapX: null, mapY: null },
-  { id: 24, ucode: 'CAT_MOBILE', description: 'Mobile', descriptionEl: null, icon: 'phone', mapX: null, mapY: null },
+  { id: 21, ucode: 'CAT_BACKEND', description: 'Backend', descriptionEl: null, icon: 'server', mapX: null, mapY: null, groupId: null },
+  { id: 22, ucode: 'CAT_GAMES', description: 'Game development', descriptionEl: null, icon: null, mapX: null, mapY: null, groupId: null },
+  { id: 23, ucode: 'CAT_FRONTEND', description: 'Frontend', descriptionEl: null, icon: 'browser', mapX: null, mapY: null, groupId: null },
+  { id: 24, ucode: 'CAT_MOBILE', description: 'Mobile', descriptionEl: null, icon: 'phone', mapX: null, mapY: null, groupId: null },
 ];
 
 const CITIES: CodeListValue[] = [
-  { id: 31, ucode: 'CITY_ATHENS', description: 'Athens', descriptionEl: 'Αθήνα', icon: null, mapX: 60, mapY: 60 },
+  { id: 31, ucode: 'CITY_ATHENS', description: 'Athens', descriptionEl: 'Αθήνα', icon: null, mapX: 60, mapY: 60, groupId: null },
 ];
+
+const GROUPS: CodeListValue[] = [
+  { id: 40, ucode: 'TG_LANGUAGE', description: 'Languages', descriptionEl: null, icon: null, mapX: null, mapY: null, groupId: null },
+];
+const TECHNOLOGIES: CodeListValue[] = [
+  { id: 41, ucode: 'TECH_JAVA', description: 'Java', descriptionEl: null, icon: null, mapX: null, mapY: null, groupId: 40 },
+];
+const LISTS: Record<string, CodeListValue[]> = {
+  EMPLOYMENT_STATUS: STATUSES, JOB_CATEGORY: CATEGORIES, CITY: CITIES, TECHNOLOGY: TECHNOLOGIES, TECH_GROUP: GROUPS,
+};
 
 const VALID = {
   username: 'maria_p',
@@ -34,6 +44,9 @@ const VALID = {
   email: 'Maria@Example.com',
   employmentStatusId: 11,
   jobCategoryIds: [22],
+  birthDate: '1990-05-01',
+  cityId: 31,
+  technologies: [{ technologyId: 41, level: 6 }],
 };
 
 const STARTED: VerificationStarted = { verificationId: 'v-1', expiresAt: '2099-01-01T00:00:00Z', resendAfterSeconds: 60 };
@@ -53,9 +66,7 @@ describe('Register', () => {
   ) {
     localStorage.clear();
     TestBed.resetTestingModule();
-    const getCodeList = vi.fn((code: string) =>
-      of(code === 'EMPLOYMENT_STATUS' ? STATUSES : code === 'CITY' ? CITIES : CATEGORIES),
-    );
+    const getCodeList = vi.fn((code: string) => of(LISTS[code] ?? []));
     const register = vi.fn(options.register ?? (() => of({})));
     const registerEmployer = vi.fn(() => of({}));
     const requestSignupCode = vi.fn(options.requestSignupCode ?? (() => of(STARTED)));
@@ -127,6 +138,14 @@ describe('Register', () => {
     page.continue();
     page.form.patchValue({ ...VALID, username: 'maria@example' });
     page.continue();
+    page.form.patchValue({ ...VALID, birthDate: '2015-01-01' });
+    page.continue();
+    expect(page.form.controls.birthDate.hasError('birthDate')).toBe(true);
+    page.form.patchValue({ ...VALID, technologies: [] });
+    page.continue();
+    page.form.patchValue({ ...VALID, technologies: [{ technologyId: 41, level: null }] });
+    page.continue();
+    expect(page.form.controls.technologies.hasError('level')).toBe(true);
     page.form.patchValue({ ...VALID, jobCategoryIds: [] });
     page.continue();
 

@@ -12,6 +12,7 @@ import gr.aueb.cf.galaxis.dto.CompanyReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.InterviewReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.JobPostingReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.StatusChangeDTO;
+import gr.aueb.cf.galaxis.dto.TechnologySkillDTO;
 import gr.aueb.cf.galaxis.dto.UserReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.UserSummaryDTO;
 import gr.aueb.cf.galaxis.dto.UserCompanyDTO;
@@ -25,8 +26,10 @@ import gr.aueb.cf.galaxis.model.CodeListValue;
 import gr.aueb.cf.galaxis.model.Company;
 import gr.aueb.cf.galaxis.model.Interview;
 import gr.aueb.cf.galaxis.model.JobPosting;
+import gr.aueb.cf.galaxis.model.JobPostingTechnology;
 import gr.aueb.cf.galaxis.model.StoredFile;
 import gr.aueb.cf.galaxis.model.User;
+import gr.aueb.cf.galaxis.model.UserTechnology;
 import gr.aueb.cf.galaxis.service.FileStorageService;
 import org.springframework.stereotype.Component;
 
@@ -47,6 +50,9 @@ public class Mapper {
                 user.isActive(),
                 ucodeOf(user.getEmploymentStatus()),
                 user.getJobCategories().stream().map(CodeListValue::getUcode).toList(),
+                user.getBirthDate(),
+                ucodeOf(user.getCity()),
+                user.getTechnologies().stream().map(this::mapToTechnologySkillDTO).toList(),
                 mapToUserCompanyDTO(user.getRecruiterProfile()),
                 FileStorageService.imageName(user.getAvatarPath()));
     }
@@ -74,12 +80,21 @@ public class Mapper {
 
     public CodeListValueAdminDTO mapToCodeListValueAdminDTO(CodeListValue value, long uses) {
         return new CodeListValueAdminDTO(value.getId(), value.getUcode(), value.getDescription(), value.getDescriptionEl(),
-                value.getIcon(), value.getMapX(), value.getMapY(), value.getDisplayOrder(), value.isActive(), uses);
+                value.getIcon(), value.getMapX(), value.getMapY(), value.getParentId(), value.getDisplayOrder(),
+                value.isActive(), uses);
     }
 
     public CodeListValueDTO mapToCodeListValueDTO(CodeListValue value) {
         return new CodeListValueDTO(value.getId(), value.getUcode(), value.getDescription(), value.getDescriptionEl(),
-                value.getIcon(), value.getMapX(), value.getMapY());
+                value.getIcon(), value.getMapX(), value.getMapY(), value.getParentId());
+    }
+
+    public TechnologySkillDTO mapToTechnologySkillDTO(UserTechnology skill) {
+        return new TechnologySkillDTO(mapToCodeListValueDTO(skill.getTechnology()), skill.getLevel());
+    }
+
+    public TechnologySkillDTO mapToTechnologySkillDTO(JobPostingTechnology skill) {
+        return new TechnologySkillDTO(mapToCodeListValueDTO(skill.getTechnology()), skill.getMinLevel());
     }
 
     public UserSummaryDTO mapToUserSummaryDTO(User user) {
@@ -99,7 +114,9 @@ public class Mapper {
                 company.getSize() == null ? null : mapToCodeListValueDTO(company.getSize()),
                 company.getSectors().stream().map(this::mapToCodeListValueDTO).toList(),
                 company.getOffices().stream().map(this::mapToCodeListValueDTO).toList(),
-                company.getApproval().name(), editable,
+                company.getApproval().name(),
+                company.getTechnologies().stream().map(this::mapToCodeListValueDTO).toList(),
+                editable,
                 openJobs.stream().map(job -> new CompanyJobDTO(job.getUuid().toString(), job.getTitle(),
                         job.getLocation(), job.getWorkMode().name(), job.getEmploymentType().name())).toList());
     }
@@ -135,6 +152,7 @@ public class Mapper {
                 viewerCompany != null && posting.belongsTo(viewerCompany),
                 mapToUserSummaryDTO(posting.getAuthor()),
                 posting.getCreatedAt(),
+                posting.getTechnologies().stream().map(this::mapToTechnologySkillDTO).toList(),
                 null);
     }
 
@@ -167,6 +185,10 @@ public class Mapper {
                 application.getCompany().getName(),
                 mapToUserSummaryDTO(application.getCandidate()),
                 application.getCandidate().getEmail(),
+                application.getCandidate().getCity() == null ? null
+                        : mapToCodeListValueDTO(application.getCandidate().getCity()),
+                application.getCandidate().getTechnologies().stream().map(this::mapToTechnologySkillDTO).toList(),
+                posting.getTechnologies().stream().map(this::mapToTechnologySkillDTO).toList(),
                 application.getStatus().name(),
                 application.getCoverLetter(),
                 cv.fileName(),
@@ -198,4 +220,5 @@ public class Mapper {
                 interview.getNotes(),
                 mapToUserSummaryDTO(interview.getScheduledBy()));
     }
+
 }

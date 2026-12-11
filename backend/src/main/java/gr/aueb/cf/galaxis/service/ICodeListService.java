@@ -25,10 +25,12 @@ public interface ICodeListService {
     List<CodeListValueAdminDTO> getAllValues(String listCode) throws EntityNotFoundException;
 
     CodeListValueAdminDTO addValue(String listCode, CodeListValueInsertDTO dto)
-            throws EntityNotFoundException, EntityInvalidStateException, EntityAlreadyExistsException;
+            throws EntityNotFoundException, EntityInvalidStateException, EntityAlreadyExistsException,
+            EntityInvalidArgumentException;
 
     CodeListValueAdminDTO renameValue(String listCode, Long valueId, CodeListValueInsertDTO dto)
-            throws EntityNotFoundException, EntityInvalidStateException, EntityAlreadyExistsException;
+            throws EntityNotFoundException, EntityInvalidStateException, EntityAlreadyExistsException,
+            EntityInvalidArgumentException;
 
     List<CodeListValueAdminDTO> reorder(String listCode, CodeListOrderDTO dto)
             throws EntityNotFoundException, EntityInvalidStateException, EntityInvalidArgumentException;

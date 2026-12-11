@@ -5,6 +5,7 @@ import gr.aueb.cf.galaxis.authentication.StandingUsers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -24,6 +25,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -69,8 +71,11 @@ class CodeListAdminIntegrationTest {
 
         List<String> codes = JsonPath.read(body, "$[*].code");
         List<String> editable = JsonPath.read(body, "$[?(@.editable == true)].code");
-        assertThat(codes).hasSize(14).contains("APP_ROLES", "APPLICATION_STATUS", "CITY", "APPROVAL_STATUS", "COMPANY_SIZE", "SECTOR");
-        assertThat(editable).containsExactly("CITY", "COMPANY_SIZE", "EMPLOYMENT_STATUS", "JOB_CATEGORY", "SECTOR");
+        assertThat(codes).hasSize(16).contains("APP_ROLES", "APPLICATION_STATUS", "CITY", "APPROVAL_STATUS",
+                "COMPANY_SIZE", "SECTOR", "TECH_GROUP", "TECHNOLOGY").doesNotContain("SKILL_LEVEL");
+        assertThat(editable).containsExactly("CITY", "COMPANY_SIZE", "EMPLOYMENT_STATUS", "JOB_CATEGORY", "SECTOR",
+                "TECH_GROUP", "TECHNOLOGY");
+        assertThat(JsonPath.<List<String>>read(body, "$[?(@.code == 'TECHNOLOGY')].groupList")).containsExactly("TECH_GROUP");
 
         // Μια λίστα με enum φαίνεται, αλλά δεν αλλάζει.
         mockMvc.perform(get("/api/code-lists/APP_ROLES/values").header("Authorization", admin))
@@ -250,24 +255,56 @@ class CodeListAdminIntegrationTest {
 
     @Test
     void theLastActiveValueOfAListStays() throws Exception {
-        long athens = valueId("CITY_ATHENS");
+        // Μια καινούρια, αχρησιμοποίητη πόλη μένει τελευταία: η διαγραφή της σκοντάφτει μόνο σε αυτόν τον κανόνα.
+        long last = idOf(mockMvc.perform(addValue("CITY", unique("Lamia"))).andExpect(status().isCreated()));
         List<Long> others = jdbc.queryForList(
-                "SELECT id FROM code_list_values WHERE cl_code = 'CITY' AND active = 1 AND id <> ?", Long.class, athens);
+                "SELECT id FROM code_list_values WHERE cl_code = 'CITY' AND active = 1 AND id <> ?", Long.class, last);
         try {
             for (Long id : others) {
                 mockMvc.perform(put("/api/code-lists/CITY/values/%d/deactivate".formatted(id)).header("Authorization", admin))
                         .andExpect(status().isOk());
             }
-            mockMvc.perform(put("/api/code-lists/CITY/values/%d/deactivate".formatted(athens)).header("Authorization", admin))
+            mockMvc.perform(put("/api/code-lists/CITY/values/%d/deactivate".formatted(last)).header("Authorization", admin))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.code").value("CodeListLastValueInvalidState"));
-            mockMvc.perform(delete("/api/code-lists/CITY/values/" + athens).header("Authorization", admin))
+            mockMvc.perform(delete("/api/code-lists/CITY/values/" + last).header("Authorization", admin))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.code").value("CodeListLastValueInvalidState"));
         } finally {
             for (Long id : others) {
                 jdbc.update("UPDATE code_list_values SET active = 1 WHERE id = ?", id);
             }
+            jdbc.update("DELETE FROM code_list_values WHERE id = ?", last);
+        }
+    }
+
+    @Test
+    void aTechnologyGoesInAGroupOfItsList() throws Exception {
+        String name = unique("Elixir");
+        String noGroup = "{\"description\": \"%s\"}".formatted(name);
+        String cityAsGroup = "{\"description\": \"%s\", \"groupId\": %d}".formatted(name, valueId("CITY_ATHENS"));
+        for (String bad : List.of(noGroup, cityAsGroup)) {
+            mockMvc.perform(post("/api/code-lists/TECHNOLOGY/values").header("Authorization", admin)
+                            .contentType(MediaType.APPLICATION_JSON).content(bad))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("GroupInvalidArgument"));
+        }
+        long id = idOf(mockMvc.perform(post("/api/code-lists/TECHNOLOGY/values").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"description\": \"%s\", \"groupId\": %d}".formatted(name, valueId("TG_LANGUAGE"))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.groupId").value(valueId("TG_LANGUAGE"))));
+        try {
+            mockMvc.perform(put("/api/code-lists/TECHNOLOGY/values/" + id).header("Authorization", admin)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"description\": \"%s\", \"groupId\": %d}".formatted(name, valueId("TG_TOOL"))))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.groupId").value(valueId("TG_TOOL")));
+            // Μόνο οι τεχνολογίες έχουν ομάδα· η βάση το κρατά κι αυτή.
+            assertThatThrownBy(() -> jdbc.update("UPDATE code_list_values SET parent_id = ? WHERE ucode = 'CITY_ATHENS'",
+                    valueId("TG_TOOL"))).isInstanceOf(DataAccessException.class);
+        } finally {
+            jdbc.update("DELETE FROM code_list_values WHERE id = ?", id);
         }
     }
 

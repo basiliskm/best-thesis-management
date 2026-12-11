@@ -8,7 +8,9 @@ import gr.aueb.cf.galaxis.mapper.Mapper;
 import gr.aueb.cf.galaxis.model.CodeListValue;
 import gr.aueb.cf.galaxis.model.CodeLists;
 import gr.aueb.cf.galaxis.model.Role;
+import gr.aueb.cf.galaxis.model.TechnologySkill;
 import gr.aueb.cf.galaxis.model.User;
+import gr.aueb.cf.galaxis.model.UserTechnology;
 import gr.aueb.cf.galaxis.repository.CodeListValueRepository;
 import gr.aueb.cf.galaxis.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -17,8 +19,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -28,6 +33,8 @@ public class AccountService implements IAccountService {
     private final ImageFiles imageFiles;
     private final Mapper mapper;
     private final CodeListValueRepository codeListValueRepository;
+    private final TechnologyChoices technologyChoices;
+    private final Clock clock;
 
     @Override
     @Transactional(rollbackFor = { EntityNotFoundException.class, EntityInvalidArgumentException.class })
@@ -66,6 +73,22 @@ public class AccountService implements IAccountService {
                 categories.add(value(id, CodeLists.JOB_CATEGORY, "JobCategory", user.getJobCategories()));
             }
             user.changeProfile(status, categories);
+
+            // Η ηλικία ελέγχεται μόνο σε νέα ημερομηνία: μια παλιά σωστή δεν γίνεται λάθος με τα χρόνια.
+            if (!Objects.equals(dto.birthDate(), user.getBirthDate())
+                    && !User.isOfAllowedAge(dto.birthDate(), LocalDate.now(clock))) {
+                throw new EntityInvalidArgumentException("BirthDate",
+                        "A candidate must be " + User.MIN_AGE + " or older");
+            }
+            CodeListValue city = value(dto.cityId(), CodeLists.CITY, "City",
+                    user.getCity() == null ? List.of() : List.of(user.getCity()));
+            List<TechnologySkill> skills = technologyChoices.skills(dto.technologies(), true,
+                    user.getTechnologies().stream().map(UserTechnology::getTechnology).toList());
+            if (skills.isEmpty()) {
+                throw new EntityInvalidArgumentException("Technology", "Choose at least one technology");
+            }
+            user.changePersonalDetails(dto.birthDate(), city);
+            user.changeTechnologies(skills);
         }
         log.info("Account {} updated", user.getUuid());
         return mapper.mapToUserReadOnlyDTO(userRepository.saveAndFlush(user));

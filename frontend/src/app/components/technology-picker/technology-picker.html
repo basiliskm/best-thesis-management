@@ -1,0 +1,54 @@
+<fieldset class="tech" [attr.aria-describedby]="legendId() + '-count'">
+  <div class="tech-head">
+    <legend class="form-label mb-0" [id]="legendId()">{{ label() | t }}</legend>
+    <span class="tech-count" [class.full]="full()" [id]="legendId() + '-count'">
+      {{ 'register.categoriesCount' | t: { count: picks().length, max: max() } }}
+    </span>
+  </div>
+
+  <div class="tech-box" [class.is-invalid]="invalid()">
+    <input type="search" class="form-control form-control-sm mb-2" [id]="legendId() + '-search'"
+           [placeholder]="'technology.search' | t" [attr.aria-label]="'technology.search' | t"
+           [value]="query()" [disabled]="disabled()" (input)="search($event)" />
+
+    @for (group of visibleGroups(); track group.id) {
+      <div class="tech-group" role="group" [attr.aria-label]="group.name">
+        <div class="tech-group-name" aria-hidden="true">{{ group.name }}</div>
+        <div class="tech-chips">
+          @for (value of group.technologies; track value.id) {
+            <button type="button" class="chip" [attr.aria-pressed]="isOn(value.id)"
+                    [disabled]="disabled() || (!isOn(value.id) && full())" (click)="toggle(value.id)">
+              {{ name(value) }}
+            </button>
+          }
+        </div>
+      </div>
+    } @empty {
+      <p class="text-body-secondary small mb-0">{{ 'technology.noMatch' | t }}</p>
+    }
+  </div>
+
+  @if (levels() !== 'none' && chosen().length) {
+    <ul class="tech-chosen list-unstyled mt-3 mb-0">
+      @for (pick of chosen(); track pick.technologyId) {
+        <li class="tech-row" [class.needs-level]="levels() === 'required' && !pick.level">
+          <span class="tech-row-name">{{ pick.name }}</span>
+          <input type="range" class="form-range tech-slider" step="1" [min]="lowestLevel()" [max]="maxLevel"
+                 [value]="pick.level ?? 0" [disabled]="disabled()" (input)="slide(pick.technologyId, $event)"
+                 [attr.aria-label]="'technology.levelOf' | t: { name: pick.name }"
+                 [attr.aria-valuetext]="levelText(pick.level)" />
+          <span class="tech-level" aria-hidden="true">{{ levelText(pick.level) }}</span>
+          <button type="button" class="btn btn-sm btn-link tech-remove" [disabled]="disabled()"
+                  (click)="remove(pick.technologyId)"
+                  [attr.aria-label]="'technology.remove' | t: { name: pick.name }">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (invalid()) {
+    <div class="gx-text-danger small mt-1">{{ errorKey() | t }}</div>
+  }
+</fieldset>

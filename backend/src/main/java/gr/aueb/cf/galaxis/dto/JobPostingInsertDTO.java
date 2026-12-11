@@ -2,6 +2,7 @@ package gr.aueb.cf.galaxis.dto;
 
 import gr.aueb.cf.galaxis.model.EmploymentType;
 import gr.aueb.cf.galaxis.model.WorkMode;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -10,6 +11,7 @@ import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
+import java.util.List;
 
 public record JobPostingInsertDTO(
 
@@ -40,6 +42,8 @@ public record JobPostingInsertDTO(
         @Min(1) @Max(100)
         int openings,
 
-        LocalDate applicationDeadline
+        LocalDate applicationDeadline,
+        @Size(max = 10)
+        List<@NotNull @Valid TechnologySkillInsertDTO> technologies
 ) {
 }

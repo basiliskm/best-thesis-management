@@ -2,6 +2,7 @@ package gr.aueb.cf.galaxis.authentication;
 
 import gr.aueb.cf.galaxis.model.CodeListValue;
 import gr.aueb.cf.galaxis.model.Role;
+import gr.aueb.cf.galaxis.model.TechnologySkill;
 import gr.aueb.cf.galaxis.model.User;
 import gr.aueb.cf.galaxis.repository.CodeListValueRepository;
 import gr.aueb.cf.galaxis.repository.UserRepository;
@@ -15,7 +16,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @Component
 @Order(0)
@@ -34,6 +37,9 @@ public class StandingUsers implements ApplicationRunner {
 
     static final String EMPLOYMENT_STATUS = "EMP_FULL_TIME";
     static final String JOB_CATEGORY = "CAT_FULL_STACK";
+    static final LocalDate BIRTH_DATE = LocalDate.of(1990, 1, 1);
+    static final String CITY = "CITY_ATHENS";
+    static final Map<String, Integer> TECHNOLOGIES = Map.of("TECH_JAVA", 6, "TECH_VUE_JS", 3);
 
     private final UserRepository userRepository;
     private final CodeListValueRepository codeListValueRepository;
@@ -57,6 +63,11 @@ public class StandingUsers implements ApplicationRunner {
             CodeListValue category = value(JOB_CATEGORY);
             if (account.role() == Role.CANDIDATE && category != null) {
                 user.changeProfile(value(EMPLOYMENT_STATUS), List.of(category));
+                user.changePersonalDetails(BIRTH_DATE, value(CITY));
+                user.changeTechnologies(TECHNOLOGIES.entrySet().stream()
+                        .filter(entry -> value(entry.getKey()) != null)
+                        .map(entry -> new TechnologySkill(value(entry.getKey()), entry.getValue()))
+                        .toList());
             }
             userRepository.save(user);
             log.info("Created the standing user {}.", account.username());

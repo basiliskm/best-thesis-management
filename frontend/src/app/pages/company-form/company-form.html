@@ -63,6 +63,13 @@
                                        [options]="officeOptions()" [selected]="form.controls.officeCityIds.value"
                                        (selectedChange)="form.controls.officeCityIds.setValue($event)" />
                 </div>
+                <div class="col-12">
+                  <app-technology-picker legendId="company-technologies" label="technology.companyLabel" levels="none"
+                                         [technologies]="technologyList()"
+                                         [groups]="technologyGroups()" [max]="maxTechnologies"
+                                         [picks]="form.controls.technologies.value"
+                                         (picksChange)="form.controls.technologies.setValue($event)" />
+                </div>
 
                 <div class="col-12">
                   <label class="form-label" for="description">{{ 'company.about' | t }}</label>

@@ -6,6 +6,7 @@ import gr.aueb.cf.galaxis.core.exceptions.EntityNotAuthorizedException;
 import gr.aueb.cf.galaxis.model.converter.EmploymentTypeConverter;
 import gr.aueb.cf.galaxis.model.converter.JobPostingStatusConverter;
 import gr.aueb.cf.galaxis.model.converter.WorkModeConverter;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
@@ -15,14 +16,23 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.BatchSize;
 
 import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity
@@ -87,6 +97,13 @@ public class JobPosting extends AbstractEntity {
     @Convert(converter = JobPostingStatusConverter.class)
     @Column(name = "status_id", nullable = false)
     private JobPostingStatus status;
+
+    @Getter(AccessLevel.NONE)
+    @OneToMany(mappedBy = "posting", cascade = CascadeType.ALL, orphanRemoval = true)
+    @BatchSize(size = 50)
+    private Set<JobPostingTechnology> technologies = new HashSet<>();
+
+    public static final int MAX_TECHNOLOGIES = 10;
 
     // δημιουργία
 
@@ -163,7 +180,40 @@ public class JobPosting extends AbstractEntity {
         return false;
     }
 
+    // Το service την καλεί μετά το create ή το update, που έχουν ήδη ελέγξει ποιος και πότε αλλάζει.
+    public void changeTechnologies(List<TechnologySkill> skills) throws EntityInvalidArgumentException {
+        Map<CodeListValue, Integer> wanted = new LinkedHashMap<>();
+        for (TechnologySkill skill : skills) {
+            if (skill.technology() == null || !skill.technology().belongsTo(CodeLists.TECHNOLOGY)) {
+                throw new EntityInvalidArgumentException(CODE, "Not a technology");
+            }
+            wanted.put(skill.technology(), skill.level());
+        }
+        if (wanted.size() > MAX_TECHNOLOGIES) {
+            throw new EntityInvalidArgumentException(CODE,
+                    "A job posting asks for at most " + MAX_TECHNOLOGIES + " technologies");
+        }
+        technologies.removeIf(existing -> !wanted.containsKey(existing.getTechnology()));
+        Map<CodeListValue, JobPostingTechnology> kept = new HashMap<>();
+        technologies.forEach(existing -> kept.put(existing.getTechnology(), existing));
+        wanted.forEach((technology, minLevel) -> {
+            JobPostingTechnology existing = kept.get(technology);
+            if (existing == null) {
+                technologies.add(new JobPostingTechnology(this, technology, minLevel));
+            } else if (!Objects.equals(existing.getMinLevel(), minLevel)) {
+                existing.changeMinLevel(minLevel);
+            }
+        });
+    }
+
     // ερωτήσεις
+
+    public List<JobPostingTechnology> getTechnologies() {
+        return technologies.stream()
+                .sorted(Comparator.comparingInt((JobPostingTechnology row) -> row.getTechnology().getDisplayOrder())
+                        .thenComparing(row -> row.getTechnology().getUcode()))
+                .toList();
+    }
 
     public boolean isAcceptingApplications(LocalDate today) {
         return status == JobPostingStatus.OPEN && !isPastDeadline(today);

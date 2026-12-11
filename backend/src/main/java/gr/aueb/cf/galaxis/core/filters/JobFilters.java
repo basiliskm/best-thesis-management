@@ -9,6 +9,7 @@ import java.util.List;
 public record JobFilters(
         String q,
         List<Long> categoryId,
+        List<Long> technologyId,
         Long companyId,
         WorkMode workMode,
         EmploymentType employmentType,

@@ -21,7 +21,8 @@ public record CodeListValueInsertDTO(
         Integer mapX,
 
         @Min(0) @Max(340)
-        Integer mapY
+        Integer mapY,
+        Long groupId
 ) {
     @AssertTrue(message = "mapX and mapY go together")
     public boolean isMapPositionComplete() {

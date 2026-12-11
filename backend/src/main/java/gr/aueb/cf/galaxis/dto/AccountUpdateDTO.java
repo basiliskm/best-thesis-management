@@ -1,12 +1,15 @@
 package gr.aueb.cf.galaxis.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Size;
 
+import java.time.LocalDate;
 import java.util.List;
 
-// Η εργασιακή κατάσταση και οι ειδικότητες αφορούν μόνο τον υποψήφιο.
+// Εργασιακή κατάσταση, ειδικότητες, ημερομηνία γέννησης, πόλη και τεχνολογίες αφορούν μόνο τον υποψήφιο.
 public record AccountUpdateDTO(
         @NotBlank @Size(max = 100)
         String firstname,
@@ -14,6 +17,11 @@ public record AccountUpdateDTO(
         String lastname,
         Long employmentStatusId,
         @Size(max = 3)
-        List<@NotNull Long> jobCategoryIds
+        List<@NotNull Long> jobCategoryIds,
+        @Past
+        LocalDate birthDate,
+        Long cityId,
+        @Size(max = 20)
+        List<@NotNull @Valid TechnologySkillInsertDTO> technologies
 ) {
 }

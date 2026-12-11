@@ -10,11 +10,13 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { CodeListValue } from '../../shared/interfaces/code-list';
 import { Company, CompanyProfile } from '../../shared/interfaces/company';
 import { CompanyService } from '../../shared/services/company.service';
+import { TechnologySkill } from '../../shared/interfaces/technology';
+import { TechnologyBadges } from '../../components/technology-badges/technology-badges';
 import { CompanyPlanet, hostOf } from '../home/company-planet/company-planet';
 
 @Component({
   selector: 'app-company-page',
-  imports: [RouterLink, TranslatePipe, CompanyPlanet],
+  imports: [RouterLink, TranslatePipe, CompanyPlanet, TechnologyBadges],
   templateUrl: './company.html',
   styleUrl: './company.css',
 })
@@ -51,6 +53,10 @@ export class CompanyPage {
           this.loading.set(false);
         },
       });
+  }
+
+  techSkills(values: CodeListValue[]): TechnologySkill[] {
+    return values.map((technology) => ({ technology, level: null }));
   }
 
   name(value: CodeListValue): string {

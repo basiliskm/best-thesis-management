@@ -517,8 +517,10 @@ class EmployerSignupIntegrationTest {
             throws Exception {
         String ids = String.join(", ", categories.stream().map(ucode -> String.valueOf(valueId(ucode))).toList());
         return mockMvc.perform(put("/api/account").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"firstname\": \"%s\", \"lastname\": \"%s\", \"employmentStatusId\": %s, \"jobCategoryIds\": [%s]}"
-                        .formatted(first, last, statusId, ids)));
+                .content("""
+                        {"firstname": "%s", "lastname": "%s", "employmentStatusId": %s, "jobCategoryIds": [%s],
+                         "birthDate": "1990-05-01", "cityId": %d, "technologies": [{"technologyId": %d, "level": 6}]}
+                        """.formatted(first, last, statusId, ids, valueId("CITY_ATHENS"), valueId("TECH_JAVA"))));
     }
 
     private ResultActions password(String token, String current, String next) throws Exception {
@@ -554,9 +556,10 @@ class EmployerSignupIntegrationTest {
         return """
                 {"name": "%s", "vatNumber": "%s", "description": "Developer tools", "mission": "Tools for developers",
                  "website": "https://example.com", "email": "hello@example.com", "phone": "+30 210 0000000",
-                 "address": "Panepistimiou 1", "cityId": %d, "sizeId": %s, "sectorIds": [%s], "officeCityIds": [%s]}
+                 "address": "Panepistimiou 1", "cityId": %d, "sizeId": %s, "sectorIds": [%s], "officeCityIds": [%s],
+                 "technologyIds": [%d]}
                 """.formatted(name, vat, valueId("CITY_ATHENS"), size == null ? "null" : valueId(size), sectorIds,
-                officeIds);
+                officeIds, valueId("TECH_JAVA"));
     }
 
     private ResultActions update(String token, long id, String body) throws Exception {

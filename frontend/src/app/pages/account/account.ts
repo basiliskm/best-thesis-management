@@ -4,6 +4,8 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin, switchMap } from 'rxjs';
 
 import { CategoryChoice, CategoryOption } from '../../components/category-choice/category-choice';
+import { DateInput } from '../../components/date-input/date-input';
+import { TechnologyPicker } from '../../components/technology-picker/technology-picker';
 import { ImageUpload } from '../../components/image-upload/image-upload';
 import { NewPasswordFields } from '../../components/new-password-fields/new-password-fields';
 import { EmailVerification } from '../../components/verification-dialog/email-verification';
@@ -11,7 +13,10 @@ import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorBody, apiErrorMessage } from '../../core/http/api-error';
 import { TranslatePipe } from '../../core/i18n/i18n.pipes';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { MessageKey } from '../../core/i18n/messages.en';
+import { adultBirthDate, birthDateBounds } from '../../shared/birth-date';
 import { CodeListValue } from '../../shared/interfaces/code-list';
+import { MAX_CANDIDATE_TECHNOLOGIES, TechnologyPick, candidateTechnologies, toPicks } from '../../shared/interfaces/technology';
 import { LookupService } from '../../shared/services/lookup.service';
 import { PASSWORD_PATTERN, passwordsMatch } from '../../shared/password';
 
@@ -21,7 +26,7 @@ type Done = 'profile' | 'email' | 'password' | null;
 
 @Component({
   selector: 'app-account',
-  imports: [ReactiveFormsModule, TranslatePipe, CategoryChoice, ImageUpload, NewPasswordFields],
+  imports: [ReactiveFormsModule, TranslatePipe, CategoryChoice, TechnologyPicker, DateInput, ImageUpload, NewPasswordFields],
   providers: [EmailVerification],
   templateUrl: './account.html',
 })
@@ -33,6 +38,8 @@ export class AccountPage {
   private readonly fb = inject(FormBuilder).nonNullable;
 
   protected readonly maxCategories = MAX_CATEGORIES;
+  protected readonly maxTechnologies = MAX_CANDIDATE_TECHNOLOGIES;
+  protected readonly birthBounds = birthDateBounds();
   readonly user = this.auth.user;
   readonly candidate = computed(() => this.user()?.type === 'CANDIDATE');
   readonly initials = computed(() => {
@@ -42,6 +49,9 @@ export class AccountPage {
 
   readonly statuses = signal<CodeListValue[]>([]);
   private readonly categories = signal<CodeListValue[]>([]);
+  readonly cities = signal<CodeListValue[]>([]);
+  readonly technologyList = signal<CodeListValue[]>([]);
+  readonly technologyGroups = signal<CodeListValue[]>([]);
   readonly categoryOptions = computed<CategoryOption[]>(() =>
     this.categories().map((value) => ({ id: value.id, label: this.i18n.name(value), icon: value.icon })),
   );
@@ -55,6 +65,9 @@ export class AccountPage {
     lastname: ['', [Validators.required, Validators.maxLength(100)]],
     employmentStatusId: [null as number | null],
     jobCategoryIds: [[] as number[]],
+    birthDate: ['', [Validators.required, adultBirthDate]],
+    cityId: [null as number | null, Validators.required],
+    technologies: this.fb.control<TechnologyPick[]>([], candidateTechnologies),
   });
 
   readonly emailForm = this.fb.group({
@@ -82,22 +95,36 @@ export class AccountPage {
       this.email.setValue(user.email);
     }
     if (!this.candidate()) {
+      for (const name of ['birthDate', 'cityId', 'technologies'] as const) {
+        this.profile.controls[name].disable();
+      }
       return;
     }
     forkJoin({
       statuses: this.lookup.getCodeList('EMPLOYMENT_STATUS'),
       categories: this.lookup.getCodeList('JOB_CATEGORY'),
+      cities: this.lookup.getCodeList('CITY'),
+      technologies: this.lookup.getCodeList('TECHNOLOGY'),
+      groups: this.lookup.getCodeList('TECH_GROUP'),
     }).subscribe({
-      next: ({ statuses, categories }) => {
+      next: ({ statuses, categories, cities, technologies, groups }) => {
         this.statuses.set(statuses);
         this.categories.set(categories);
+        this.cities.set(cities);
+        this.technologyGroups.set(groups);
         const current = this.user();
+        // Μια ανενεργή τεχνολογία που έχει ήδη ο χρήστης μένει διαθέσιμη, για να μη χαθεί με το Save.
+        const mine = (current?.technologies ?? []).map((skill) => skill.technology);
+        this.technologyList.set([...technologies, ...mine.filter((value) => !technologies.some((t) => t.id === value.id))]);
         if (current) {
           this.profile.patchValue({
             employmentStatusId: statuses.find((value) => value.ucode === current.employmentStatus)?.id ?? null,
             jobCategoryIds: categories
               .filter((value) => current.jobCategories?.includes(value.ucode))
               .map((value) => value.id),
+            birthDate: current.birthDate ?? '',
+            cityId: cities.find((value) => value.ucode === current.city)?.id ?? null,
+            technologies: toPicks(current.technologies),
           });
         }
       },
@@ -116,6 +143,10 @@ export class AccountPage {
 
   name(value: CodeListValue): string {
     return this.i18n.name(value);
+  }
+
+  technologyError(): MessageKey {
+    return this.profile.controls.technologies.hasError('level') ? 'technology.levelRequired' : 'technology.required';
   }
 
   categoriesInvalid(): boolean {
@@ -147,6 +178,9 @@ export class AccountPage {
         lastname: value.lastname.trim(),
         employmentStatusId: this.candidate() ? value.employmentStatusId : null,
         jobCategoryIds: this.candidate() ? value.jobCategoryIds : [],
+        birthDate: this.candidate() ? value.birthDate : null,
+        cityId: this.candidate() ? value.cityId : null,
+        technologies: this.candidate() ? value.technologies : [],
       })
       .subscribe({
         next: () => this.finish('profile'),

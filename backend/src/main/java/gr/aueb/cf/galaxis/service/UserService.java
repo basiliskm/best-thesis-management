@@ -15,6 +15,7 @@ import gr.aueb.cf.galaxis.dto.EmployerRegisterDTO;
 import gr.aueb.cf.galaxis.dto.EmployerSignupDTO;
 import gr.aueb.cf.galaxis.dto.PageDTO;
 import gr.aueb.cf.galaxis.dto.RecruiterInsertDTO;
+import gr.aueb.cf.galaxis.dto.TechnologySkillInsertDTO;
 import gr.aueb.cf.galaxis.dto.UserReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.VerificationStartedDTO;
 import gr.aueb.cf.galaxis.mapper.Mapper;
@@ -25,6 +26,7 @@ import gr.aueb.cf.galaxis.model.Company;
 import gr.aueb.cf.galaxis.model.LoginEvent;
 import gr.aueb.cf.galaxis.model.RecruiterProfile;
 import gr.aueb.cf.galaxis.model.Role;
+import gr.aueb.cf.galaxis.model.TechnologySkill;
 import gr.aueb.cf.galaxis.model.User;
 import gr.aueb.cf.galaxis.model.VerificationPurpose;
 import gr.aueb.cf.galaxis.repository.CompanyRepository;
@@ -39,6 +41,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -57,13 +61,16 @@ public class UserService implements IUserService {
     private final PasswordEncoder passwordEncoder;
     private final Mapper mapper;
     private final ApplicationEventPublisher events;
+    private final TechnologyChoices technologyChoices;
+    private final Clock clock;
 
     @Override
     @Transactional(rollbackFor = { EntityAlreadyExistsException.class, EntityInvalidArgumentException.class,
             VerificationException.class })
     public VerificationStartedDTO startCandidateSignup(CandidateSignupDTO dto, ClientInfo client)
             throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException {
-        checkCandidate(dto.username(), dto.email(), dto.employmentStatusId(), dto.jobCategoryIds());
+        checkCandidate(dto.username(), dto.email(), dto.employmentStatusId(), dto.jobCategoryIds(), dto.birthDate(),
+                dto.cityId(), dto.technologies());
         return verificationService.issue(VerificationPurpose.SIGNUP, dto.email(), null, true, dto.language(), client);
     }
 
@@ -73,12 +80,14 @@ public class UserService implements IUserService {
     public UserReadOnlyDTO registerCandidate(CandidateRegisterDTO dto, ClientInfo client)
             throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException {
         CandidateLists lists = checkCandidate(dto.username(), dto.email(), dto.employmentStatusId(),
-                dto.jobCategoryIds());
+                dto.jobCategoryIds(), dto.birthDate(), dto.cityId(), dto.technologies());
         verificationService.consume(dto.verificationToken(), VerificationPurpose.SIGNUP, dto.email());
 
         User user = new User(dto.username(), dto.email(), passwordEncoder.encode(dto.password()),
                 dto.firstname(), dto.lastname(), Role.CANDIDATE);
         user.changeProfile(lists.employmentStatus(), lists.jobCategories());
+        user.changePersonalDetails(dto.birthDate(), lists.city());
+        user.changeTechnologies(lists.technologies());
         user = userRepository.save(user);
         loginHistory.record(user, LoginEvent.SIGNUP, client);
         // Το email καλωσορίσματος φεύγει μετά το commit, από τον WelcomeMailer.
@@ -237,11 +246,13 @@ public class UserService implements IUserService {
         return name.strip().replaceAll("\\s+", " ");
     }
 
-    private record CandidateLists(CodeListValue employmentStatus, List<CodeListValue> jobCategories) {
+    private record CandidateLists(CodeListValue employmentStatus, List<CodeListValue> jobCategories,
+                                  CodeListValue city, List<TechnologySkill> technologies) {
     }
 
     private CandidateLists checkCandidate(String username, String email, Long employmentStatusId,
-                                          List<Long> jobCategoryIds)
+                                          List<Long> jobCategoryIds, LocalDate birthDate, Long cityId,
+                                          List<TechnologySkillInsertDTO> technologies)
             throws EntityAlreadyExistsException, EntityInvalidArgumentException {
         ensureUsernameIsFree(username);
         ensureEmailIsFree(email);
@@ -251,7 +262,15 @@ public class UserService implements IUserService {
         for (Long id : jobCategoryIds.stream().distinct().toList()) {
             categories.add(codeListService.requireActiveValue(id, CodeLists.JOB_CATEGORY, "JobCategory"));
         }
-        return new CandidateLists(employmentStatus, categories);
+        if (!User.isOfAllowedAge(birthDate, LocalDate.now(clock))) {
+            throw new EntityInvalidArgumentException("BirthDate", "A candidate must be " + User.MIN_AGE + " or older");
+        }
+        CodeListValue city = codeListService.requireActiveValue(cityId, CodeLists.CITY, "City");
+        List<TechnologySkill> skills = technologyChoices.skills(technologies, true, List.of());
+        if (skills.isEmpty()) {
+            throw new EntityInvalidArgumentException("Technology", "Choose at least one technology");
+        }
+        return new CandidateLists(employmentStatus, categories, city, skills);
     }
 
     private void ensureUsernameIsFree(String username) throws EntityAlreadyExistsException {

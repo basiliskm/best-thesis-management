@@ -35,6 +35,7 @@ export interface CompanyProfile {
   sectors: CodeListValue[];
   offices: CodeListValue[];
   approval: 'PENDING' | 'APPROVED' | 'REJECTED';
+  technologies: CodeListValue[];
   editable: boolean;
   openJobs: CompanyJob[];
 }
@@ -52,4 +53,5 @@ export interface CompanyUpdate {
   sizeId: number | null;
   sectorIds: number[];
   officeCityIds: number[];
+  technologyIds: number[];
 }

@@ -43,6 +43,8 @@ public record CompanyUpdateDTO(
         List<Long> sectorIds,
 
         @NotNull @Size(max = 20)
-        List<Long> officeCityIds
+        List<Long> officeCityIds,
+        @NotNull @Size(max = 30)
+        List<@NotNull Long> technologyIds
 ) {
 }

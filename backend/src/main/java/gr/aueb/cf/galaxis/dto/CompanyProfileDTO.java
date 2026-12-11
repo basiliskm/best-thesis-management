@@ -18,6 +18,7 @@ public record CompanyProfileDTO(
         List<CodeListValueDTO> sectors,
         List<CodeListValueDTO> offices,
         String approval,
+        List<CodeListValueDTO> technologies,
         boolean editable,
         List<CompanyJobDTO> openJobs
 ) {

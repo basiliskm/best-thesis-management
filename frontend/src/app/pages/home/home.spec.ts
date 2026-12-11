@@ -34,8 +34,8 @@ describe('Home', () => {
       getCategories: () => of([]),
       getCodeList: () =>
         of([
-          { id: 31, ucode: 'CITY_ATHENS', description: 'Athens', descriptionEl: null, icon: null, mapX: 60, mapY: 60 },
-          { id: 32, ucode: 'CITY_PATRAS', description: 'Patras', descriptionEl: null, icon: null, mapX: 20, mapY: 80 },
+          { id: 31, ucode: 'CITY_ATHENS', description: 'Athens', descriptionEl: null, icon: null, mapX: 60, mapY: 60, groupId: null },
+          { id: 32, ucode: 'CITY_PATRAS', description: 'Patras', descriptionEl: null, icon: null, mapX: 20, mapY: 80, groupId: null },
         ]),
       getCompanies: () =>
         of([

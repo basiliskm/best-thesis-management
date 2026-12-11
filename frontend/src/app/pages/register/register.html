@@ -141,6 +141,34 @@
           } @else {
           <div class="row g-3 mb-3">
             <div class="col-sm-6">
+              <label class="form-label" for="birthDate">{{ 'register.birthDate' | t }}</label>
+              <app-date-input inputId="birthDate" formControlName="birthDate" autocomplete="bday"
+                              [min]="birthBounds.min" [max]="birthBounds.max" [invalid]="invalid('birthDate')" />
+              @if (invalid('birthDate')) {
+                <div class="invalid-feedback">
+                  @if (form.controls.birthDate.hasError('dateFormat')) {
+                    {{ 'validation.date' | t }}
+                  } @else if (form.controls.birthDate.hasError('required')) {
+                    {{ 'validation.required' | t }}
+                  } @else {
+                    {{ 'validation.birthDate' | t }}
+                  }
+                </div>
+              }
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="candidateCity">{{ 'register.city' | t }}</label>
+              <select id="candidateCity" class="form-select" formControlName="cityId" [class.is-invalid]="invalid('cityId')">
+                <option [ngValue]="null" disabled>{{ 'register.choose' | t }}</option>
+                @for (value of cities(); track value.id) {
+                  <option [ngValue]="value.id">{{ label(value) }}</option>
+                }
+              </select>
+              @if (invalid('cityId')) {
+                <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
+              }
+            </div>
+            <div class="col-sm-6">
               <label class="form-label" for="employmentStatus">{{ 'register.employmentStatus' | t }}</label>
               <select id="employmentStatus" class="form-select" formControlName="employmentStatusId"
                       [class.is-invalid]="invalid('employmentStatusId')">
@@ -157,6 +185,14 @@
               <app-category-choice legendId="jobCategories" [options]="categoryOptions()" [max]="maxCategories"
                                    [invalid]="invalid('jobCategoryIds')" [selected]="form.controls.jobCategoryIds.value"
                                    (selectedChange)="pickCategories($event)" (touched)="form.controls.jobCategoryIds.markAsTouched()" />
+            </div>
+            <div class="col-12">
+              <app-technology-picker legendId="technologies" [technologies]="technologyList()"
+                                     [groups]="technologyGroups()" [max]="maxTechnologies"
+                                     [errorKey]="technologyError()"
+                                     [invalid]="invalid('technologies')" [picks]="form.controls.technologies.value"
+                                     (picksChange)="pickTechnologies($event)"
+                                     (touched)="form.controls.technologies.markAsTouched()" />
             </div>
           </div>
           }

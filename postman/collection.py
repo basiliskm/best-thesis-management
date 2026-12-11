@@ -5,7 +5,8 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 MODE = sys.argv[1] if len(sys.argv) > 1 else 'write'
 OUT = REPO / 'postman'
 FILES = {'cv': 'application/pdf', 'file': 'image/png'}
-NUMERIC = {'companyId', 'categoryId', 'employmentStatusId', 'signupCityId', 'sizeId', 'sectorId', 'officeCityId'}
+NUMERIC = {'companyId', 'categoryId', 'employmentStatusId', 'signupCityId', 'sizeId', 'sectorId', 'officeCityId',
+           'candidateCityId', 'technologyId', 'otherTechnologyId'}
 
 CANDIDATE, RECRUITER, ADMIN, EMPLOYER = 'candidateToken', 'recruiterToken', 'adminToken', 'employerToken'
 
@@ -27,7 +28,9 @@ def read_code(email, var, subject=None):
                             'code in the inbox and set {{' + var + '}} by hand.')
 
 SIGNUP = {'username': 'maria_{{run}}', 'email': 'maria.{{run}}@example.com', 'firstname': 'Maria',
-          'lastname': 'Candidate', 'employmentStatusId': '{{employmentStatusId}}', 'jobCategoryIds': ['{{categoryId}}']}
+          'lastname': 'Candidate', 'employmentStatusId': '{{employmentStatusId}}', 'jobCategoryIds': ['{{categoryId}}'],
+          'birthDate': '1990-05-01', 'cityId': '{{candidateCityId}}',
+          'technologies': [{'technologyId': '{{technologyId}}', 'level': 6}]}
 PASSWORDS = {'password': '{{password}}', 'confirmPassword': '{{password}}'}
 
 # Ένα έγκυρο ΑΦΜ ανά εκτέλεση: 8 τυχαία ψηφία και το ψηφίο ελέγχου.
@@ -71,6 +74,18 @@ FOLDERS = [
              save={'employmentStatusId': '0.id'},
              description='The values of a code list, for the dropdowns of the sign-up form. The job categories are '
                          'the list JOB_CATEGORY (also served as /api/categories).'),
+        step('Cities (public)', 'GET', '/api/code-lists/CITY', save={'candidateCityId': '0.id'}),
+        step('Technologies (public)', 'GET', '/api/code-lists/TECHNOLOGY',
+             save={'technologyId': '0.id', 'otherTechnologyId': '1.id'},
+             description='Every technology has a group (groupId), a value of the list TECH_GROUP: languages, '
+                         'frameworks, databases, tools. A level is a number from 1 to 10.'),
+        step('Under 18: no code', 'POST', '/api/auth/register/code', expect=400, code='BirthDateInvalidArgument',
+             body={**SIGNUP, 'birthDate': '2015-01-01', 'language': 'en'},
+             description='A candidate gives a date of birth (18 to 100 years old), a city and 1 to 20 technologies, '
+                         'each with a level from 1 to 10.'),
+        step('A technology without a level', 'POST', '/api/auth/register/code', expect=400,
+             code='SkillLevelInvalidArgument',
+             body={**SIGNUP, 'technologies': [{'technologyId': '{{technologyId}}'}], 'language': 'en'}),
         step('Ask for a sign-up code', 'POST', '/api/auth/register/code', expect=202,
              body={**SIGNUP, 'language': 'en'}, save={'verificationId': 'verificationId'},
              check={'resendAfterSeconds': 60},
@@ -85,7 +100,8 @@ FOLDERS = [
              description='The right code gives a one-time token for the next call, valid for 15 minutes.'),
         step('Register as a candidate', 'POST', '/api/auth/register', expect=201,
              body={**SIGNUP, **PASSWORDS, 'verificationToken': '{{signupToken}}'},
-             check={'type': 'CANDIDATE', 'admin': False, 'username': 'maria_{{run}}'}),
+             check={'type': 'CANDIDATE', 'admin': False, 'username': 'maria_{{run}}', 'birthDate': '1990-05-01',
+                    'technologies.0.level': 6}),
         step('The same username again', 'POST', '/api/auth/register', expect=409, code='UsernameAlreadyExists',
              body={**SIGNUP, 'email': 'maria.other.{{run}}@example.com', 'lastname': 'Other', **PASSWORDS,
                    'verificationToken': '{{signupToken}}'}),
@@ -108,11 +124,18 @@ FOLDERS = [
         step('Create a draft', 'POST', '/api/jobs', auth=RECRUITER, expect=201,
              body={'title': 'Java Developer {{run}}', 'description': 'Spring Boot, JPA, MySQL.',
                    'categoryId': '{{categoryId}}', 'location': 'Athens', 'workMode': 'HYBRID',
-                   'employmentType': 'FULL_TIME', 'salaryMin': 30000, 'salaryMax': 42000, 'openings': 1},
-             save={'jobUuid': 'uuid'}, check={'status': 'DRAFT', 'managedByYou': True}),
+                   'employmentType': 'FULL_TIME', 'salaryMin': 30000, 'salaryMax': 42000, 'openings': 1,
+                   'technologies': [{'technologyId': '{{technologyId}}', 'level': 6}]},
+             save={'jobUuid': 'uuid'}, check={'status': 'DRAFT', 'managedByYou': True, 'technologies.0.level': 6},
+             description='Up to 10 technologies; the level (1 to 10) is the lowest one the job accepts, or null for any level.'),
         step('A candidate cannot see the draft', 'GET', '/api/jobs/{{jobUuid}}', auth=CANDIDATE, expect=404),
         step('Publish', 'POST', '/api/jobs/{{jobUuid}}/publish', auth=RECRUITER, check={'status': 'OPEN'}),
         step('Search the catalogue', 'GET', '/api/jobs?q=Java&page=0&size=10', auth=CANDIDATE),
+        step('Search by technology', 'GET', '/api/jobs?q={{run}}&technologyId={{otherTechnologyId}}&technologyId={{technologyId}}',
+             auth=CANDIDATE, check={'totalElements': 1},
+             description='Repeat technologyId for more: a job matches if it asks for any of them.'),
+        step('A technology the job does not ask for', 'GET', '/api/jobs?q={{run}}&technologyId={{otherTechnologyId}}',
+             auth=CANDIDATE, check={'totalElements': 0}),
         step('One job, as the candidate', 'GET', '/api/jobs/{{jobUuid}}', auth=CANDIDATE,
              check={'acceptingApplications': True, 'managedByYou': False}),
     ]),
@@ -171,7 +194,7 @@ FOLDERS = [
              body={'username': 'maria_{{run}}', 'password': '{{password}}'}),
         step('Log in with the new password', 'POST', '/api/auth/login',
              body={'username': 'maria_{{run}}', 'password': '{{newPassword}}'},
-             check={'user.username': 'maria_{{run}}'}),
+             save={CANDIDATE: 'token'}, check={'user.username': 'maria_{{run}}'}),
     ]),
     ('8. Value lists (admin)', 'The admin edits the lists that have no enum in the code (JOB_CATEGORY, EMPLOYMENT_STATUS, '
                                'CITY): new values, changes (one name, the same in every language; a specialty also has an '
@@ -200,6 +223,10 @@ FOLDERS = [
              description='The candidate of folder 2 has this employment status: deactivate it instead.'),
         step('A list of the code does not change', 'POST', '/api/code-lists/APP_ROLES/values', auth=ADMIN,
              expect=409, code='CodeListInvalidState', body={'description': 'Auditor'}),
+        step('A technology needs a group', 'POST', '/api/code-lists/TECHNOLOGY/values', auth=ADMIN, expect=400,
+             code='GroupInvalidArgument', body={'description': 'Postman Tech {{run}}'},
+             description='TECHNOLOGY is grouped by TECH_GROUP (groupList of GET /api/code-lists): a new value sends '
+                         'groupId, an active value of that list.'),
         step('Only admins edit the lists', 'GET', '/api/code-lists', auth=RECRUITER, expect=403),
         step('Delete the unused city', 'DELETE', '/api/code-lists/CITY/values/{{cityId}}', auth=ADMIN, expect=204),
     ]),
@@ -246,11 +273,14 @@ FOLDERS = [
              body={'name': 'Orbit {{run}}', 'vatNumber': '{{vatNumber}}', 'description': 'Developer tools.',
                    'mission': 'Make developers happy.', 'website': 'https://orbit.example', 'email': 'hello@orbit.example',
                    'phone': '+30 210 0000000', 'address': 'Panepistimiou 1', 'cityId': '{{signupCityId}}',
-                   'sizeId': '{{sizeId}}', 'sectorIds': ['{{sectorId}}'], 'officeCityIds': ['{{officeCityId}}']},
-             check={'mission': 'Make developers happy.', 'editable': True}),
+                   'sizeId': '{{sizeId}}', 'sectorIds': ['{{sectorId}}'], 'officeCityIds': ['{{officeCityId}}'],
+                   'technologyIds': ['{{technologyId}}', '{{otherTechnologyId}}']},
+             check={'mission': 'Make developers happy.', 'editable': True},
+             description='The technologies of the company (up to 30), without levels.'),
         step('An employer does not change the tax number', 'PUT', '/api/companies/{{pendingCompanyId}}', auth=EMPLOYER,
              expect=400, code='VatNumberInvalidArgument', pre=NEW_VAT,
-             body={'name': 'Orbit {{run}}', 'vatNumber': '{{vatNumber}}', 'sectorIds': [], 'officeCityIds': []}),
+             body={'name': 'Orbit {{run}}', 'vatNumber': '{{vatNumber}}', 'sectorIds': [], 'officeCityIds': [],
+                   'technologyIds': []}),
         step('The employer uploads a logo', 'PUT', '/api/companies/{{pendingCompanyId}}/logo', auth=EMPLOYER,
              form={'file': 'sample-logo.png'}, save={'logo': 'logo'},
              description='PNG, JPEG or WebP up to 2 MB. The logo is postman/sample-logo.png: if Postman cannot find it, '
@@ -263,7 +293,7 @@ FOLDERS = [
         step('The employer removes it', 'DELETE', '/api/account/avatar', auth=EMPLOYER, check={'avatar': None}),
         step('Another company\'s employer cannot edit it', 'PUT', '/api/companies/{{pendingCompanyId}}', auth=RECRUITER,
              expect=403, code='CompanyNotAuthorized',
-             body={'name': 'Orbit {{run}}', 'sectorIds': [], 'officeCityIds': []}),
+             body={'name': 'Orbit {{run}}', 'sectorIds': [], 'officeCityIds': [], 'technologyIds': []}),
     ]),
     ('11. My account', 'Every user changes their own name (a candidate also the employment status and 1 to 3 '
                        'specialties), the password with the current one, and the email with a code sent to the NEW '
@@ -271,6 +301,13 @@ FOLDERS = [
         step('Change my name', 'PUT', '/api/account', auth=EMPLOYER,
              body={'firstname': 'Eleni', 'lastname': 'Astrou', 'employmentStatusId': None, 'jobCategoryIds': []},
              check={'lastname': 'Astrou'}),
+        step('A candidate changes their technologies', 'PUT', '/api/account', auth=CANDIDATE,
+             body={'firstname': 'Maria', 'lastname': 'Candidate', 'employmentStatusId': '{{employmentStatusId}}',
+                   'jobCategoryIds': ['{{categoryId}}'], 'birthDate': '1990-05-01', 'cityId': '{{candidateCityId}}',
+                   'technologies': [{'technologyId': '{{technologyId}}', 'level': 9},
+                                    {'technologyId': '{{otherTechnologyId}}', 'level': 3}]},
+             check={'technologies.0.level': 9},
+             description='A candidate sends the date of birth, the city and the technologies with every change.'),
         step('A wrong current password', 'PUT', '/api/account/password', auth=EMPLOYER, expect=400,
              code='CurrentPasswordInvalidArgument',
              body={'currentPassword': 'Wrong#123', 'password': '{{newPassword}}', 'confirmPassword': '{{newPassword}}'}),

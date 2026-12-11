@@ -25,6 +25,7 @@ const OPEN_JOB = {
   applicationDeadline: null,
   status: 'OPEN',
   managedByYou: true,
+  technologies: [],
 } as unknown as Job;
 
 describe('salaryRange', () => {
@@ -64,7 +65,13 @@ describe('JobFormPage', () => {
       providers: [
         provideRouter([]),
         { provide: JobService, useValue: jobs },
-        { provide: LookupService, useValue: { getCategories: () => of([{ id: 1, ucode: 'CAT_BACKEND', name: 'Backend', nameEl: null, icon: 'server' }]) } },
+        {
+          provide: LookupService,
+          useValue: {
+            getCategories: () => of([{ id: 1, ucode: 'CAT_BACKEND', name: 'Backend', nameEl: null, icon: 'server' }]),
+            getCodeList: () => of([]),
+          },
+        },
         { provide: ApplicationService, useValue: { getStats: () => of(taken) } },
       ],
     });
@@ -86,7 +93,14 @@ describe('JobFormPage', () => {
     fixture.detectChanges();
 
     expect(jobs.create).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Java Developer', location: null, salaryMin: null, applicationDeadline: null, openings: 1 }),
+      expect.objectContaining({
+        title: 'Java Developer',
+        location: null,
+        salaryMin: null,
+        applicationDeadline: null,
+        openings: 1,
+        technologies: [],
+      }),
     );
     expect(navigate).toHaveBeenCalledWith(['/jobs', 'new-1']);
   });

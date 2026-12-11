@@ -8,6 +8,14 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { LookupService } from '../../shared/services/lookup.service';
 import { JobList } from './job-list';
 
+const tech = (id: number, ucode: string, description: string, groupId: number | null) => ({
+  id, ucode, description, descriptionEl: null, icon: null, mapX: null, mapY: null, groupId,
+});
+const LISTS: Record<string, ReturnType<typeof tech>[]> = {
+  TECH_GROUP: [tech(90, 'TG_LANGUAGE', 'Languages', null)],
+  TECHNOLOGY: [tech(91, 'TECH_JAVA', 'Java', 90), tech(92, 'TECH_KOTLIN', 'Kotlin', 90)],
+};
+
 describe('JobList', () => {
   function render(query: Record<string, string | string[]>) {
     localStorage.clear();
@@ -28,6 +36,7 @@ describe('JobList', () => {
                 { id: 4, ucode: 'CAT_MOBILE', name: 'Mobile', nameEl: null, icon: 'phone' },
                 { id: 6, ucode: 'CAT_QA_TESTING', name: 'QA & Testing', nameEl: null, icon: 'check' },
               ]),
+            getCodeList: (code: string) => of(LISTS[code] ?? []),
           },
         },
       ],
@@ -70,6 +79,24 @@ describe('JobList', () => {
     expect(navigate).toHaveBeenCalledWith(
       [],
       expect.objectContaining({ queryParams: expect.objectContaining({ categoryId: [6, 4] }) }),
+    );
+  });
+
+  it('searches by the technologies in the URL, and a removed one leaves the URL', () => {
+    const { fixture, page, http } = render({ technologyId: ['91', '92'] });
+    const request = http.expectOne((r) => r.url.endsWith('/jobs'));
+    expect(request.request.params.getAll('technologyId')).toEqual(['91', '92']);
+    request.flush({ content: [], page: 0, size: 12, totalElements: 0, totalPages: 0 });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    const java = [...page.querySelectorAll<HTMLButtonElement>('.cat-chip')].find((b) => b.textContent?.trim() === 'Java')!;
+    java.click();
+    fixture.detectChanges();
+    page.querySelector('form')!.dispatchEvent(new Event('submit'));
+
+    expect(navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: expect.objectContaining({ technologyId: [92] }) }),
     );
   });
 

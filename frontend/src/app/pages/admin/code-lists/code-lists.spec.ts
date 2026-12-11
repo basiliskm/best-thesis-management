@@ -8,18 +8,26 @@ import { AdminService } from '../../../shared/services/admin.service';
 import { CodeLists } from './code-lists';
 
 const LISTS: CodeList[] = [
-  { code: 'APP_ROLES', description: 'Application roles', editable: false, values: 3 },
-  { code: 'CITY', description: 'Cities', editable: true, values: 3 },
-  { code: 'JOB_CATEGORY', description: 'Job categories', editable: true, values: 11 },
+  { code: 'APP_ROLES', description: 'Application roles', editable: false, groupList: null, values: 3 },
+  { code: 'CITY', description: 'Cities', editable: true, groupList: null, values: 3 },
+  { code: 'JOB_CATEGORY', description: 'Job categories', editable: true, groupList: null, values: 11 },
+  { code: 'TECHNOLOGY', description: 'Technologies', editable: true, groupList: 'TECH_GROUP', values: 1 },
 ];
-const NONE = { descriptionEl: null, icon: null, mapX: null, mapY: null };
+const NONE = { descriptionEl: null, icon: null, mapX: null, mapY: null, groupId: null };
 const CITIES: CodeListValueAdmin[] = [
-  { id: 1, ucode: 'CITY_ATHENS', description: 'Athens', descriptionEl: 'Αθήνα', icon: null, mapX: 272, mapY: 272, displayOrder: 10, active: true, uses: 4 },
-  { id: 2, ucode: 'CITY_PATRAS', description: 'Patras', descriptionEl: 'Πάτρα', icon: null, mapX: 150, mapY: 252, displayOrder: 20, active: true, uses: 0 },
+  { id: 1, ucode: 'CITY_ATHENS', description: 'Athens', descriptionEl: 'Αθήνα', icon: null, mapX: 272, mapY: 272, groupId: null, displayOrder: 10, active: true, uses: 4 },
+  { id: 2, ucode: 'CITY_PATRAS', description: 'Patras', descriptionEl: 'Πάτρα', icon: null, mapX: 150, mapY: 252, groupId: null, displayOrder: 20, active: true, uses: 0 },
   { id: 3, ucode: 'CITY_VOLOS', description: 'Volos', ...NONE, displayOrder: 30, active: false, uses: 0 },
 ];
 const ROLES: CodeListValueAdmin[] = [
   { id: 9, ucode: 'ROLE_ADMIN', description: 'Administrator', ...NONE, displayOrder: 10, active: true, uses: 1 },
+];
+const GROUPS: CodeListValueAdmin[] = [
+  { id: 60, ucode: 'TG_LANGUAGE', description: 'Languages', ...NONE, displayOrder: 10, active: true, uses: 1 },
+  { id: 61, ucode: 'TG_TOOL', description: 'Tools', ...NONE, displayOrder: 20, active: false, uses: 0 },
+];
+const TECHNOLOGIES: CodeListValueAdmin[] = [
+  { id: 70, ucode: 'TECH_JAVA', description: 'Java', ...NONE, groupId: 60, displayOrder: 10, active: true, uses: 0 },
 ];
 const CATEGORIES: CodeListValueAdmin[] = [
   { id: 21, ucode: 'CAT_BACKEND', description: 'Backend', ...NONE, icon: 'server', displayOrder: 10, active: true, uses: 2 },
@@ -31,7 +39,13 @@ describe('CodeLists', () => {
     TestBed.resetTestingModule();
     const admin = {
       getCodeLists: vi.fn(() => of(LISTS)),
-      getCodeListValues: vi.fn((code: string) => of(code === 'APP_ROLES' ? ROLES : code === 'JOB_CATEGORY' ? CATEGORIES : values)),
+      getCodeListValues: vi.fn((code: string) =>
+        of(
+          ({ APP_ROLES: ROLES, JOB_CATEGORY: CATEGORIES, TECH_GROUP: GROUPS, TECHNOLOGY: TECHNOLOGIES } as Record<string, CodeListValueAdmin[]>)[
+            code
+          ] ?? values,
+        ),
+      ),
       addCodeListValue: vi.fn(() =>
         of({ id: 4, ucode: 'CITY_CHANIA', description: 'Chania', ...NONE, displayOrder: 40, active: true, uses: 0 }),
       ),
@@ -62,7 +76,7 @@ describe('CodeLists', () => {
 
     const names = () =>
       [...element.querySelectorAll('.list-group-item')].map((item) => item.textContent?.replace(/\d+/g, '').trim());
-    expect(names()).toEqual(['Cities', 'Specialties']);
+    expect(names()).toEqual(['Cities', 'Specialties', 'Technologies']);
     expect(admin.getCodeListValues).toHaveBeenCalledWith('CITY');
     expect(element.querySelector('.list-group-item.active')?.textContent).toContain('Cities');
   });
@@ -142,6 +156,27 @@ describe('CodeLists', () => {
     expect(button(row('Athens'), 'Deactivate')!.disabled).toBe(true);
   });
 
+  it('a technology needs a group, chosen among the active groups', () => {
+    const { fixture, page, admin, element } = render();
+    page.select('TECHNOLOGY');
+    fixture.detectChanges();
+
+    expect(admin.getCodeListValues).toHaveBeenCalledWith('TECH_GROUP');
+    expect(element.querySelector('tbody')?.textContent).toContain('Languages');
+    const options = [...element.querySelectorAll<HTMLOptionElement>('#value-group option')].map((o) => o.textContent?.trim());
+    expect(options).toContain('Languages');
+    expect(options).not.toContain('Tools');
+
+    page.form.patchValue({ description: 'Kotlin' });
+    page.submit();
+    expect(admin.addCodeListValue).not.toHaveBeenCalled();
+    expect(page.groupMissing()).toBe(true);
+
+    page.form.patchValue({ groupId: 60 });
+    page.submit();
+    expect(admin.addCodeListValue).toHaveBeenCalledWith('TECHNOLOGY', expect.objectContaining({ description: 'Kotlin', groupId: 60 }));
+  });
+
   it('adds a city with a trimmed name, a Greek name and a place on the map', () => {
     const { fixture, page, admin, element } = render();
 
@@ -159,6 +194,7 @@ describe('CodeLists', () => {
       icon: null,
       mapX: 250,
       mapY: 330,
+      groupId: null,
     });
     expect(element.querySelector('tbody')?.textContent).toContain('Chania');
     expect(element.querySelector('tbody')?.textContent).not.toContain('CITY_');
@@ -202,7 +238,7 @@ describe('CodeLists', () => {
     svg.dispatchEvent(new MouseEvent('click', { clientX: 100, clientY: 85, bubbles: true }));
     fixture.detectChanges();
 
-    expect(page.form.getRawValue()).toMatchObject({ mapX: 200, mapY: 170 });
+    expect(page.form.getRawValue()).toMatchObject({ mapX: 200, mapY: 170, groupId: null });
     expect(element.querySelector('app-city-map-picker .here')).toBeTruthy();
     // Οι άλλες πόλεις φαίνονται αχνά, για προσανατολισμό.
     expect(element.querySelectorAll('app-city-map-picker .mark')).toHaveLength(2);
@@ -239,7 +275,7 @@ describe('CodeLists', () => {
       descriptionEl: null,
       icon: 'gamepad',
       mapX: null,
-      mapY: null,
+      mapY: null, groupId: null,
     });
     expect(element.querySelector('.add-form h3')?.textContent).toContain('New value');
   });

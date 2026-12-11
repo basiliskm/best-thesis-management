@@ -2,16 +2,22 @@ package gr.aueb.cf.galaxis.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.BatchSize;
 
 import java.util.Objects;
 
+// Batch: οι λίστες της αγγελίας και του υποψηφίου φορτώνουν πολλές τιμές μαζί, όχι μία-μία.
+@BatchSize(size = 50)
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -42,6 +48,11 @@ public class CodeListValue extends AbstractEntity {
     @Column(name = "map_y")
     private Integer mapY;
 
+    @Getter(AccessLevel.NONE)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_id")
+    private CodeListValue parent;
+
     @Column(name = "display_order", nullable = false)
     private int displayOrder;
 
@@ -57,6 +68,24 @@ public class CodeListValue extends AbstractEntity {
 
     public void rename(String description) {
         this.description = description.strip();
+    }
+
+    public Long getParentId() {
+        return parent == null ? null : parent.getId();
+    }
+
+    public CodeListValue getGroup() {
+        return parent;
+    }
+
+    // Μόνο μια λίστα με λίστα ομάδων (CodeLists.groupListOf) έχει ομάδα, και τότε πάντα.
+    public void changeGroup(CodeListValue group) {
+        String groupList = CodeLists.groupListOf(listCode);
+        if (groupList == null ? group != null : group == null || !group.belongsTo(groupList)) {
+            throw new IllegalArgumentException("Value " + ucode + " of " + listCode + " cannot have group "
+                    + (group == null ? null : group.getUcode()));
+        }
+        this.parent = group;
     }
 
     public String nameIn(String language) {

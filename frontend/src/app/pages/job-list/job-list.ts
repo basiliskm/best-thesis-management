@@ -8,6 +8,9 @@ import { apiErrorMessage } from '../../core/http/api-error';
 import { LocalDatePipe, TranslatePipe, LocalNamePipe } from '../../core/i18n/i18n.pipes';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { Category } from '../../shared/interfaces/category';
+import { CodeListValue } from '../../shared/interfaces/code-list';
+import { matchingIds } from '../../shared/interfaces/technology';
+import { TechnologyBadges } from '../../components/technology-badges/technology-badges';
 import { EMPLOYMENT_TYPES, EmploymentType, Job, JobFilters, WORK_MODES, WorkMode } from '../../shared/interfaces/job';
 import { Page } from '../../shared/interfaces/page';
 import { JobService } from '../../shared/services/job.service';
@@ -15,7 +18,7 @@ import { LookupService } from '../../shared/services/lookup.service';
 
 @Component({
   selector: 'app-job-list',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, LocalDatePipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, LocalDatePipe, TechnologyBadges],
   templateUrl: './job-list.html',
   styleUrl: './job-list.css',
 })
@@ -33,6 +36,7 @@ export class JobList {
   readonly form = inject(FormBuilder).nonNullable.group({
     q: '',
     categoryIds: [[] as number[]],
+    technologyIds: [[] as number[]],
     workMode: '',
     employmentType: '',
     location: '',
@@ -40,6 +44,18 @@ export class JobList {
   });
 
   readonly categories = signal<Category[]>([]);
+  private readonly technologies = signal<CodeListValue[]>([]);
+  private readonly technologyGroupValues = signal<CodeListValue[]>([]);
+  readonly technologyGroups = computed(() =>
+    this.technologyGroupValues()
+      .map((group) => ({
+        id: group.id,
+        name: this.i18n.name(group),
+        items: this.technologies().filter((value) => value.groupId === group.id),
+      }))
+      .filter((group) => group.items.length > 0),
+  );
+  readonly myTechnologyIds = computed(() => (this.auth.user()?.technologies ?? []).map((skill) => skill.technology.id));
   readonly results = signal<Page<Job> | null>(null);
   readonly loading = signal(true);
   private readonly error = signal<unknown>(null);
@@ -51,6 +67,8 @@ export class JobList {
       next: (categories) => this.categories.set(categories),
       error: () => this.categories.set([]),
     });
+    this.lookupService.getCodeList('TECHNOLOGY').subscribe({ next: (values) => this.technologies.set(values) });
+    this.lookupService.getCodeList('TECH_GROUP').subscribe({ next: (values) => this.technologyGroupValues.set(values) });
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       this.readParams(params);
       this.load();
@@ -79,11 +97,48 @@ export class JobList {
     this.form.controls.categoryIds.setValue(ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]);
   }
 
+  matches(job: Job): number[] | null {
+    const me = this.auth.user();
+    return me?.type === 'CANDIDATE' ? matchingIds(job.technologies, me.technologies ?? []) : null;
+  }
+
+  technologyName(id: number): string {
+    const value = this.technologies().find((other) => other.id === id);
+    return value ? this.i18n.name(value) : `#${id}`;
+  }
+
+  isTechnologyPicked(id: number): boolean {
+    return this.form.controls.technologyIds.value.includes(id);
+  }
+
+  addTechnology(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    const id = Number(select.value);
+    select.value = '';
+    if (id && !this.isTechnologyPicked(id)) {
+      this.form.controls.technologyIds.setValue([...this.form.controls.technologyIds.value, id]);
+    }
+  }
+
+  removeTechnology(id: number): void {
+    this.form.controls.technologyIds.setValue(this.form.controls.technologyIds.value.filter((other) => other !== id));
+  }
+
+  // Ο υποψήφιος γεμίζει το φίλτρο με όσες έχει δηλώσει στον λογαριασμό του.
+  useMyTechnologies(): void {
+    this.form.controls.technologyIds.setValue(this.myTechnologyIds());
+    this.search();
+  }
+
   private readParams(params: ParamMap): void {
     this.form.setValue({
       q: params.get('q') ?? '',
       categoryIds: params
         .getAll('categoryId')
+        .map(Number)
+        .filter((id) => Number.isInteger(id) && id > 0),
+      technologyIds: params
+        .getAll('technologyId')
         .map(Number)
         .filter((id) => Number.isInteger(id) && id > 0),
       workMode: params.get('workMode') ?? '',
@@ -101,6 +156,7 @@ export class JobList {
       queryParams: {
         q: value.q.trim() || null,
         categoryId: value.categoryIds.length ? value.categoryIds : null,
+        technologyId: value.technologyIds.length ? value.technologyIds : null,
         workMode: value.workMode || null,
         employmentType: value.employmentType || null,
         location: value.location.trim() || null,
@@ -115,6 +171,7 @@ export class JobList {
     const filters: JobFilters = {
       q: value.q || undefined,
       categoryId: value.categoryIds.length ? value.categoryIds : undefined,
+      technologyId: value.technologyIds.length ? value.technologyIds : undefined,
       workMode: (value.workMode || undefined) as WorkMode | undefined,
       employmentType: (value.employmentType || undefined) as EmploymentType | undefined,
       location: value.location || undefined,

@@ -295,6 +295,8 @@ URLs και στο `sub` του JWT), `firstname`, `lastname`.
 | `APPLICATION_STATUS` | `APPL_SUBMITTED` · `APPL_SCREENING` · `APPL_INTERVIEW` · `APPL_OFFERED` · `APPL_HIRED` · `APPL_DECLINED` · `APPL_REJECTED` · `APPL_WITHDRAWN` |
 | `VERIFICATION_PURPOSE` | `VER_SIGNUP` · `VER_PASSWORD_RESET` (V9, §12) |
 | `CITY` | `CITY_ATHENS` · `CITY_THESSALONIKI` · `CITY_PATRAS` · `CITY_HERAKLION` · `CITY_LARISSA` · `CITY_IOANNINA` (V12) + όσες προσθέσει ο admin |
+| `TECH_GROUP` | `TG_LANGUAGE` · `TG_FRAMEWORK` · `TG_DATABASE` · `TG_TOOL` (V20, §19) |
+| `TECHNOLOGY` | 50 τιμές `TECH_*` (Java, Kotlin, PL/SQL, Vue.js, Oracle, Oracle APEX, Docker…), κάθε μία σε μια ομάδα του `TECH_GROUP` (V20–V21, §19) |
 
 Ακριβής κατάλογος με σειρά και περιγραφές: `V3__code_lists.sql`. Στη Java, τα enums
 (`Role`, `AccountStatus`, `WorkMode`, …) αντιστοιχούν σε τιμές μέσω converters, με UCODE =
@@ -364,6 +366,8 @@ URLs και στο `sub` του JWT), `firstname`, `lastname`.
 | `V17__company_approval.sql` | η λίστα `APPROVAL_STATUS` (κλειδωμένη) και `approval_id` στο `companies` και στο `recruiter_profiles`· ό,τι υπάρχει ήδη, κι ό,τι γράφεται χωρίς τιμή, είναι εγκεκριμένο (§14) |
 | `V18__company_profile.sql` | `companies.mission` και `size_id` (λίστα `COMPANY_SIZE`), οι πίνακες `company_sectors` (λίστα `SECTOR`, έως 5) και `company_offices` (λίστα `CITY`)· οι δύο νέες λίστες τις αλλάζει ο admin (§15) |
 | `V19__account_changes.sql` | μόνο δεδομένα και σχόλια: `VER_EMAIL_CHANGE` στη λίστα `VERIFICATION_PURPOSE`, `PASSWORD_CHANGE` και `EMAIL_CHANGE` στη λίστα `LOGIN_EVENTS` (§17) |
+| `V20__candidate_profile_and_technologies.sql` | οι λίστες `TECH_GROUP`, `TECHNOLOGY`, `SKILL_LEVEL`· `code_list_values.parent_id` (η ομάδα μιας τεχνολογίας)· `user_details.birth_date` και `city_id`· οι πίνακες `user_technologies`, `company_technologies`, `job_posting_technologies` (§19) |
+| `V21__technology_level_1_to_10.sql` | το επίπεδο γίνεται βαθμός 1–10 (`user_technologies.level`, `job_posting_technologies.min_level`, με CHECK)· φεύγει η λίστα `SKILL_LEVEL` (Junior → 3, Mid → 6, Senior → 9)· νέα τεχνολογία Oracle APEX (§19) |
 | `db/checks/schema_check.sql` | μόνο ανάγνωση. Βρίσκει πίνακες ή στήλες χωρίς σχόλιο, πίνακες χωρίς audit πεδία ή χωρίς trigger, και στήλες ENUM / CHECK με λίστα κειμένου. Κενό αποτέλεσμα = OK. Το τρέχει το `SchemaCheckTest` σε κάθε build. |
 
 Κανένα `id` δεν αλλάζει. Όλα τα FK των υπαρχόντων δεδομένων μένουν όπως είναι, και τα
@@ -656,3 +660,40 @@ Tests: `EmployerSignupIntegrationTest` (νέα εταιρεία, ένταξη μ
   χωρίς τύπο (ο μόνιμος `admin`) δεν το χάνει. Και τα δύο → `AdminInvalidArgument`.
 - **Πότε ισχύει:** αμέσως, γιατί οι ρόλοι διαβάζονται από τη βάση σε κάθε αίτημα, όχι από το
   token. Η μπάρα του χρήστη ενημερώνεται στο επόμενο login.
+
+## 19. Τεχνολογίες, ημερομηνία γέννησης και πόλη
+
+Αίτημα χρήστη 11/12: ο υποψήφιος λέει πού μένει και τι ξέρει, και ο εργοδότης τι δουλεύει και τι
+ζητά, ώστε η αναζήτηση να φέρνει πιο ταιριαστές αγγελίες.
+
+- **Υποψήφιος:** ημερομηνία γέννησης (18 έως 100 ετών), πόλη (λίστα `CITY`) και 1 έως 20
+  τεχνολογίες, η καθεμία με βαθμό από 1 έως 10 (slider). Και τα τρία είναι υποχρεωτικά στην
+  εγγραφή και στον λογαριασμό μου. Οι παλιοί υποψήφιοι τα συμπληρώνουν στην επόμενη αλλαγή τους.
+  Η ηλικία ελέγχεται μόνο όταν αλλάζει η ημερομηνία, ώστε μια σωστή ημερομηνία να μη γίνεται λάθος με τα χρόνια.
+- **Εταιρεία:** έως 30 τεχνολογίες, χωρίς επίπεδο. Φαίνονται στη σελίδα της.
+- **Αγγελία:** έως 10 τεχνολογίες, με προαιρετικό **ελάχιστο** βαθμό 1–10 (κενό = οποιοσδήποτε).
+- **Βαθμός 1–10, όχι λίστα** (απόφαση χρήστη 11/12, `V21`): στο `V20` ήταν η λίστα `SKILL_LEVEL`
+  (junior, mid, senior). Ο αριθμός συγκρίνεται κατευθείαν, και το εύρος το φυλά ένα CHECK στη βάση
+  και το `TechnologySkill` στην εφαρμογή. Τα υπάρχοντα πέρασαν ως 3, 6 και 9.
+- **Αναζήτηση:** `GET /api/jobs?technologyId=…`, επαναλαμβανόμενο. Μια αγγελία ταιριάζει αν
+  ζητά **έστω μία** από τις τεχνολογίες. Ο υποψήφιος γεμίζει το φίλτρο με τις δικές του μ' ένα κουμπί.
+- **Ταίριασμα:** στη λίστα και στη σελίδα της αγγελίας ο υποψήφιος βλέπει με πράσινο όσες
+  ξέρει στον βαθμό που ζητά ή ψηλότερα. Ο εργοδότης βλέπει το ίδιο στην αίτηση, μαζί με την πόλη
+  του υποψηφίου. Ο κανόνας ζει σε ένα σημείο σε κάθε πλευρά: `TechnologySkill.atLeast` και `matchingIds`.
+- **Ομάδες:** κάθε τεχνολογία ανήκει σε μια τιμή του `TECH_GROUP` μέσω του `parent_id`. Ο κανόνας
+  ζει στο `CodeLists.GROUP_LISTS` και στους triggers του `code_list_values`: μόνο οι τεχνολογίες
+  έχουν ομάδα, και πάντα από αυτή τη λίστα. Ο admin διαλέγει την ομάδα στην καρτέλα «Λίστες»
+  (`groupId`, αλλιώς `GroupInvalidArgument`), και η οθόνη δείχνει τις τεχνολογίες ομαδοποιημένες.
+- **Λίστες:** τις `TECHNOLOGY` και `TECH_GROUP` τις αλλάζει ο admin. Μια τεχνολογία που
+  απενεργοποιήθηκε μένει σε όποιον την έχει ήδη.
+- **Λάθη:** `BirthDateInvalidArgument`, `TechnologyInvalidArgument`, `SkillLevelInvalidArgument`
+  (κενός βαθμός ή εκτός 1–10), `GroupInvalidArgument` (400).
+- **Frontend:** τα components `technology-picker` (αναζήτηση, chips ανά ομάδα, slider 1–10 ανά
+  τεχνολογία· στην αγγελία το 0 σημαίνει «οποιοσδήποτε») και `technology-badges` («Java · 6/10», στην αγγελία «6+»), που χρησιμοποιούνται στην εγγραφή, στον λογαριασμό, στην εταιρεία,
+  στην αγγελία, στον κατάλογο και στην αίτηση.
+- **Μόνιμοι υποψήφιοι** (§13): σε νέα βάση παίρνουν 01/01/1990, Αθήνα, Java (6) και Vue.js (3).
+- **Ημερομηνίες ηη/μμ/εεεε** (απόφαση χρήστη 11/12): παντού, σε όποια γλώσσα κι αν είναι η οθόνη
+  (`I18nService.date`). Το `type="date"` δείχνει τη μορφή του browser, γι' αυτό η ημερομηνία
+  γέννησης και η προθεσμία της αγγελίας γράφονται στο `date-input`: κείμενο ηη/μμ/εεεε με κουμπί
+  ημερολογίου, ενώ η φόρμα και το API κρατούν `yyyy-mm-dd`.
+

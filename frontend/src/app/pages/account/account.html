@@ -31,6 +31,27 @@
               </div>
 
               @if (candidate()) {
+                <div class="col-md-6">
+                  <label class="form-label" for="birthDate">{{ 'register.birthDate' | t }}</label>
+                  <app-date-input inputId="birthDate" formControlName="birthDate" autocomplete="bday"
+                                  [min]="birthBounds.min" [max]="birthBounds.max"
+                                  [invalid]="invalid(profile.controls.birthDate)" />
+                  <div class="invalid-feedback">
+                    {{ (profile.controls.birthDate.hasError('dateFormat') ? 'validation.date'
+                        : profile.controls.birthDate.hasError('required') ? 'validation.required' : 'validation.birthDate') | t }}
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="cityId">{{ 'register.city' | t }}</label>
+                  <select id="cityId" class="form-select" formControlName="cityId"
+                          [class.is-invalid]="invalid(profile.controls.cityId)">
+                    <option [ngValue]="null" disabled>—</option>
+                    @for (value of cities(); track value.id) {
+                      <option [ngValue]="value.id">{{ name(value) }}</option>
+                    }
+                  </select>
+                  <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
+                </div>
                 <div class="col-12">
                   <label class="form-label" for="employmentStatusId">{{ 'register.employmentStatus' | t }}</label>
                   <select id="employmentStatusId" class="form-select" formControlName="employmentStatusId"
@@ -47,6 +68,15 @@
                                        [invalid]="categoriesInvalid()" [selected]="profile.controls.jobCategoryIds.value"
                                        (selectedChange)="profile.controls.jobCategoryIds.setValue($event)"
                                        (touched)="profile.controls.jobCategoryIds.markAsTouched()" />
+                </div>
+                <div class="col-12">
+                  <app-technology-picker legendId="account-technologies" [technologies]="technologyList()"
+                                         [groups]="technologyGroups()" [max]="maxTechnologies"
+                                         [errorKey]="technologyError()"
+                                         [invalid]="invalid(profile.controls.technologies)"
+                                         [picks]="profile.controls.technologies.value"
+                                         (picksChange)="profile.controls.technologies.setValue($event)"
+                                         (touched)="profile.controls.technologies.markAsTouched()" />
                 </div>
               }
             </div>

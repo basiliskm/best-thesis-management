@@ -65,6 +65,14 @@
                 }
               </div>
 
+              <div class="col-12">
+                <app-technology-picker legendId="job-technologies" label="technology.postingLabel" levels="optional"
+                                       [technologies]="technologyList()"
+                                       [groups]="technologyGroups()" [max]="maxTechnologies" [disabled]="locked()"
+                                       [picks]="form.controls.technologies.value ?? []"
+                                       (picksChange)="form.controls.technologies.setValue($event)" />
+              </div>
+
               <div class="col-md-4">
                 <label class="form-label" for="location">
                   {{ 'job.location' | t }} <span class="text-body-secondary small">({{ 'common.optional' | t }})</span>
@@ -143,8 +151,11 @@
                 <label class="form-label" for="applicationDeadline">
                   {{ 'job.deadline' | t }} <span class="text-body-secondary small">({{ 'common.optional' | t }})</span>
                 </label>
-                <input id="applicationDeadline" type="date" class="form-control" formControlName="applicationDeadline"
-                       [min]="today" [class.is-invalid]="invalid('applicationDeadline')" />
+                <app-date-input inputId="applicationDeadline" formControlName="applicationDeadline"
+                                [min]="today" [invalid]="invalid('applicationDeadline')" />
+                @if (form.controls.applicationDeadline.hasError('dateFormat')) {
+                  <div class="invalid-feedback">{{ 'validation.date' | t }}</div>
+                }
                 <div class="form-text">{{ 'jobForm.deadlineHint' | t }}</div>
               </div>
             </div>

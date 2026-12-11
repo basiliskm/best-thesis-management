@@ -2,6 +2,7 @@ package gr.aueb.cf.galaxis.dto;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 
 public record JobPostingReadOnlyDTO(
         String uuid,
@@ -24,11 +25,12 @@ public record JobPostingReadOnlyDTO(
         boolean managedByYou,
         UserSummaryDTO createdBy,
         Instant createdAt,
+        List<TechnologySkillDTO> technologies,
         ApplicationRefDTO myApplication
 ) {
     public JobPostingReadOnlyDTO withMyApplication(ApplicationRefDTO application) {
         return new JobPostingReadOnlyDTO(uuid, title, description, companyId, companyName, categoryId, categoryName,
                 categoryNameEl, location, workMode, employmentType, salaryMin, salaryMax, openings, applicationDeadline, status,
-                acceptingApplications, managedByYou, createdBy, createdAt, application);
+                acceptingApplications, managedByYou, createdBy, createdAt, technologies, application);
     }
 }

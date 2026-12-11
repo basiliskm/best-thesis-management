@@ -71,12 +71,12 @@ class JobPostingServiceTest {
     @BeforeEach
     void setUp() {
         service = new JobPostingService(postingRepository, applicationRepository, recruiterProfileRepository,
-                codeListService, mapper, CLOCK);
+                codeListService, mapper, CLOCK, new TechnologyChoices(codeListService));
     }
 
     private static JobPostingInsertDTO form(int openings, LocalDate deadline) {
         return new JobPostingInsertDTO("Java developer", "Spring Boot", 1L, "Athens", WorkMode.HYBRID,
-                EmploymentType.FULL_TIME, 30_000, 40_000, openings, deadline);
+                EmploymentType.FULL_TIME, 30_000, 40_000, openings, deadline, null);
     }
 
     private JobPosting draft(int openings) throws Exception {
@@ -150,7 +150,7 @@ class JobPostingServiceTest {
         when(postingRepository.findAll(ArgumentMatchers.<Specification<JobPosting>>any(), any(org.springframework.data.domain.Pageable.class)))
                 .thenReturn(org.springframework.data.domain.Page.empty());
 
-        service.getJobs(new JobFilters(null, null, null, null, null, null, null, null),
+        service.getJobs(new JobFilters(null, null, null, null, null, null, null, null, null),
                 org.springframework.data.domain.PageRequest.of(0, 20), anna.getUser());
 
         verify(recruiterProfileRepository).findByUser(anna.getUser());

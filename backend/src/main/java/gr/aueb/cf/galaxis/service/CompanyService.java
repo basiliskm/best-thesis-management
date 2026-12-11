@@ -100,6 +100,8 @@ public class CompanyService implements ICompanyService {
                 value(dto.sizeId(), CodeLists.COMPANY_SIZE, "Size", nullable(company.getSize())),
                 values(dto.sectorIds(), CodeLists.SECTOR, "Sector", company.getSectors()),
                 values(dto.officeCityIds(), CodeLists.CITY, "City", company.getOffices())));
+        company.changeTechnologies(values(dto.technologyIds(), CodeLists.TECHNOLOGY, "Technology",
+                company.getTechnologies()));
         companyRepository.saveAndFlush(company);
         log.info("Company {} updated by {}", id, viewer.getUuid());
         return profile(company, true);

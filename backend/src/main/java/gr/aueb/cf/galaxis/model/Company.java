@@ -85,7 +85,13 @@ public class Company extends AbstractEntity {
     @BatchSize(size = 50)
     private Set<CompanyOffice> offices = new HashSet<>();
 
+    @Getter(AccessLevel.NONE)
+    @OneToMany(mappedBy = "company", cascade = CascadeType.ALL, orphanRemoval = true)
+    @BatchSize(size = 50)
+    private Set<CompanyTechnology> technologies = new HashSet<>();
+
     public static final int MAX_SECTORS = 5;
+    public static final int MAX_TECHNOLOGIES = 30;
 
     // Από τον admin: εγκεκριμένη από την αρχή.
     public Company(String name, String description, String website) {
@@ -150,6 +156,19 @@ public class Company extends AbstractEntity {
         // Η έδρα δεν γράφεται δεύτερη φορά στα γραφεία.
         List<CodeListValue> offices = profile.offices().stream().filter(office -> !office.equals(city)).toList();
         replace(this.offices, offices, CompanyOffice::getCity, office -> new CompanyOffice(this, office));
+    }
+
+    public List<CodeListValue> getTechnologies() {
+        return sorted(technologies.stream().map(CompanyTechnology::getTechnology).toList());
+    }
+
+    public void changeTechnologies(List<CodeListValue> wanted) {
+        if (new HashSet<>(wanted).size() > MAX_TECHNOLOGIES) {
+            throw new IllegalArgumentException("A company has at most " + MAX_TECHNOLOGIES + " technologies");
+        }
+        wanted.forEach(technology -> requireList(technology, CodeLists.TECHNOLOGY));
+        replace(technologies, wanted, CompanyTechnology::getTechnology,
+                technology -> new CompanyTechnology(this, technology));
     }
 
     public void changeLogo(String logoPath) {

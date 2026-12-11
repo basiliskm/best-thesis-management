@@ -73,7 +73,8 @@ public class CodeListRestController {
     @PostMapping("/{code}/values")
     public ResponseEntity<CodeListValueAdminDTO> addValue(@PathVariable String code,
                                                           @Valid @RequestBody CodeListValueInsertDTO dto)
-            throws EntityNotFoundException, EntityInvalidStateException, EntityAlreadyExistsException {
+            throws EntityNotFoundException, EntityInvalidStateException, EntityAlreadyExistsException,
+            EntityInvalidArgumentException {
         return ResponseEntity.status(HttpStatus.CREATED).body(codeListService.addValue(code, dto));
     }
 
@@ -81,7 +82,8 @@ public class CodeListRestController {
     @PutMapping("/{code}/values/{id}")
     public ResponseEntity<CodeListValueAdminDTO> renameValue(@PathVariable String code, @PathVariable Long id,
                                                              @Valid @RequestBody CodeListValueInsertDTO dto)
-            throws EntityNotFoundException, EntityInvalidStateException, EntityAlreadyExistsException {
+            throws EntityNotFoundException, EntityInvalidStateException, EntityAlreadyExistsException,
+            EntityInvalidArgumentException {
         return ResponseEntity.ok(codeListService.renameValue(code, id, dto));
     }
 

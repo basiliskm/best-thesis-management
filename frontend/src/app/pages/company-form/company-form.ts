@@ -6,6 +6,8 @@ import { Observable, forkJoin, switchMap } from 'rxjs';
 
 import { CategoryChoice, CategoryOption } from '../../components/category-choice/category-choice';
 import { ImageUpload } from '../../components/image-upload/image-upload';
+import { TechnologyPick, MAX_COMPANY_TECHNOLOGIES } from '../../shared/interfaces/technology';
+import { TechnologyPicker } from '../../components/technology-picker/technology-picker';
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorBody, apiErrorMessage } from '../../core/http/api-error';
 import { TranslatePipe } from '../../core/i18n/i18n.pipes';
@@ -23,7 +25,7 @@ type Field = 'name' | 'vatNumber' | 'website' | 'email' | 'phone' | 'cityId' | '
 
 @Component({
   selector: 'app-company-form',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, CategoryChoice, ImageUpload],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, CategoryChoice, TechnologyPicker, ImageUpload],
   templateUrl: './company-form.html',
 })
 export class CompanyFormPage {
@@ -36,10 +38,14 @@ export class CompanyFormPage {
   readonly id = input.required<string>();
 
   protected readonly maxSectors = MAX_SECTORS;
+  protected readonly maxTechnologies = MAX_COMPANY_TECHNOLOGIES;
   readonly company = signal<CompanyProfile | null>(null);
   readonly cities = signal<CodeListValue[]>([]);
   readonly sizes = signal<CodeListValue[]>([]);
   private readonly sectorValues = signal<CodeListValue[]>([]);
+  private readonly technologyValues = signal<CodeListValue[]>([]);
+  readonly technologyGroups = signal<CodeListValue[]>([]);
+  readonly technologyList = computed(() => this.withAll(this.technologyValues(), this.company()?.technologies));
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly logoBusy = signal(false);
@@ -65,6 +71,7 @@ export class CompanyFormPage {
     sizeId: [null as number | null],
     sectorIds: [[] as number[]],
     officeCityIds: [[] as number[]],
+    technologies: [[] as TechnologyPick[]],
   });
 
   readonly sectorOptions = computed<CategoryOption[]>(() => this.options(this.sectorValues(), this.company()?.sectors));
@@ -81,11 +88,13 @@ export class CompanyFormPage {
             cities: this.lookupService.getCodeList('CITY'),
             sizes: this.lookupService.getCodeList('COMPANY_SIZE'),
             sectors: this.lookupService.getCodeList('SECTOR'),
+            technologies: this.lookupService.getCodeList('TECHNOLOGY'),
+            groups: this.lookupService.getCodeList('TECH_GROUP'),
           }),
         ),
       )
       .subscribe({
-        next: ({ company, cities, sizes, sectors }) => {
+        next: ({ company, cities, sizes, sectors, technologies, groups }) => {
           // Όποιος δεν την επεξεργάζεται βλέπει τη σελίδα της, όχι τη φόρμα.
           if (!company.editable) {
             void this.router.navigate(['/companies', company.id], { replaceUrl: true });
@@ -94,6 +103,8 @@ export class CompanyFormPage {
           this.cities.set(cities);
           this.sizes.set(sizes);
           this.sectorValues.set(sectors);
+          this.technologyValues.set(technologies);
+          this.technologyGroups.set(groups);
           this.fill(company);
           this.loading.set(false);
         },
@@ -164,6 +175,7 @@ export class CompanyFormPage {
         sizeId: value.sizeId,
         sectorIds: value.sectorIds,
         officeCityIds: value.officeCityIds,
+        technologyIds: value.technologies.map((pick) => pick.technologyId),
       })
       .subscribe({
         next: (saved) => {
@@ -195,6 +207,7 @@ export class CompanyFormPage {
       sizeId: company.size?.id ?? null,
       sectorIds: company.sectors.map((sector) => sector.id),
       officeCityIds: company.offices.map((office) => office.id),
+      technologies: company.technologies.map((value) => ({ technologyId: value.id, level: null })),
     });
     if (this.vatLocked()) {
       this.form.controls.vatNumber.disable();
@@ -207,7 +220,10 @@ export class CompanyFormPage {
   }
 
   private options(active: CodeListValue[], current: CodeListValue[] | undefined): CategoryOption[] {
-    const all = [...active, ...(current ?? []).filter((value) => !active.some((other) => other.id === value.id))];
-    return all.map((value) => ({ id: value.id, label: this.i18n.name(value), icon: value.icon }));
+    return this.withAll(active, current).map((value) => ({ id: value.id, label: this.i18n.name(value), icon: value.icon }));
+  }
+
+  private withAll(active: CodeListValue[], current: CodeListValue[] | undefined): CodeListValue[] {
+    return [...active, ...(current ?? []).filter((value) => !active.some((other) => other.id === value.id))];
   }
 }

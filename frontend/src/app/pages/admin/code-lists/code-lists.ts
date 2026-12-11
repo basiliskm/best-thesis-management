@@ -48,6 +48,13 @@ export class CodeLists {
   readonly activeCount = computed(() => this.values().filter((value) => value.active).length);
   readonly hasIcon = computed(() => LISTS_WITH_ICON.includes(this.selectedCode() ?? ''));
   readonly onTheMap = computed(() => LISTS_ON_THE_MAP.includes(this.selectedCode() ?? ''));
+  // Λίστα με ομάδες (TECHNOLOGY → TECH_GROUP): κάθε τιμή διαλέγει μία ομάδα.
+  readonly groupList = computed(() => this.lists().find((list) => list.code === this.selectedCode())?.groupList ?? null);
+  readonly groups = signal<CodeListValueAdmin[]>([]);
+  readonly groupOptions = computed(() =>
+    this.groups().filter((group) => group.active || group.id === this.form.controls.groupId.value),
+  );
+  readonly groupMissing = signal(false);
 
   protected readonly iconKeys = CATEGORY_ICON_KEYS;
   readonly iconsOpen = signal(false);
@@ -67,6 +74,7 @@ export class CodeLists {
     icon: '',
     mapX: this.fb.control<number | null>(null),
     mapY: this.fb.control<number | null>(null),
+    groupId: this.fb.control<number | null>(null),
   });
   readonly position = signal<{ x: number; y: number } | null>(null);
   readonly marks = computed<MapMark[]>(() =>
@@ -117,7 +125,8 @@ export class CodeLists {
 
   submit(): void {
     const code = this.selectedCode();
-    if (!code || this.form.invalid) {
+    this.groupMissing.set(!!this.groupList() && this.form.controls.groupId.value === null);
+    if (!code || this.form.invalid || this.groupMissing()) {
       this.form.markAllAsTouched();
       return;
     }
@@ -149,7 +158,9 @@ export class CodeLists {
       icon: value.icon ?? '',
       mapX: value.mapX,
       mapY: value.mapY,
+      groupId: value.groupId,
     });
+    this.groupMissing.set(false);
     this.position.set(value.mapX !== null && value.mapY !== null ? { x: value.mapX, y: value.mapY } : null);
     // Η φόρμα είναι κάτω από τον πίνακα: να φαίνεται ότι πήρε την τιμή.
     this.host.nativeElement.querySelector('.add-form')?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
@@ -239,6 +250,11 @@ export class CodeLists {
     });
   }
 
+  groupName(id: number | null): string {
+    const group = this.groups().find((other) => other.id === id);
+    return group ? this.i18n.name(group) : '—';
+  }
+
   // βοηθητικά
 
   private loadValues(): void {
@@ -254,6 +270,14 @@ export class CodeLists {
       },
       error: (error: unknown) => this.error.set(error),
     });
+    const groupList = this.groupList();
+    this.groups.set([]);
+    if (groupList) {
+      this.adminService.getCodeListValues(groupList).subscribe({
+        next: (groups) => this.groups.set(groups),
+        error: (error: unknown) => this.error.set(error),
+      });
+    }
   }
 
   private request(): CodeListValueRequest {
@@ -265,6 +289,7 @@ export class CodeLists {
       icon: this.hasIcon() ? raw.icon || null : null,
       mapX: onTheMap ? raw.mapX : null,
       mapY: onTheMap ? raw.mapY : null,
+      groupId: this.groupList() ? raw.groupId : null,
     };
   }
 

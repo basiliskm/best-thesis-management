@@ -1,11 +1,20 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
+import { DateInput } from '../../components/date-input/date-input';
+import { TechnologyPicker } from '../../components/technology-picker/technology-picker';
 import { apiErrorBody, apiErrorMessage } from '../../core/http/api-error';
 import { TranslatePipe, LocalNamePipe } from '../../core/i18n/i18n.pipes';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { Category } from '../../shared/interfaces/category';
+import { CodeListValue } from '../../shared/interfaces/code-list';
+import {
+  MAX_POSTING_TECHNOLOGIES,
+  TechnologyPick,
+  atMostTechnologies,
+  toPicks,
+} from '../../shared/interfaces/technology';
 import { EMPLOYMENT_TYPES, EmploymentType, Job, JobForm as JobFormValue, WORK_MODES, WorkMode } from '../../shared/interfaces/job';
 import { ApplicationService } from '../../shared/services/application.service';
 import { JobService } from '../../shared/services/job.service';
@@ -34,7 +43,7 @@ export function salaryRange(group: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-job-form',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, TechnologyPicker, DateInput],
   templateUrl: './job-form.html',
 })
 export class JobFormPage {
@@ -53,6 +62,15 @@ export class JobFormPage {
   protected readonly today = todayInGreece();
 
   readonly categories = signal<Category[]>([]);
+  protected readonly maxTechnologies = MAX_POSTING_TECHNOLOGIES;
+  private readonly technologyValues = signal<CodeListValue[]>([]);
+  readonly technologyGroups = signal<CodeListValue[]>([]);
+  // Μια τεχνολογία που ο admin απενεργοποίησε μένει στην αγγελία που την έχει ήδη.
+  readonly technologyList = computed(() => {
+    const active = this.technologyValues();
+    const mine = (this.original()?.technologies ?? []).map((skill) => skill.technology);
+    return [...active, ...mine.filter((value) => !active.some((other) => other.id === value.id))];
+  });
   readonly original = signal<Job | null>(null);
   readonly loading = signal(false);
   readonly saving = signal(false);
@@ -82,12 +100,18 @@ export class JobFormPage {
         [Validators.required, Validators.min(JOB_LIMITS.minOpenings), Validators.max(JOB_LIMITS.maxOpenings)],
       ],
       applicationDeadline: [''],
+      technologies: new FormControl<TechnologyPick[]>([], {
+        nonNullable: true,
+        validators: atMostTechnologies(MAX_POSTING_TECHNOLOGIES),
+      }),
     },
     { validators: salaryRange },
   );
 
   constructor() {
     this.lookupService.getCategories().subscribe((categories) => this.categories.set(categories));
+    this.lookupService.getCodeList('TECHNOLOGY').subscribe((values) => this.technologyValues.set(values));
+    this.lookupService.getCodeList('TECH_GROUP').subscribe((values) => this.technologyGroups.set(values));
     effect(() => {
       const uuid = this.uuid();
       if (uuid) {
@@ -133,6 +157,7 @@ export class JobFormPage {
       salaryMax: raw.salaryMax ?? null,
       openings: raw.openings!,
       applicationDeadline: raw.applicationDeadline || null,
+      technologies: raw.technologies ?? [],
     };
   }
 
@@ -152,6 +177,7 @@ export class JobFormPage {
           salaryMax: job.salaryMax,
           openings: job.openings,
           applicationDeadline: job.applicationDeadline ?? '',
+          technologies: toPicks(job.technologies),
         });
         if (this.locked()) {
           this.form.disable();

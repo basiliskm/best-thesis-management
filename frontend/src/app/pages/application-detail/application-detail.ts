@@ -11,6 +11,9 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { MessageKey } from '../../core/i18n/messages.en';
 import { ApplicationAction, ApplicationDetail, StatusChange } from '../../shared/interfaces/application';
 import { ApplicationService } from '../../shared/services/application.service';
+import { CodeListValue } from '../../shared/interfaces/code-list';
+import { matchingIds } from '../../shared/interfaces/technology';
+import { TechnologyBadges } from '../../components/technology-badges/technology-badges';
 
 const DESTRUCTIVE: ApplicationAction[] = ['REJECT', 'WITHDRAW', 'DECLINE_OFFER'];
 
@@ -33,7 +36,7 @@ export function systemNote(history: StatusChange[], index: number): SystemNote |
 
 @Component({
   selector: 'app-application-detail',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalDatePipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalDatePipe, TechnologyBadges],
   templateUrl: './application-detail.html',
   styleUrl: './application-detail.css',
 })
@@ -47,7 +50,16 @@ export class ApplicationDetailPage {
   protected readonly systemNote = systemNote;
 
   readonly application = signal<ApplicationDetail | null>(null);
+  // Όσες ζητά η αγγελία και ο υποψήφιος ξέρει στο επίπεδο που ζητά.
+  readonly matches = computed(() => {
+    const app = this.application();
+    return app ? matchingIds(app.postingTechnologies, app.candidateTechnologies) : [];
+  });
   private readonly error = signal<unknown>(null);
+  cityName(value: CodeListValue): string {
+    return this.i18n.name(value);
+  }
+
   readonly errorMessage = computed(() => (this.error() ? apiErrorMessage(this.error(), this.i18n) : null));
 
   readonly selected = signal<ApplicationAction | null>(null);

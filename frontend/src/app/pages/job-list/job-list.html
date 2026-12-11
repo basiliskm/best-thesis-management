@@ -71,6 +71,34 @@
         </div>
       </div>
     }
+    @if (technologyGroups().length) {
+      <div class="col-12">
+        <label class="form-label small mb-1" for="technologyAdd">{{ 'jobs.technologies' | t }}</label>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          @for (id of form.controls.technologyIds.value; track id) {
+            <button type="button" class="cat-chip" aria-pressed="true" (click)="removeTechnology(id)"
+                    [attr.aria-label]="'technology.remove' | t: { name: technologyName(id) }">
+              {{ technologyName(id) }}
+            </button>
+          }
+          <select id="technologyAdd" class="form-select form-select-sm w-auto" (change)="addTechnology($event)">
+            <option value="">{{ 'technology.add' | t }}</option>
+            @for (group of technologyGroups(); track group.id) {
+              <optgroup [label]="group.name">
+                @for (value of group.items; track value.id) {
+                  <option [value]="value.id" [disabled]="isTechnologyPicked(value.id)">{{ value.description | localName: value.descriptionEl }}</option>
+                }
+              </optgroup>
+            }
+          </select>
+          @if (myTechnologyIds().length) {
+            <button type="button" class="btn btn-sm btn-outline-gx" (click)="useMyTechnologies()">
+              {{ 'jobs.myTechnologies' | t }}
+            </button>
+          }
+        </div>
+      </div>
+    }
     @if (auth.hasRole('CANDIDATE', 'RECRUITER')) {
       <div class="col-md-5">
         <div class="form-check mt-md-4">
@@ -114,6 +142,9 @@
               <span><span class="material-symbols-outlined">home_work</span>{{ 'workMode.' + job.workMode | t }}</span>
               <span><span class="material-symbols-outlined">schedule</span>{{ 'employment.' + job.employmentType | t }}</span>
             </div>
+            @if (job.technologies.length) {
+              <app-technology-badges class="d-block mb-2" [skills]="job.technologies" [matches]="matches(job)" />
+            }
             @if (i18n.salary(job.salaryMin, job.salaryMax); as salary) {
               <div class="fw-medium mb-2">{{ salary }}</div>
             }

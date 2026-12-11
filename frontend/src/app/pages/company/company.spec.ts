@@ -9,7 +9,7 @@ import { CompanyProfile } from '../../shared/interfaces/company';
 import { CompanyService } from '../../shared/services/company.service';
 import { CompanyPage } from './company';
 
-const ATHENS = { id: 31, ucode: 'CITY_ATHENS', description: 'Athens', descriptionEl: 'Αθήνα', icon: null, mapX: 1, mapY: 1 };
+const ATHENS = { id: 31, ucode: 'CITY_ATHENS', description: 'Athens', descriptionEl: 'Αθήνα', icon: null, mapX: 1, mapY: 1, groupId: null };
 const PROFILE: CompanyProfile = {
   id: 7,
   name: 'Orbit Labs',
@@ -21,10 +21,11 @@ const PROFILE: CompanyProfile = {
   address: null,
   vatNumber: '094014201',
   city: ATHENS,
-  size: { id: 41, ucode: 'SIZE_11_50', description: '11-50 employees', descriptionEl: '11-50 εργαζόμενοι', icon: null, mapX: null, mapY: null },
-  sectors: [{ id: 51, ucode: 'SEC_SOFTWARE', description: 'Software & SaaS', descriptionEl: 'Λογισμικό & SaaS', icon: null, mapX: null, mapY: null }],
+  size: { id: 41, ucode: 'SIZE_11_50', description: '11-50 employees', descriptionEl: '11-50 εργαζόμενοι', icon: null, mapX: null, mapY: null, groupId: null },
+  sectors: [{ id: 51, ucode: 'SEC_SOFTWARE', description: 'Software & SaaS', descriptionEl: 'Λογισμικό & SaaS', icon: null, mapX: null, mapY: null, groupId: null }],
   offices: [{ ...ATHENS, id: 32, ucode: 'CITY_PATRAS', description: 'Patras', descriptionEl: 'Πάτρα' }],
   approval: 'APPROVED',
+  technologies: [],
   editable: false,
   logo: null,
   openJobs: [{ uuid: 'j-1', title: 'Go Developer', location: 'Athens', workMode: 'REMOTE', employmentType: 'FULL_TIME' }],

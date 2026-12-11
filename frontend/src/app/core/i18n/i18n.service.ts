@@ -59,11 +59,19 @@ export class I18nService {
     if (!value) {
       return '';
     }
-    return new Intl.DateTimeFormat(this.locale(), {
-      dateStyle: 'medium',
-      timeStyle: withTime ? 'short' : undefined,
+    // Πάντα ηη/μμ/εεεε (και ΩΩ:λλ), σε όποια γλώσσα κι αν είναι η οθόνη.
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: withTime ? '2-digit' : undefined,
+      minute: withTime ? '2-digit' : undefined,
+      hourCycle: 'h23',
       timeZone: TIME_ZONE,
-    }).format(new Date(value));
+    }).formatToParts(new Date(value));
+    const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? '';
+    const date = `${part('day')}/${part('month')}/${part('year')}`;
+    return withTime ? `${date} ${part('hour')}:${part('minute')}` : date;
   }
 
   money(amount: number): string {

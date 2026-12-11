@@ -4,13 +4,22 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 
 import { CategoryChoice, CategoryOption } from '../../components/category-choice/category-choice';
+import { DateInput } from '../../components/date-input/date-input';
+import { TechnologyPicker } from '../../components/technology-picker/technology-picker';
 import { EmailVerification } from '../../components/verification-dialog/email-verification';
 import { NewPasswordFields } from '../../components/new-password-fields/new-password-fields';
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorBody, apiErrorMessage } from '../../core/http/api-error';
 import { TranslatePipe } from '../../core/i18n/i18n.pipes';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { MessageKey } from '../../core/i18n/messages.en';
+import { adultBirthDate, birthDateBounds } from '../../shared/birth-date';
 import { CodeListValue } from '../../shared/interfaces/code-list';
+import {
+  MAX_CANDIDATE_TECHNOLOGIES,
+  TechnologyPick,
+  candidateTechnologies,
+} from '../../shared/interfaces/technology';
 import { LookupService } from '../../shared/services/lookup.service';
 import { PASSWORD_PATTERN, passwordsMatch } from '../../shared/password';
 import { VAT_PATTERN, validVat } from '../../shared/vat';
@@ -23,6 +32,8 @@ type DetailsField =
   | 'email'
   | 'employmentStatusId'
   | 'jobCategoryIds'
+  | 'birthDate'
+  | 'technologies'
   | 'companyName'
   | 'vatNumber'
   | 'cityId'
@@ -30,8 +41,9 @@ type DetailsField =
 
 export type AccountKind = 'candidate' | 'employer';
 
-const CANDIDATE_FIELDS: DetailsField[] = ['employmentStatusId', 'jobCategoryIds'];
-const EMPLOYER_FIELDS: DetailsField[] = ['companyName', 'vatNumber', 'cityId', 'website'];
+// Η πόλη ζητείται και από τους δύο: του υποψηφίου είναι το σπίτι του, του εργοδότη η έδρα.
+const CANDIDATE_FIELDS: DetailsField[] = ['employmentStatusId', 'jobCategoryIds', 'birthDate', 'technologies'];
+const EMPLOYER_FIELDS: DetailsField[] = ['companyName', 'vatNumber', 'website'];
 
 const MAX_CATEGORIES = 3;
 
@@ -40,6 +52,9 @@ const SERVER_FIELDS: Record<string, DetailsField> = {
   Email: 'email',
   EmploymentStatus: 'employmentStatusId',
   JobCategory: 'jobCategoryIds',
+  BirthDate: 'birthDate',
+  Technology: 'technologies',
+  SkillLevel: 'technologies',
   Company: 'companyName',
   VatNumber: 'vatNumber',
   City: 'cityId',
@@ -53,7 +68,7 @@ const PASSWORD_FIELDS: Record<string, 'password' | 'confirmPassword'> = {
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, NewPasswordFields, CategoryChoice],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, NewPasswordFields, CategoryChoice, TechnologyPicker, DateInput],
   providers: [EmailVerification],
   templateUrl: './register.html',
   styleUrl: './register.css',
@@ -74,6 +89,8 @@ export class Register implements OnInit {
     email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
     employmentStatusId: [null as number | null, Validators.required],
     jobCategoryIds: [[] as number[], [Validators.required, Validators.maxLength(MAX_CATEGORIES)]],
+    birthDate: ['', [Validators.required, adultBirthDate]],
+    technologies: this.fb.control<TechnologyPick[]>([], candidateTechnologies),
     companyName: ['', [Validators.required, Validators.maxLength(150)]],
     vatNumber: ['', [Validators.required, Validators.pattern(VAT_PATTERN), validVat]],
     cityId: [null as number | null, Validators.required],
@@ -97,6 +114,10 @@ export class Register implements OnInit {
   readonly employmentStatuses = signal<CodeListValue[]>([]);
   readonly jobCategories = signal<CodeListValue[]>([]);
   readonly cities = signal<CodeListValue[]>([]);
+  readonly technologyList = signal<CodeListValue[]>([]);
+  readonly technologyGroups = signal<CodeListValue[]>([]);
+  readonly maxTechnologies = MAX_CANDIDATE_TECHNOLOGIES;
+  readonly birthBounds = birthDateBounds();
   readonly maxCategories = MAX_CATEGORIES;
   readonly categoryOptions = computed<CategoryOption[]>(() =>
     this.jobCategories().map((value) => ({ id: value.id, label: this.label(value), icon: value.icon })),
@@ -112,11 +133,15 @@ export class Register implements OnInit {
       statuses: this.lookup.getCodeList('EMPLOYMENT_STATUS'),
       categories: this.lookup.getCodeList('JOB_CATEGORY'),
       cities: this.lookup.getCodeList('CITY'),
+      technologies: this.lookup.getCodeList('TECHNOLOGY'),
+      groups: this.lookup.getCodeList('TECH_GROUP'),
     }).subscribe({
-      next: ({ statuses, categories, cities }) => {
+      next: ({ statuses, categories, cities, technologies, groups }) => {
         this.employmentStatuses.set(statuses);
         this.jobCategories.set(categories);
         this.cities.set(cities);
+        this.technologyList.set(technologies);
+        this.technologyGroups.set(groups);
       },
       error: (error: unknown) => this.error.set(error),
     });
@@ -212,14 +237,34 @@ export class Register implements OnInit {
     this.form.controls.jobCategoryIds.setValue(ids);
   }
 
+  pickTechnologies(picks: TechnologyPick[]): void {
+    this.form.controls.technologies.setValue(picks);
+  }
+
+  technologyError(): MessageKey {
+    const control = this.form.controls.technologies;
+    return control.hasError('level') ? 'technology.levelRequired' : 'technology.required';
+  }
+
   invalid(name: DetailsField): boolean {
     const control = this.form.controls[name];
     return control.touched && control.invalid;
   }
 
   private details() {
-    const { username, firstname, lastname, email, employmentStatusId, jobCategoryIds } = this.form.getRawValue();
-    return { username, firstname, lastname, email, employmentStatusId: employmentStatusId!, jobCategoryIds };
+    const { username, firstname, lastname, email, employmentStatusId, jobCategoryIds, birthDate, cityId, technologies } =
+      this.form.getRawValue();
+    return {
+      username,
+      firstname,
+      lastname,
+      email,
+      employmentStatusId: employmentStatusId!,
+      jobCategoryIds,
+      birthDate,
+      cityId: cityId!,
+      technologies,
+    };
   }
 
   private employer() {

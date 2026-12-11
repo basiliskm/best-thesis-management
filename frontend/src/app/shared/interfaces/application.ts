@@ -1,3 +1,5 @@
+import { CodeListValue } from './code-list';
+import { TechnologySkill } from './technology';
 import { UserSummary } from './user';
 
 export type ApplicationStatus =
@@ -66,6 +68,9 @@ export interface ApplicationDetail {
   companyName: string;
   candidate: UserSummary;
   candidateEmail: string;
+  candidateCity: CodeListValue | null;
+  candidateTechnologies: TechnologySkill[];
+  postingTechnologies: TechnologySkill[];
   status: ApplicationStatus;
   coverLetter: string | null;
   cvFileName: string;

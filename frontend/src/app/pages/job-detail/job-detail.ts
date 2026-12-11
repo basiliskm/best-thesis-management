@@ -15,6 +15,8 @@ import {
   JobStats,
 } from '../../shared/interfaces/application';
 import { Job } from '../../shared/interfaces/job';
+import { matchingIds } from '../../shared/interfaces/technology';
+import { TechnologyBadges } from '../../components/technology-badges/technology-badges';
 import { Page } from '../../shared/interfaces/page';
 import { ApplicationService } from '../../shared/services/application.service';
 import { JobService } from '../../shared/services/job.service';
@@ -35,7 +37,7 @@ export function cvProblem(file: File | null): MessageKey | null {
 
 @Component({
   selector: 'app-job-detail',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, LocalDatePipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, LocalDatePipe, TechnologyBadges],
   templateUrl: './job-detail.html',
   styleUrl: './job-detail.css',
 })
@@ -63,6 +65,13 @@ export class JobDetail {
     this.applyError() ? apiErrorMessage(this.applyError(), this.i18n) : null,
   );
   protected readonly maxCoverLetter = MAX_COVER_LETTER;
+
+  // Μόνο για τον υποψήφιο: ποιες από όσες ζητά η αγγελία ξέρει ήδη.
+  readonly myMatches = computed(() => {
+    const job = this.job();
+    const me = this.auth.user();
+    return job && me?.type === 'CANDIDATE' ? matchingIds(job.technologies ?? [], me.technologies ?? []) : null;
+  });
 
   readonly canApply = computed(() => {
     const job = this.job();

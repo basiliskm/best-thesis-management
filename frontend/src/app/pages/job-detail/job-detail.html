@@ -37,6 +37,16 @@
             <dd class="col-sm-8">{{ job.applicationDeadline ? (job.applicationDeadline | gxDate) : ('job.noDeadline' | t) }}</dd>
           </dl>
 
+          @if (job.technologies.length) {
+            <h2 class="h5 mt-4">{{ 'technology.postingLabel' | t }}</h2>
+            <app-technology-badges [skills]="job.technologies" [matches]="myMatches()" [minimum]="true" />
+            @if (myMatches(); as matches) {
+              <p class="small text-body-secondary mt-2 mb-0" role="status">
+                {{ 'technology.youMatch' | t: { count: matches.length, total: job.technologies.length } }}
+              </p>
+            }
+          }
+
           <h2 class="h5 mt-4">{{ 'job.description' | t }}</h2>
           <p class="gx-prewrap mb-3">{{ job.description }}</p>
 

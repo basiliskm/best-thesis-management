@@ -61,6 +61,9 @@
                   }
                   <th>{{ 'codeLists.nameEn' | t }}</th>
                   <th>{{ 'codeLists.nameEl' | t }}</th>
+                  @if (groupList()) {
+                    <th>{{ 'codeLists.group' | t }}</th>
+                  }
                   <th>{{ 'codeLists.uses' | t }}</th>
                   <th>{{ 'admin.status' | t }}</th>
                   @if (list.editable) {
@@ -97,6 +100,9 @@
                       </span>
                     </td>
                     <td>{{ value.descriptionEl }}</td>
+                    @if (groupList()) {
+                      <td class="small">{{ groupName(value.groupId) }}</td>
+                    }
                     <td class="small">
                       @if (value.uses) {
                         {{ 'codeLists.usedBy' | t: { count: value.uses } }}
@@ -179,6 +185,19 @@
                   <label class="form-label small" for="value-name-el">{{ 'codeLists.nameEl' | t }}</label>
                   <input id="value-name-el" class="form-control" formControlName="descriptionEl" />
                 </div>
+                @if (groupList()) {
+                  <div class="col-sm-6">
+                    <label class="form-label small" for="value-group">{{ 'codeLists.group' | t }}</label>
+                    <select id="value-group" class="form-select" formControlName="groupId"
+                            [class.is-invalid]="groupMissing()" (change)="groupMissing.set(false)">
+                      <option [ngValue]="null" disabled>{{ 'register.choose' | t }}</option>
+                      @for (group of groupOptions(); track group.id) {
+                        <option [ngValue]="group.id">{{ group.description | localName: group.descriptionEl }}</option>
+                      }
+                    </select>
+                    <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
+                  </div>
+                }
               </div>
 
               @if (hasIcon()) {

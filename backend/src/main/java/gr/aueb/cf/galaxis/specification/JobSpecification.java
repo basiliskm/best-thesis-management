@@ -5,6 +5,7 @@ import gr.aueb.cf.galaxis.model.Application;
 import gr.aueb.cf.galaxis.model.Company;
 import gr.aueb.cf.galaxis.model.EmploymentType;
 import gr.aueb.cf.galaxis.model.JobPosting;
+import gr.aueb.cf.galaxis.model.JobPostingTechnology;
 import gr.aueb.cf.galaxis.model.JobPostingStatus;
 import gr.aueb.cf.galaxis.model.Role;
 import gr.aueb.cf.galaxis.model.User;
@@ -29,6 +30,7 @@ public final class JobSpecification {
                 visibleTo(viewer, viewerCompany),
                 textContains(filters.q()),
                 inCategory(filters.categoryId()),
+                usesAnyTechnology(filters.technologyId()),
                 ofCompany(filters.companyId()),
                 hasWorkMode(filters.workMode()),
                 hasEmploymentType(filters.employmentType()),
@@ -92,6 +94,19 @@ public final class JobSpecification {
     public static Specification<JobPosting> inCategory(List<Long> categoryIds) {
         return categoryIds == null || categoryIds.isEmpty() ? ANY
                 : (root, query, cb) -> root.get("category").get("id").in(categoryIds);
+    }
+
+    // Αρκεί μία από τις τεχνολογίες. Υποερώτημα και όχι join, για να μη βγαίνει η αγγελία δύο φορές.
+    public static Specification<JobPosting> usesAnyTechnology(List<Long> technologyIds) {
+        if (technologyIds == null || technologyIds.isEmpty()) return ANY;
+        return (root, query, cb) -> {
+            Subquery<Long> asked = query.subquery(Long.class);
+            Root<JobPostingTechnology> row = asked.from(JobPostingTechnology.class);
+            asked.select(row.get("id")).where(
+                    cb.equal(row.get("posting"), root),
+                    row.get("technology").get("id").in(technologyIds));
+            return cb.exists(asked);
+        };
     }
 
     public static Specification<JobPosting> ofCompany(Long companyId) {

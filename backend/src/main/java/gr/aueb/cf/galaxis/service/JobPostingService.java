@@ -16,6 +16,7 @@ import gr.aueb.cf.galaxis.model.CodeListValue;
 import gr.aueb.cf.galaxis.model.CodeLists;
 import gr.aueb.cf.galaxis.model.Company;
 import gr.aueb.cf.galaxis.model.JobPosting;
+import gr.aueb.cf.galaxis.model.JobPostingTechnology;
 import gr.aueb.cf.galaxis.model.JobPostingDetails;
 import gr.aueb.cf.galaxis.model.JobPostingStatus;
 import gr.aueb.cf.galaxis.model.RecruiterProfile;
@@ -33,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -45,6 +47,7 @@ public class JobPostingService implements IJobPostingService {
     private final ICodeListService codeListService;
     private final Mapper mapper;
     private final Clock clock;
+    private final TechnologyChoices technologyChoices;
 
     @Override
     @Transactional(readOnly = true)
@@ -78,6 +81,7 @@ public class JobPostingService implements IJobPostingService {
             throws EntityNotAuthorizedException, EntityInvalidArgumentException, EntityInvalidStateException {
         RecruiterProfile profile = requirePublisher(recruiter);
         JobPosting posting = JobPosting.create(profile, toDetails(dto));
+        posting.changeTechnologies(technologyChoices.skills(dto.technologies(), false, List.of()));
         postingRepository.save(posting);
 
         log.info("Job posting created uuid={} by recruiter uuid={}", posting.getUuid(), recruiter.getUuid());
@@ -95,6 +99,8 @@ public class JobPostingService implements IJobPostingService {
         long openOffers = applicationRepository.countByPostingAndStatus(posting, ApplicationStatus.OFFERED);
 
         posting.update(profile, toDetails(dto), hired, openOffers);
+        posting.changeTechnologies(technologyChoices.skills(dto.technologies(), false,
+                posting.getTechnologies().stream().map(JobPostingTechnology::getTechnology).toList()));
         if (posting.getStatus() == JobPostingStatus.FILLED) {
             rejectRemainingApplications(posting);
         }

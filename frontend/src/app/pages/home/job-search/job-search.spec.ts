@@ -15,6 +15,7 @@ const city = (id: number, description: string, descriptionEl: string, x: number 
   icon: null,
   mapX: x,
   mapY: y,
+  groupId: null,
 });
 const CITIES = [
   city(1, 'Athens', 'Αθήνα', 272, 272),

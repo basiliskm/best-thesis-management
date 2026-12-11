@@ -1,3 +1,5 @@
+import { TechnologyPick, TechnologySkill } from './technology';
+
 export type Role = 'CANDIDATE' | 'RECRUITER' | 'ADMIN';
 
 export type UserType = Exclude<Role, 'ADMIN'>;
@@ -13,6 +15,9 @@ export interface User {
   active: boolean;
   employmentStatus?: string | null;
   jobCategories?: string[];
+  birthDate?: string | null;
+  city?: string | null;
+  technologies?: TechnologySkill[];
   company?: UserCompany | null;
   avatar?: string | null;
 }
@@ -22,6 +27,9 @@ export interface AccountUpdate {
   lastname: string;
   employmentStatusId: number | null;
   jobCategoryIds: number[];
+  birthDate: string | null;
+  cityId: number | null;
+  technologies: TechnologyPick[];
 }
 
 export type Approval = 'PENDING' | 'APPROVED' | 'REJECTED';
@@ -51,6 +59,9 @@ export interface SignupRequest {
   lastname: string;
   employmentStatusId: number;
   jobCategoryIds: number[];
+  birthDate: string;
+  cityId: number;
+  technologies: TechnologyPick[];
   language: 'el' | 'en';
 }
 

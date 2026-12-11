@@ -12,14 +12,21 @@ import { LookupService } from '../../shared/services/lookup.service';
 import { AccountPage } from './account';
 
 const value = (id: number, ucode: string, description: string): CodeListValue => ({
-  id, ucode, description, descriptionEl: null, icon: null, mapX: null, mapY: null,
+  id, ucode, description, descriptionEl: null, icon: null, mapX: null, mapY: null, groupId: null,
 });
 const STATUSES = [value(1, 'EMP_EMPLOYED', 'Employed'), value(2, 'EMP_FREELANCER', 'Freelancer')];
 const CATEGORIES = [value(11, 'CAT_BACKEND', 'Backend'), value(12, 'CAT_FRONTEND', 'Frontend')];
+const CITIES = [value(31, 'CITY_ATHENS', 'Athens')];
+const GROUPS = [value(90, 'TG_LANGUAGE', 'Languages')];
+const JAVA = { ...value(91, 'TECH_JAVA', 'Java'), groupId: 90 };
+const LISTS: Record<string, CodeListValue[]> = {
+  EMPLOYMENT_STATUS: STATUSES, JOB_CATEGORY: CATEGORIES, CITY: CITIES, TECHNOLOGY: [JAVA], TECH_GROUP: GROUPS,
+};
 
 const STEF: User = {
   uuid: 'u-2', username: 'stef', email: 'stef@example.com', firstname: 'Stef', lastname: 'Pappa',
   type: 'CANDIDATE', admin: false, active: true, employmentStatus: 'EMP_FREELANCER', jobCategories: ['CAT_FRONTEND'],
+  birthDate: '1990-05-01', city: 'CITY_ATHENS', technologies: [{ technology: JAVA, level: 6 }],
   avatar: null,
 };
 
@@ -41,7 +48,7 @@ describe('AccountPage', () => {
       imports: [AccountPage],
       providers: [
         { provide: AuthService, useValue: auth },
-        { provide: LookupService, useValue: { getCodeList: (code: string) => of(code === 'JOB_CATEGORY' ? CATEGORIES : STATUSES) } },
+        { provide: LookupService, useValue: { getCodeList: (code: string) => of(LISTS[code] ?? []) } },
       ],
     });
     TestBed.overrideComponent(AccountPage, { set: { providers: [{ provide: EmailVerification, useValue: { verify } }] } });
@@ -56,6 +63,7 @@ describe('AccountPage', () => {
 
     expect(page.profile.getRawValue()).toEqual({
       firstname: 'Stef', lastname: 'Pappa', employmentStatusId: 2, jobCategoryIds: [12],
+      birthDate: '1990-05-01', cityId: 31, technologies: [{ technologyId: 91, level: 6 }],
     });
     expect((element.querySelector('#username') as HTMLInputElement).disabled).toBe(true);
     expect(element.querySelector('app-category-choice')).toBeTruthy();
@@ -67,6 +75,7 @@ describe('AccountPage', () => {
     candidate.page.saveProfile();
     expect(candidate.auth.updateAccount).toHaveBeenCalledWith({
       firstname: 'Stefania', lastname: 'Pappa', employmentStatusId: 2, jobCategoryIds: [12],
+      birthDate: '1990-05-01', cityId: 31, technologies: [{ technologyId: 91, level: 6 }],
     });
     candidate.fixture.detectChanges();
     expect(candidate.element.querySelector('[role="status"]')?.textContent).toContain('Saved');
@@ -76,6 +85,7 @@ describe('AccountPage', () => {
     employer.page.saveProfile();
     expect(employer.auth.updateAccount).toHaveBeenCalledWith({
       firstname: 'Stef', lastname: 'Pappa', employmentStatusId: null, jobCategoryIds: [],
+      birthDate: null, cityId: null, technologies: [],
     });
   });
 

@@ -68,6 +68,8 @@ describe('I18nService', () => {
     expect(english).toContain('From');
     expect(english).toContain('30,000');
     expect(i18n.salary(null, null)).toBe('');
-    expect(i18n.date('2027-01-31')).toContain('2027');
+    expect(i18n.date('2027-01-31')).toBe('31/01/2027');
+    // Η ώρα της Ελλάδας (UTC+2 τον Δεκέμβριο), 24ωρη.
+    expect(i18n.date('2026-12-11T21:05:00Z', true)).toBe('11/12/2026 23:05');
   });
 });

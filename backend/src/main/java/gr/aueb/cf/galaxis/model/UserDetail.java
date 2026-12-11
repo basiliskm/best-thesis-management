@@ -16,6 +16,8 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
+
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -35,6 +37,13 @@ public class UserDetail extends AbstractEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "employment_status_id")
     private CodeListValue employmentStatus;
+
+    @Column(name = "birth_date")
+    private LocalDate birthDate;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "city_id")
+    private CodeListValue city;
 
     @Column(name = "avatar_path", length = 255)
     private String avatarPath;
@@ -60,6 +69,12 @@ public class UserDetail extends AbstractEntity {
     void changeProfile(CodeListValue employmentStatus) {
         requireList(employmentStatus, CodeLists.EMPLOYMENT_STATUS);
         this.employmentStatus = employmentStatus;
+    }
+
+    void changePersonalDetails(LocalDate birthDate, CodeListValue city) {
+        requireList(city, CodeLists.CITY);
+        this.birthDate = birthDate;
+        this.city = city;
     }
 
     void changeStatus(AccountStatus status) {

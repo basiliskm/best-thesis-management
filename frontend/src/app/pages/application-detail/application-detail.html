@@ -21,7 +21,20 @@
         <div class="mt-2">
           <strong>{{ app.candidate.fullName }}</strong>
           <span class="text-body-secondary"> · {{ app.candidateEmail }}</span>
+          @if (app.candidateCity; as city) {
+            <span class="text-body-secondary"> · {{ cityName(city) }}</span>
+          }
         </div>
+        @if (app.candidateTechnologies.length) {
+          <div class="mt-2">
+            <app-technology-badges [skills]="app.candidateTechnologies" [matches]="matches()" />
+            @if (app.postingTechnologies.length) {
+              <div class="small text-body-secondary mt-1">
+                {{ 'technology.candidateMatch' | t: { count: matches().length, total: app.postingTechnologies.length } }}
+              </div>
+            }
+          </div>
+        }
         <div class="text-body-secondary small">{{ 'application.submitted' | t: { date: (app.submittedAt | gxDate: true) } }}</div>
       </div>
       <span class="gx-badge gx-status-{{ app.status }} fs-6">{{ 'appStatus.' + app.status | t }}</span>

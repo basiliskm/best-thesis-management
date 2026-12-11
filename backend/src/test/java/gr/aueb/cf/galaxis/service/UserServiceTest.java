@@ -13,6 +13,7 @@ import gr.aueb.cf.galaxis.core.exceptions.VerificationException.Reason;
 import gr.aueb.cf.galaxis.dto.CandidateRegisterDTO;
 import gr.aueb.cf.galaxis.dto.CandidateSignupDTO;
 import gr.aueb.cf.galaxis.dto.RecruiterInsertDTO;
+import gr.aueb.cf.galaxis.dto.TechnologySkillInsertDTO;
 import gr.aueb.cf.galaxis.dto.UserReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.VerificationStartedDTO;
 import gr.aueb.cf.galaxis.mapper.Mapper;
@@ -37,7 +38,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -50,6 +54,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -58,6 +63,9 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
     private static final ClientInfo CLIENT = new ClientInfo("10.0.0.7", "JUnit");
+    // 11/12/2026 στην Ελλάδα.
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-11T10:00:00Z"), ZoneId.of("Europe/Athens"));
+    private static final LocalDate BORN = LocalDate.of(1990, 5, 1);
 
     @Mock private UserRepository userRepository;
     @Mock private RecruiterProfileRepository recruiterProfileRepository;
@@ -76,20 +84,41 @@ class UserServiceTest {
     private final CodeListValue fullTime =
             new CodeListValue(CodeLists.EMPLOYMENT_STATUS, "EMP_FULL_TIME", "Full-time employee", 10);
     private final CodeListValue backend = new CodeListValue(CodeLists.JOB_CATEGORY, "CAT_BACKEND", "Backend", 10);
+    private final CodeListValue athens = new CodeListValue(CodeLists.CITY, "CITY_ATHENS", "Athens", 10);
+    private final CodeListValue languages = new CodeListValue(CodeLists.TECH_GROUP, "TG_LANGUAGE", "Languages", 10);
+    private final CodeListValue java = technology("TECH_JAVA", "Java", 10);
+    private final CodeListValue plsql = technology("TECH_PLSQL", "PL/SQL", 20);
+
+    private CodeListValue technology(String ucode, String name, int order) {
+        CodeListValue value = new CodeListValue(CodeLists.TECHNOLOGY, ucode, name, order);
+        value.changeGroup(languages);
+        return value;
+    }
 
     @BeforeEach
     void setUp() {
         userService = new UserService(userRepository, recruiterProfileRepository, companyRepository,
-                codeListService, loginHistory, verificationService, passwordEncoder, mapper, events);
+                codeListService, loginHistory, verificationService, passwordEncoder, mapper, events,
+                new TechnologyChoices(codeListService), CLOCK);
     }
 
     private static CandidateRegisterDTO candidate(String username, String email) {
+        return candidate(username, email, BORN, List.of(skill(4L, 9), skill(5L, 6)));
+    }
+
+    private static CandidateRegisterDTO candidate(String username, String email, LocalDate birthDate,
+                                                  List<TechnologySkillInsertDTO> technologies) {
         return new CandidateRegisterDTO(username, email, "Secret#123", "Secret#123", "Maria", "Papadopoulou",
-                1L, List.of(2L, 2L), "token", "el");
+                1L, List.of(2L, 2L), birthDate, 3L, technologies, "token", "el");
+    }
+
+    private static TechnologySkillInsertDTO skill(Long id, Integer level) {
+        return new TechnologySkillInsertDTO(id, level);
     }
 
     private static CandidateSignupDTO signup(String username, String email) {
-        return new CandidateSignupDTO(username, email, "Maria", "Papadopoulou", 1L, List.of(2L), "el");
+        return new CandidateSignupDTO(username, email, "Maria", "Papadopoulou", 1L, List.of(2L), BORN, 3L,
+                List.of(skill(4L, 3)), "el");
     }
 
     private static RecruiterInsertDTO recruiter(Long companyId) {
@@ -99,6 +128,9 @@ class UserServiceTest {
     private void listsAccept() throws Exception {
         when(codeListService.requireActiveValue(1L, CodeLists.EMPLOYMENT_STATUS, "EmploymentStatus")).thenReturn(fullTime);
         when(codeListService.requireActiveValue(2L, CodeLists.JOB_CATEGORY, "JobCategory")).thenReturn(backend);
+        lenient().when(codeListService.requireActiveValue(3L, CodeLists.CITY, "City")).thenReturn(athens);
+        lenient().when(codeListService.requireActiveValue(4L, CodeLists.TECHNOLOGY, "Technology")).thenReturn(java);
+        lenient().when(codeListService.requireActiveValue(5L, CodeLists.TECHNOLOGY, "Technology")).thenReturn(plsql);
     }
 
     @Test
@@ -124,9 +156,56 @@ class UserServiceTest {
         assertThat(result.type()).isEqualTo("CANDIDATE");
         assertThat(result.employmentStatus()).isEqualTo("EMP_FULL_TIME");
         assertThat(result.jobCategories()).containsExactly("CAT_BACKEND");
+        assertThat(result.birthDate()).isEqualTo(BORN);
+        assertThat(result.city()).isEqualTo("CITY_ATHENS");
+        assertThat(result.technologies()).extracting(t -> t.technology().ucode() + ":" + t.level())
+                .containsExactly("TECH_JAVA:9", "TECH_PLSQL:6");
 
         verify(events).publishEvent(new CandidateRegistered(saved.getValue().getUuid(), "maria@example.com", "Maria", "maria.p",
                 List.of("Backend"), "el"));
+    }
+
+    @Test
+    void aCandidateUnder18OrBornInTheFutureCannotRegister() throws Exception {
+        listsAccept();
+
+        for (LocalDate birthDate : List.of(LocalDate.of(2008, 12, 12), LocalDate.of(2027, 1, 1))) {
+            assertThatThrownBy(() -> userService.registerCandidate(
+                    candidate("maria", "maria@example.com", birthDate, List.of(skill(4L, 6))), CLIENT))
+                    .isInstanceOf(EntityInvalidArgumentException.class)
+                    .hasFieldOrPropertyWithValue("code", "BirthDateInvalidArgument");
+        }
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void aCandidateWhoTurns18TodayCanRegister() throws Exception {
+        listsAccept();
+        when(userRepository.save(any(User.class))).thenAnswer(call -> call.getArgument(0));
+
+        UserReadOnlyDTO result = userService.registerCandidate(
+                candidate("maria", "maria@example.com", LocalDate.of(2008, 12, 11), List.of(skill(4L, 3))),
+                CLIENT);
+
+        assertThat(result.birthDate()).isEqualTo(LocalDate.of(2008, 12, 11));
+    }
+
+    @Test
+    void aCandidateNeedsAtLeastOneTechnologyEachWithALevel() throws Exception {
+        listsAccept();
+
+        assertThatThrownBy(() -> userService.registerCandidate(
+                candidate("maria", "maria@example.com", BORN, List.of()), CLIENT))
+                .hasFieldOrPropertyWithValue("code", "TechnologyInvalidArgument");
+        assertThatThrownBy(() -> userService.registerCandidate(
+                candidate("maria", "maria@example.com", BORN, List.of(skill(4L, null))), CLIENT))
+                .hasFieldOrPropertyWithValue("code", "SkillLevelInvalidArgument");
+        for (int level : List.of(0, 11)) {
+            assertThatThrownBy(() -> userService.registerCandidate(
+                    candidate("maria", "maria@example.com", BORN, List.of(skill(4L, level))), CLIENT))
+                    .hasFieldOrPropertyWithValue("code", "SkillLevelInvalidArgument");
+        }
+        verify(userRepository, never()).save(any());
     }
 
     @Test

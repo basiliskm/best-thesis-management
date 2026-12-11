@@ -81,6 +81,12 @@
                 }
               </dd>
             }
+            @if (company.technologies.length) {
+              <dt>{{ 'technology.companyLabel' | t }}</dt>
+              <dd>
+                <app-technology-badges [skills]="techSkills(company.technologies)" />
+              </dd>
+            }
             @if (company.city) {
               <dt>{{ 'company.headOffice' | t }}</dt>
               <dd>{{ name(company.city) }}</dd>

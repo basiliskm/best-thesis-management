@@ -14,6 +14,7 @@ import gr.aueb.cf.galaxis.model.JobPosting;
 import gr.aueb.cf.galaxis.model.JobPostingDetails;
 import gr.aueb.cf.galaxis.model.RecruiterProfile;
 import gr.aueb.cf.galaxis.model.Role;
+import gr.aueb.cf.galaxis.model.TechnologySkill;
 import gr.aueb.cf.galaxis.model.StoredFile;
 import gr.aueb.cf.galaxis.model.User;
 import gr.aueb.cf.galaxis.model.WorkMode;
@@ -52,7 +53,7 @@ class JobPostingRepositoryTest {
 
     private static final LocalDate TODAY = LocalDate.now();
     private static final StoredFile CV = new StoredFile("cv.pdf", "application/pdf", 1_000, "2026/12/cv.pdf");
-    private static final JobFilters NO_FILTERS = new JobFilters(null, null, null, null, null, null, null, null);
+    private static final JobFilters NO_FILTERS = new JobFilters(null, null, null, null, null, null, null, null, null);
 
     @Autowired private TestEntityManager em;
     @Autowired private CodeListValueRepository codeListValueRepository;
@@ -136,7 +137,7 @@ class JobPostingRepositoryTest {
 
     @Test
     void mineMeansMyCompanyForARecruiterAndMyApplicationsForACandidate() {
-        JobFilters mine = new JobFilters(null, null, null, null, null, null, null, true);
+        JobFilters mine = new JobFilters(null, null, null, null, null, null, null, null, true);
 
         assertThat(titlesVisibleTo(anna, mine)).containsExactlyInAnyOrder("Java developer", "Acme draft");
         assertThat(titlesVisibleTo(maria, mine)).containsExactly("Globex data engineer");
@@ -145,19 +146,19 @@ class JobPostingRepositoryTest {
 
     @Test
     void theFiltersNarrowTheVisiblePostings() {
-        assertThat(titlesVisibleTo(admin, new JobFilters(null, null, null, WorkMode.REMOTE, null, null, null, null)))
+        assertThat(titlesVisibleTo(admin, new JobFilters(null, null, null, null, WorkMode.REMOTE, null, null, null, null)))
                 .containsExactly("Acme draft");
-        assertThat(titlesVisibleTo(admin, new JobFilters(null, null, globex.getId(), null, null, null, null, null)))
+        assertThat(titlesVisibleTo(admin, new JobFilters(null, null, null, globex.getId(), null, null, null, null, null)))
                 .containsExactly("Globex data engineer");
-        assertThat(titlesVisibleTo(admin, new JobFilters(null, null, null, null, null, "thessa", null, null)))
+        assertThat(titlesVisibleTo(admin, new JobFilters(null, null, null, null, null, null, "thessa", null, null)))
                 .containsExactly("Globex data engineer");
     }
 
     @Test
     void theTextSearchIgnoresCaseAndTreatsPercentLiterally() {
-        assertThat(titlesVisibleTo(eleni, new JobFilters("SPRING", null, null, null, null, null, null, null)))
+        assertThat(titlesVisibleTo(eleni, new JobFilters("SPRING", null, null, null, null, null, null, null, null)))
                 .containsExactly("Java developer");
-        assertThat(titlesVisibleTo(eleni, new JobFilters("%", null, null, null, null, null, null, null))).isEmpty();
+        assertThat(titlesVisibleTo(eleni, new JobFilters("%", null, null, null, null, null, null, null, null))).isEmpty();
     }
 
     @Test
@@ -170,19 +171,53 @@ class JobPostingRepositoryTest {
         em.persist(angularJob);
         em.flush();
 
-        assertThat(titlesVisibleTo(eleni, new JobFilters(null, List.of(backend.getId(), frontend.getId()),
+        assertThat(titlesVisibleTo(eleni, new JobFilters(null, List.of(backend.getId(), frontend.getId()), null,
                 null, null, null, null, null, null)))
                 .containsExactlyInAnyOrder("Java developer", "Angular developer");
-        assertThat(titlesVisibleTo(eleni, new JobFilters(null, List.of(frontend.getId(), mobile.getId()),
+        assertThat(titlesVisibleTo(eleni, new JobFilters(null, List.of(frontend.getId(), mobile.getId()), null,
                 null, null, null, null, null, null)))
                 .containsExactly("Angular developer");
-        assertThat(titlesVisibleTo(eleni, new JobFilters(null, List.of(), null, null, null, null, null, null)))
+        assertThat(titlesVisibleTo(eleni, new JobFilters(null, List.of(), null, null, null, null, null, null, null)))
                 .containsExactlyInAnyOrder("Java developer", "Angular developer");
+    }
+
+    private CodeListValue technology(String ucode) {
+        return codeListValueRepository.findAllByListCodeAndActiveTrue(CodeLists.TECHNOLOGY, Sort.unsorted()).stream()
+                .filter(value -> value.getUcode().equals(ucode)).findFirst().orElseThrow();
+    }
+
+    @Test
+    void theTechnologyFilterKeepsPostingsThatAskForAnyOfThem() throws Exception {
+        CodeListValue java = technology("TECH_JAVA");
+        CodeListValue kotlin = technology("TECH_KOTLIN");
+        CodeListValue vue = technology("TECH_VUE_JS");
+        javaJob.changeTechnologies(List.of(new TechnologySkill(java, 6), new TechnologySkill(kotlin, null)));
+        em.flush();
+
+        assertThat(titlesVisibleTo(eleni, new JobFilters(null, null, List.of(java.getId(), vue.getId()),
+                null, null, null, null, null, null))).containsExactly("Java developer");
+        assertThat(titlesVisibleTo(eleni, new JobFilters(null, null, List.of(java.getId(), kotlin.getId()),
+                null, null, null, null, null, null))).containsExactly("Java developer");
+        assertThat(titlesVisibleTo(eleni, new JobFilters(null, null, List.of(vue.getId()),
+                null, null, null, null, null, null))).isEmpty();
+    }
+
+    @Test
+    void theTechnologiesOfAPostingAreStoredWithTheirLevel() throws Exception {
+        javaJob.changeTechnologies(List.of(new TechnologySkill(technology("TECH_JAVA"), 9)));
+        em.flush();
+        em.clear();
+
+        JobPosting loaded = postingRepository.findByUuid(javaJob.getUuid()).orElseThrow();
+        assertThat(loaded.getTechnologies()).singleElement().satisfies(row -> {
+            assertThat(row.getTechnology().getUcode()).isEqualTo("TECH_JAVA");
+            assertThat(row.getMinLevel()).isEqualTo(9);
+        });
     }
 
     @Test
     void theTextSearchAlsoMatchesTheCompanyName() {
-        assertThat(titlesVisibleTo(admin, new JobFilters("ACME", null, null, null, null, null, null, null)))
+        assertThat(titlesVisibleTo(admin, new JobFilters("ACME", null, null, null, null, null, null, null, null)))
                 .containsExactlyInAnyOrder("Java developer", "Acme draft");
     }
 

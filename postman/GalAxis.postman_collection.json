@@ -321,6 +321,175 @@
           }
         },
         {
+          "name": "Cities (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set(\"candidateCityId\", body[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/code-lists/CITY",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "code-lists",
+                "CITY"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Technologies (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set(\"technologyId\", body[0].id);",
+                  "pm.collectionVariables.set(\"otherTechnologyId\", body[1].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/code-lists/TECHNOLOGY",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "code-lists",
+                "TECHNOLOGY"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Every technology has a group (groupId), a value of the list TECH_GROUP: languages, frameworks, databases, tools. A level is a number from 1 to 10."
+          }
+        },
+        {
+          "name": "Under 18: no code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error code BirthDateInvalidArgument\", () => pm.expect(body.code).to.eql(\"BirthDateInvalidArgument\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register/code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register",
+                "code"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"email\": \"maria.{{run}}@example.com\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Candidate\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryIds\": [\n    {{categoryId}}\n  ],\n  \"birthDate\": \"2015-01-01\",\n  \"cityId\": {{candidateCityId}},\n  \"technologies\": [\n    {\n      \"technologyId\": {{technologyId}},\n      \"level\": 6\n    }\n  ],\n  \"language\": \"en\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "A candidate gives a date of birth (18 to 100 years old), a city and 1 to 20 technologies, each with a level from 1 to 10."
+          }
+        },
+        {
+          "name": "A technology without a level",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error code SkillLevelInvalidArgument\", () => pm.expect(body.code).to.eql(\"SkillLevelInvalidArgument\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register/code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register",
+                "code"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"email\": \"maria.{{run}}@example.com\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Candidate\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryIds\": [\n    {{categoryId}}\n  ],\n  \"birthDate\": \"1990-05-01\",\n  \"cityId\": {{candidateCityId}},\n  \"technologies\": [\n    {\n      \"technologyId\": {{technologyId}}\n    }\n  ],\n  \"language\": \"en\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Ask for a sign-up code",
           "event": [
             {
@@ -361,7 +530,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"email\": \"maria.{{run}}@example.com\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Candidate\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryIds\": [\n    {{categoryId}}\n  ],\n  \"language\": \"en\"\n}",
+              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"email\": \"maria.{{run}}@example.com\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Candidate\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryIds\": [\n    {{categoryId}}\n  ],\n  \"birthDate\": \"1990-05-01\",\n  \"cityId\": {{candidateCityId}},\n  \"technologies\": [\n    {\n      \"technologyId\": {{technologyId}},\n      \"level\": 6\n    }\n  ],\n  \"language\": \"en\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -540,7 +709,9 @@
                   "const body = pm.response.json();",
                   "pm.test(\"type is CANDIDATE\", () => pm.expect(body.type).to.eql(\"CANDIDATE\"));",
                   "pm.test(\"admin is false\", () => pm.expect(body.admin).to.eql(false));",
-                  "pm.test(\"username is maria_{{run}}\", () => pm.expect(body.username).to.eql(pm.variables.replaceIn(\"maria_{{run}}\")));"
+                  "pm.test(\"username is maria_{{run}}\", () => pm.expect(body.username).to.eql(pm.variables.replaceIn(\"maria_{{run}}\")));",
+                  "pm.test(\"birthDate is 1990-05-01\", () => pm.expect(body.birthDate).to.eql(\"1990-05-01\"));",
+                  "pm.test(\"technologies.0.level is 6\", () => pm.expect(body.technologies[0].level).to.eql(6));"
                 ]
               }
             }
@@ -569,7 +740,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"email\": \"maria.{{run}}@example.com\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Candidate\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryIds\": [\n    {{categoryId}}\n  ],\n  \"password\": \"{{password}}\",\n  \"confirmPassword\": \"{{password}}\",\n  \"verificationToken\": \"{{signupToken}}\"\n}",
+              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"email\": \"maria.{{run}}@example.com\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Candidate\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryIds\": [\n    {{categoryId}}\n  ],\n  \"birthDate\": \"1990-05-01\",\n  \"cityId\": {{candidateCityId}},\n  \"technologies\": [\n    {\n      \"technologyId\": {{technologyId}},\n      \"level\": 6\n    }\n  ],\n  \"password\": \"{{password}}\",\n  \"confirmPassword\": \"{{password}}\",\n  \"verificationToken\": \"{{signupToken}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -617,7 +788,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"email\": \"maria.other.{{run}}@example.com\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Other\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryIds\": [\n    {{categoryId}}\n  ],\n  \"password\": \"{{password}}\",\n  \"confirmPassword\": \"{{password}}\",\n  \"verificationToken\": \"{{signupToken}}\"\n}",
+              "raw": "{\n  \"username\": \"maria_{{run}}\",\n  \"email\": \"maria.other.{{run}}@example.com\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Other\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryIds\": [\n    {{categoryId}}\n  ],\n  \"birthDate\": \"1990-05-01\",\n  \"cityId\": {{candidateCityId}},\n  \"technologies\": [\n    {\n      \"technologyId\": {{technologyId}},\n      \"level\": 6\n    }\n  ],\n  \"password\": \"{{password}}\",\n  \"confirmPassword\": \"{{password}}\",\n  \"verificationToken\": \"{{signupToken}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -665,7 +836,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"maria2_{{run}}\",\n  \"email\": \"maria.other.{{run}}@example.com\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Candidate\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryIds\": [\n    {{categoryId}}\n  ],\n  \"password\": \"{{password}}\",\n  \"confirmPassword\": \"{{password}}\",\n  \"verificationToken\": \"{{signupToken}}\"\n}",
+              "raw": "{\n  \"username\": \"maria2_{{run}}\",\n  \"email\": \"maria.other.{{run}}@example.com\",\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Candidate\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryIds\": [\n    {{categoryId}}\n  ],\n  \"birthDate\": \"1990-05-01\",\n  \"cityId\": {{candidateCityId}},\n  \"technologies\": [\n    {\n      \"technologyId\": {{technologyId}},\n      \"level\": 6\n    }\n  ],\n  \"password\": \"{{password}}\",\n  \"confirmPassword\": \"{{password}}\",\n  \"verificationToken\": \"{{signupToken}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -927,7 +1098,8 @@
                   "const body = pm.response.json();",
                   "pm.collectionVariables.set(\"jobUuid\", body.uuid);",
                   "pm.test(\"status is DRAFT\", () => pm.expect(body.status).to.eql(\"DRAFT\"));",
-                  "pm.test(\"managedByYou is true\", () => pm.expect(body.managedByYou).to.eql(true));"
+                  "pm.test(\"managedByYou is true\", () => pm.expect(body.managedByYou).to.eql(true));",
+                  "pm.test(\"technologies.0.level is 6\", () => pm.expect(body.technologies[0].level).to.eql(6));"
                 ]
               }
             }
@@ -962,13 +1134,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Java Developer {{run}}\",\n  \"description\": \"Spring Boot, JPA, MySQL.\",\n  \"categoryId\": {{categoryId}},\n  \"location\": \"Athens\",\n  \"workMode\": \"HYBRID\",\n  \"employmentType\": \"FULL_TIME\",\n  \"salaryMin\": 30000,\n  \"salaryMax\": 42000,\n  \"openings\": 1\n}",
+              "raw": "{\n  \"title\": \"Java Developer {{run}}\",\n  \"description\": \"Spring Boot, JPA, MySQL.\",\n  \"categoryId\": {{categoryId}},\n  \"location\": \"Athens\",\n  \"workMode\": \"HYBRID\",\n  \"employmentType\": \"FULL_TIME\",\n  \"salaryMin\": 30000,\n  \"salaryMax\": 42000,\n  \"openings\": 1,\n  \"technologies\": [\n    {\n      \"technologyId\": {{technologyId}},\n      \"level\": 6\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "Up to 10 technologies; the level (1 to 10) is the lowest one the job accepts, or null for any level."
           }
         },
         {
@@ -1088,6 +1261,111 @@
                 {
                   "key": "size",
                   "value": "10"
+                }
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{candidateToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search by technology",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"totalElements is 1\", () => pm.expect(body.totalElements).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs?q={{run}}&technologyId={{otherTechnologyId}}&technologyId={{technologyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{run}}"
+                },
+                {
+                  "key": "technologyId",
+                  "value": "{{otherTechnologyId}}"
+                },
+                {
+                  "key": "technologyId",
+                  "value": "{{technologyId}}"
+                }
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{candidateToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Repeat technologyId for more: a job matches if it asks for any of them."
+          }
+        },
+        {
+          "name": "A technology the job does not ask for",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"totalElements is 0\", () => pm.expect(body.totalElements).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs?q={{run}}&technologyId={{otherTechnologyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{run}}"
+                },
+                {
+                  "key": "technologyId",
+                  "value": "{{otherTechnologyId}}"
                 }
               ]
             },
@@ -2304,6 +2582,7 @@
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
+                  "pm.collectionVariables.set(\"candidateToken\", body.token);",
                   "pm.test(\"user.username is maria_{{run}}\", () => pm.expect(body.user.username).to.eql(pm.variables.replaceIn(\"maria_{{run}}\")));"
                 ]
               }
@@ -2750,6 +3029,63 @@
                 }
               }
             }
+          }
+        },
+        {
+          "name": "A technology needs a group",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error code GroupInvalidArgument\", () => pm.expect(body.code).to.eql(\"GroupInvalidArgument\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/code-lists/TECHNOLOGY/values",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "code-lists",
+                "TECHNOLOGY",
+                "values"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Postman Tech {{run}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "TECHNOLOGY is grouped by TECH_GROUP (groupList of GET /api/code-lists): a new value sends groupId, an active value of that list."
           }
         },
         {
@@ -3598,13 +3934,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Orbit {{run}}\",\n  \"vatNumber\": \"{{vatNumber}}\",\n  \"description\": \"Developer tools.\",\n  \"mission\": \"Make developers happy.\",\n  \"website\": \"https://orbit.example\",\n  \"email\": \"hello@orbit.example\",\n  \"phone\": \"+30 210 0000000\",\n  \"address\": \"Panepistimiou 1\",\n  \"cityId\": {{signupCityId}},\n  \"sizeId\": {{sizeId}},\n  \"sectorIds\": [\n    {{sectorId}}\n  ],\n  \"officeCityIds\": [\n    {{officeCityId}}\n  ]\n}",
+              "raw": "{\n  \"name\": \"Orbit {{run}}\",\n  \"vatNumber\": \"{{vatNumber}}\",\n  \"description\": \"Developer tools.\",\n  \"mission\": \"Make developers happy.\",\n  \"website\": \"https://orbit.example\",\n  \"email\": \"hello@orbit.example\",\n  \"phone\": \"+30 210 0000000\",\n  \"address\": \"Panepistimiou 1\",\n  \"cityId\": {{signupCityId}},\n  \"sizeId\": {{sizeId}},\n  \"sectorIds\": [\n    {{sectorId}}\n  ],\n  \"officeCityIds\": [\n    {{officeCityId}}\n  ],\n  \"technologyIds\": [\n    {{technologyId}},\n    {{otherTechnologyId}}\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "The technologies of the company (up to 30), without levels."
           }
         },
         {
@@ -3664,7 +4001,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Orbit {{run}}\",\n  \"vatNumber\": \"{{vatNumber}}\",\n  \"sectorIds\": [],\n  \"officeCityIds\": []\n}",
+              "raw": "{\n  \"name\": \"Orbit {{run}}\",\n  \"vatNumber\": \"{{vatNumber}}\",\n  \"sectorIds\": [],\n  \"officeCityIds\": [],\n  \"technologyIds\": []\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3948,7 +4285,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Orbit {{run}}\",\n  \"sectorIds\": [],\n  \"officeCityIds\": []\n}",
+              "raw": "{\n  \"name\": \"Orbit {{run}}\",\n  \"sectorIds\": [],\n  \"officeCityIds\": [],\n  \"technologyIds\": []\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4015,6 +4352,61 @@
                 }
               }
             }
+          }
+        },
+        {
+          "name": "A candidate changes their technologies",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"technologies.0.level is 9\", () => pm.expect(body.technologies[0].level).to.eql(9));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/api/account",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{candidateToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Candidate\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryIds\": [\n    {{categoryId}}\n  ],\n  \"birthDate\": \"1990-05-01\",\n  \"cityId\": {{candidateCityId}},\n  \"technologies\": [\n    {\n      \"technologyId\": {{technologyId}},\n      \"level\": 9\n    },\n    {\n      \"technologyId\": {{otherTechnologyId}},\n      \"level\": 3\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "A candidate sends the date of birth, the city and the technologies with every change."
           }
         },
         {

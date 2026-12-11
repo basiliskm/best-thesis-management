@@ -1,0 +1,145 @@
+.tech {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.tech legend {
+  float: none;
+  width: auto;
+  font-size: inherit;
+}
+
+.tech-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.tech-count {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--gx-muted);
+  white-space: nowrap;
+}
+
+.tech-count.full {
+  color: var(--gx-text-primary);
+}
+
+.tech-box {
+  padding: 0.75rem;
+  border: 1px solid var(--gx-line);
+  border-radius: 0.9rem;
+  background: var(--gx-surface);
+  max-height: 22rem;
+  overflow-y: auto;
+}
+
+.tech-box.is-invalid {
+  border-color: var(--bs-form-invalid-border-color);
+}
+
+.tech-group + .tech-group {
+  margin-top: 0.75rem;
+}
+
+.tech-group-name {
+  margin-bottom: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gx-muted);
+}
+
+.tech-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chip {
+  padding: 0.3rem 0.75rem;
+  border: 1.5px solid var(--gx-line);
+  border-radius: 999px;
+  background: var(--bs-body-bg);
+  color: var(--gx-ink);
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: all 0.15s ease;
+}
+
+.chip:hover:not(:disabled) {
+  border-color: var(--gx-text-primary);
+}
+
+.chip:focus-visible {
+  outline: 3px solid var(--gx-btn-bg);
+  outline-offset: 2px;
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--gx-btn-bg);
+  background: var(--gx-btn-bg);
+  color: #fff;
+}
+
+.chip:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.tech-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--gx-line-soft);
+}
+
+.tech-row.needs-level {
+  border-radius: 0.5rem;
+  background: var(--gx-warn-bg);
+}
+
+.tech-row-name {
+  flex: 1;
+  min-width: 7rem;
+  font-weight: 600;
+  color: var(--gx-ink);
+}
+
+.tech-slider {
+  flex: 2;
+  min-width: 8rem;
+  accent-color: var(--gx-btn-bg);
+}
+
+.tech-level {
+  min-width: 6.5rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--gx-ink);
+}
+
+.tech-remove {
+  padding: 0 0.25rem;
+  color: var(--gx-muted);
+}
+
+.tech-remove .material-symbols-outlined {
+  font-size: 1.15rem;
+  vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip {
+    transition: none;
+  }
+}

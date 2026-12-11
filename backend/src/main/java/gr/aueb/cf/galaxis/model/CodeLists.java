@@ -21,16 +21,27 @@ public final class CodeLists {
     public static final String CITY = "CITY";
     public static final String COMPANY_SIZE = "COMPANY_SIZE";
     public static final String SECTOR = "SECTOR";
+    public static final String TECH_GROUP = "TECH_GROUP";
+    public static final String TECHNOLOGY = "TECHNOLOGY";
 
     private static final Map<String, String> VALUE_PREFIXES = Map.of(
             JOB_CATEGORY, JOB_CATEGORY_PREFIX,
             EMPLOYMENT_STATUS, "EMP_",
             CITY, "CITY_",
             COMPANY_SIZE, "SIZE_",
-            SECTOR, "SEC_");
+            SECTOR, "SEC_",
+            TECH_GROUP, "TG_",
+            TECHNOLOGY, "TECH_");
+
+    // Λίστα → η λίστα των ομάδων της. Ο trigger του code_list_values ξέρει μόνο το TECHNOLOGY → TECH_GROUP (V20).
+    private static final Map<String, String> GROUP_LISTS = Map.of(TECHNOLOGY, TECH_GROUP);
 
     public static String valuePrefix(String listCode) {
         return VALUE_PREFIXES.getOrDefault(listCode, listCode + "_");
+    }
+
+    public static String groupListOf(String listCode) {
+        return GROUP_LISTS.get(listCode);
     }
 
     public static boolean isBoundToEnum(String listCode) {

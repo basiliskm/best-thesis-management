@@ -35,6 +35,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -55,18 +56,34 @@ class AuthRestControllerTest {
     private static final String VALID_REGISTRATION = """
             {"username": "maria", "email": "maria@example.com", "password": "Secret#123",
              "confirmPassword": "Secret#123", "firstname": "Maria", "lastname": "Papadopoulou",
-             "employmentStatusId": 1, "jobCategoryIds": [12, 3], "verificationToken": "token-from-the-email-step"}
+             "employmentStatusId": 1, "jobCategoryIds": [12, 3], "birthDate": "1990-05-01", "cityId": 60,
+             "technologies": [{"technologyId": 90, "level": 9}], "verificationToken": "token-from-the-email-step"}
             """;
 
     private static final String VALID_SIGNUP = """
             {"username": "maria", "email": "maria@example.com", "firstname": "Maria", "lastname": "Papadopoulou",
-             "employmentStatusId": 1, "jobCategoryIds": [12], "language": "el"}
+             "employmentStatusId": 1, "jobCategoryIds": [12], "birthDate": "1990-05-01", "cityId": 60,
+             "technologies": [{"technologyId": 90, "level": 6}], "language": "el"}
             """;
 
     private static final UUID VERIFICATION_ID = UUID.fromString("0b7e4f3a-0000-4000-8000-000000000009");
 
     private static final UserReadOnlyDTO MARIA = new UserReadOnlyDTO("8f6c1c1e-0000-4000-8000-000000000001",
-            "maria", "maria@example.com", "Maria", "Papadopoulou", "CANDIDATE", false, true, "EMP_FULL_TIME", List.of("CAT_BACKEND"), null, null);
+            "maria", "maria@example.com", "Maria", "Papadopoulou", "CANDIDATE", false, true, "EMP_FULL_TIME", List.of("CAT_BACKEND"),
+            null, null, List.of(), null, null);
+
+    @Test
+    void aSignupWithoutBirthDateCityOrTechnologyIs400() throws Exception {
+        for (String missing : List.of(
+                VALID_SIGNUP.replace("\"birthDate\": \"1990-05-01\", ", ""),
+                VALID_SIGNUP.replace("\"cityId\": 60,", ""),
+                VALID_SIGNUP.replace("[{\"technologyId\": 90, \"level\": 6}]", "[]"),
+                VALID_SIGNUP.replace("\"1990-05-01\"", "\"2999-01-01\""))) {
+            mockMvc.perform(post("/api/auth/register/code").contentType(MediaType.APPLICATION_JSON).content(missing))
+                    .andExpect(status().isBadRequest());
+        }
+        verifyNoInteractions(userService);
+    }
 
     @Test
     void registerReturns201AndTheNewCandidate() throws Exception {

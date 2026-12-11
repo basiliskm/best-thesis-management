@@ -20,13 +20,18 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.Period;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -72,7 +77,15 @@ public class User extends AbstractEntity implements UserDetails {
     @BatchSize(size = 50)
     private Set<UserJobCategory> jobCategories = new HashSet<>();
 
+    @Getter(AccessLevel.NONE)
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    @BatchSize(size = 50)
+    private Set<UserTechnology> technologies = new HashSet<>();
+
     public static final int MAX_JOB_CATEGORIES = 3;
+    public static final int MAX_TECHNOLOGIES = 20;
+    public static final int MIN_AGE = 18;
+    public static final int MAX_AGE = 100;
 
     public User(String username, String email, String passwordHash, String firstname, String lastname, Role role) {
         this.firstname = firstname.strip();
@@ -170,6 +183,63 @@ public class User extends AbstractEntity implements UserDetails {
     public String getFullName() {
         return firstname + " " + lastname;
     }
+
+    public LocalDate getBirthDate() {
+        return details == null ? null : details.getBirthDate();
+    }
+
+    public CodeListValue getCity() {
+        return details == null ? null : details.getCity();
+    }
+
+    public static boolean isOfAllowedAge(LocalDate birthDate, LocalDate today) {
+        if (birthDate == null || birthDate.isAfter(today)) {
+            return false;
+        }
+        int age = Period.between(birthDate, today).getYears();
+        return age >= MIN_AGE && age <= MAX_AGE;
+    }
+
+    public void changePersonalDetails(LocalDate birthDate, CodeListValue city) {
+        details.changePersonalDetails(birthDate, city);
+    }
+
+    public List<UserTechnology> getTechnologies() {
+        return technologies.stream()
+                .sorted(Comparator.comparing(UserTechnology::getTechnology, BY_DISPLAY_ORDER))
+                .toList();
+    }
+
+    public void changeTechnologies(List<TechnologySkill> skills) {
+        Map<CodeListValue, Integer> wanted = new LinkedHashMap<>();
+        for (TechnologySkill skill : skills) {
+            if (!skill.technology().belongsTo(CodeLists.TECHNOLOGY)) {
+                throw new IllegalArgumentException(skill.technology().getUcode() + " is not a value of list "
+                        + CodeLists.TECHNOLOGY);
+            }
+            if (skill.level() == null) {
+                throw new IllegalArgumentException("Every technology of a candidate has a level");
+            }
+            wanted.put(skill.technology(), skill.level());
+        }
+        if (wanted.size() > MAX_TECHNOLOGIES) {
+            throw new IllegalArgumentException("A candidate has at most " + MAX_TECHNOLOGIES + " technologies");
+        }
+        technologies.removeIf(existing -> !wanted.containsKey(existing.getTechnology()));
+        Map<CodeListValue, UserTechnology> kept = new HashMap<>();
+        technologies.forEach(existing -> kept.put(existing.getTechnology(), existing));
+        wanted.forEach((technology, level) -> {
+            UserTechnology existing = kept.get(technology);
+            if (existing == null) {
+                technologies.add(new UserTechnology(this, technology, level));
+            } else if (!Objects.equals(existing.getLevel(), level)) {
+                existing.changeLevel(level);
+            }
+        });
+    }
+
+    private static final Comparator<CodeListValue> BY_DISPLAY_ORDER =
+            Comparator.comparingInt(CodeListValue::getDisplayOrder).thenComparing(CodeListValue::getUcode);
 
     public void changeProfile(CodeListValue employmentStatus, List<CodeListValue> categories) {
         Set<CodeListValue> wanted = new LinkedHashSet<>(categories);

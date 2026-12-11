@@ -12,7 +12,7 @@ import { LookupService } from '../../shared/services/lookup.service';
 import { CompanyFormPage } from './company-form';
 
 const value = (id: number, ucode: string, description: string): CodeListValue => ({
-  id, ucode, description, descriptionEl: null, icon: null, mapX: null, mapY: null,
+  id, ucode, description, descriptionEl: null, icon: null, mapX: null, mapY: null, groupId: null,
 });
 const CITIES = [value(31, 'CITY_ATHENS', 'Athens'), value(32, 'CITY_PATRAS', 'Patras')];
 const SIZES = [value(41, 'SIZE_11_50', '11-50 employees')];
@@ -22,7 +22,7 @@ const OLD_SECTOR = value(59, 'SEC_OLD', 'Old sector');
 const PROFILE: CompanyProfile = {
   id: 7, name: 'Orbit Labs', description: null, mission: null, website: null, email: null, phone: null, address: null,
   vatNumber: '094014201', city: CITIES[0], size: null, sectors: [OLD_SECTOR], offices: [], approval: 'PENDING',
-  editable: true, openJobs: [], logo: null,
+  editable: true, openJobs: [], logo: null, technologies: [],
 };
 
 describe('CompanyFormPage', () => {

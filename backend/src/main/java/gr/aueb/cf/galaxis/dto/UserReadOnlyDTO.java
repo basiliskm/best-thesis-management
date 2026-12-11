@@ -1,5 +1,6 @@
 package gr.aueb.cf.galaxis.dto;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public record UserReadOnlyDTO(
@@ -13,6 +14,9 @@ public record UserReadOnlyDTO(
         boolean active,
         String employmentStatus,
         List<String> jobCategories,
+        LocalDate birthDate,
+        String city,
+        List<TechnologySkillDTO> technologies,
         UserCompanyDTO company,
         String avatar
 ) {

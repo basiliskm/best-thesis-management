@@ -1,4 +1,5 @@
 import { ApplicationStatus } from './application';
+import { TechnologyPick, TechnologySkill } from './technology';
 import { UserSummary } from './user';
 
 export type WorkMode = 'ON_SITE' | 'HYBRID' | 'REMOTE';
@@ -29,12 +30,14 @@ export interface Job {
   managedByYou: boolean;
   createdBy: UserSummary | null;
   createdAt: string;
+  technologies: TechnologySkill[];
   myApplication: { uuid: string; status: ApplicationStatus } | null;
 }
 
 export interface JobFilters {
   q?: string;
   categoryId?: number[];
+  technologyId?: number[];
   workMode?: WorkMode;
   employmentType?: EmploymentType;
   location?: string;
@@ -52,4 +55,5 @@ export interface JobForm {
   salaryMax: number | null;
   openings: number;
   applicationDeadline: string | null;
+  technologies: TechnologyPick[];
 }
