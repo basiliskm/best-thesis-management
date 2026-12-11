@@ -1,0 +1,190 @@
+<div class="salary-page">
+  <header class="mb-4">
+    <h1 class="h3 mb-1">{{ 'salaryCalc.title' | t }}</h1>
+    <p class="text-body-secondary mb-0">{{ 'salaryCalc.lead' | t }}</p>
+  </header>
+
+  @if (unavailable()) {
+    <div class="alert alert-warning" role="status">{{ 'salaryCalc.unavailable' | t }}</div>
+  } @else {
+    <div class="row g-4">
+      <!-- τα στοιχεία -->
+      <div class="col-lg-5">
+        <form class="card salary-form" [formGroup]="form" (submit)="$event.preventDefault()">
+          <div class="card-body">
+            <div class="btn-group w-100 mb-3" role="group" [attr.aria-label]="'salaryCalc.direction' | t">
+              <input type="radio" class="btn-check" id="basisGross" value="GROSS" formControlName="basis" />
+              <label class="btn btn-outline-primary" for="basisGross">{{ 'salaryCalc.grossToNet' | t }}</label>
+              <input type="radio" class="btn-check" id="basisNet" value="NET" formControlName="basis" />
+              <label class="btn btn-outline-primary" for="basisNet">{{ 'salaryCalc.netToGross' | t }}</label>
+            </div>
+
+            <label class="form-label" for="amount">
+              {{ (form.controls.basis.value === 'GROSS' ? 'salaryCalc.grossAmount' : 'salaryCalc.netAmount') | t }}
+            </label>
+            <div class="input-group mb-2">
+              <input id="amount" type="number" min="1" step="50" class="form-control form-control-lg" formControlName="amount"
+                     [class.is-invalid]="form.controls.amount.invalid" />
+              <span class="input-group-text">€</span>
+            </div>
+            <div class="btn-group btn-group-sm mb-3" role="group" [attr.aria-label]="'salaryCalc.period' | t">
+              <input type="radio" class="btn-check" id="periodMonth" value="MONTHLY" formControlName="period" />
+              <label class="btn btn-outline-secondary" for="periodMonth">{{ 'salaryCalc.perPayment' | t }}</label>
+              <input type="radio" class="btn-check" id="periodYear" value="ANNUAL" formControlName="period" />
+              <label class="btn btn-outline-secondary" for="periodYear">{{ 'salaryCalc.perYear' | t }}</label>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-sm-4">
+                <label class="form-label" for="payments">{{ 'salaryCalc.payments' | t }}</label>
+                <select id="payments" class="form-select" formControlName="payments">
+                  <option [ngValue]="14">14</option>
+                  <option [ngValue]="12">12</option>
+                </select>
+              </div>
+              <div class="col-sm-4">
+                <label class="form-label" for="children">{{ 'salaryCalc.children' | t }}</label>
+                <select id="children" class="form-select" formControlName="children">
+                  @for (n of childOptions; track n) {
+                    <option [ngValue]="n">{{ n }}</option>
+                  }
+                </select>
+              </div>
+              <div class="col-sm-4">
+                <label class="form-label" for="age">{{ 'salaryCalc.age' | t }}</label>
+                <input id="age" type="number" min="15" max="100" class="form-control" formControlName="age"
+                       [class.is-invalid]="form.controls.age.invalid" />
+              </div>
+            </div>
+            <div class="form-text mt-2">{{ 'salaryCalc.paymentsHint' | t }}</div>
+          </div>
+        </form>
+      </div>
+
+      <!-- το αποτέλεσμα -->
+      <div class="col-lg-7">
+        @if (errorMessage(); as message) {
+          <div class="alert alert-danger" role="alert">{{ message }}</div>
+        }
+        @if (result(); as r) {
+          <div class="card result-card" [class.stale]="calculating()" aria-live="polite">
+            <div class="card-body">
+              <div class="headline">
+                @if (form.controls.basis.value === 'GROSS') {
+                  <div>
+                    <div class="label">{{ 'salaryCalc.netPerPayment' | t }}</div>
+                    <div class="figure">{{ money(r.netPerPayment) }}</div>
+                  </div>
+                  <div>
+                    <div class="label">{{ 'salaryCalc.netPerYear' | t }}</div>
+                    <div class="figure small-figure">{{ money(r.netAnnual) }}</div>
+                  </div>
+                } @else {
+                  <div>
+                    <div class="label">{{ 'salaryCalc.grossPerPayment' | t }}</div>
+                    <div class="figure">{{ money(r.grossPerPayment) }}</div>
+                  </div>
+                  <div>
+                    <div class="label">{{ 'salaryCalc.grossPerYear' | t }}</div>
+                    <div class="figure small-figure">{{ money(r.grossAnnual) }}</div>
+                  </div>
+                }
+              </div>
+
+              @if (shares(); as s) {
+                <div class="share-bar mt-3" role="img"
+                     [attr.aria-label]="'salaryCalc.shareLabel' | t: { net: s.net, contributions: s.contributions, tax: s.tax }">
+                  <span class="share net" [style.width.%]="s.net"></span>
+                  <span class="share contributions" [style.width.%]="s.contributions"></span>
+                  <span class="share tax" [style.width.%]="s.tax"></span>
+                </div>
+                <div class="share-legend small mt-2">
+                  <span><i class="dot net"></i>{{ 'salaryCalc.net' | t }} {{ s.net }}%</span>
+                  <span><i class="dot contributions"></i>{{ 'salaryCalc.contributions' | t }} {{ s.contributions }}%</span>
+                  <span><i class="dot tax"></i>{{ 'salaryCalc.tax' | t }} {{ s.tax }}%</span>
+                </div>
+              }
+
+              <table class="table table-sm breakdown mt-4 mb-0">
+                <caption class="visually-hidden">{{ 'salaryCalc.breakdown' | t }}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{{ 'salaryCalc.breakdown' | t }}</th>
+                    <th scope="col" class="text-end">{{ 'salaryCalc.perYear' | t }}</th>
+                    <th scope="col" class="text-end">{{ 'salaryCalc.perPaymentShort' | t: { count: r.payments } }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">{{ 'salaryCalc.gross' | t }}</th>
+                    <td class="text-end">{{ money(r.grossAnnual) }}</td>
+                    <td class="text-end">{{ money(r.grossPerPayment) }}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">{{ 'salaryCalc.employeeContributions' | t: { pct: r.employeePct } }}</th>
+                    <td class="text-end">− {{ money(r.employeeContributions) }}</td>
+                    <td class="text-end">− {{ money(r.employeeContributions / r.payments) }}</td>
+                  </tr>
+                  <tr class="subtotal">
+                    <th scope="row">{{ 'salaryCalc.taxable' | t }}</th>
+                    <td class="text-end">{{ money(r.taxableIncome) }}</td>
+                    <td></td>
+                  </tr>
+                  @for (b of r.brackets; track $index) {
+                    <tr class="bracket" [class.unused]="b.taxed === 0">
+                      <th scope="row">{{ bracketLabel(b.from, b.upTo) }} · {{ b.ratePct }}%</th>
+                      <td class="text-end">{{ money(b.tax) }}</td>
+                      <td></td>
+                    </tr>
+                  }
+                  <tr>
+                    <th scope="row">{{ 'salaryCalc.taxReduction' | t }}</th>
+                    <td class="text-end">− {{ money(r.taxReduction) }}</td>
+                    <td></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">{{ 'salaryCalc.incomeTax' | t }}</th>
+                    <td class="text-end">− {{ money(r.incomeTax) }}</td>
+                    <td class="text-end">− {{ money(r.incomeTax / r.payments) }}</td>
+                  </tr>
+                  <tr class="total">
+                    <th scope="row">{{ 'salaryCalc.net' | t }}</th>
+                    <td class="text-end">{{ money(r.netAnnual) }}</td>
+                    <td class="text-end">{{ money(r.netPerPayment) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <h2 class="h6 mt-4 mb-2">{{ 'salaryCalc.employerTitle' | t }}</h2>
+              <dl class="row employer mb-0">
+                <dt class="col-7">{{ 'salaryCalc.employerContributions' | t: { pct: r.employerPct } }}</dt>
+                <dd class="col-5 text-end">{{ money(r.employerContributions) }}</dd>
+                <dt class="col-7">{{ 'salaryCalc.employerCost' | t }}</dt>
+                <dd class="col-5 text-end fw-semibold">{{ money(r.employerCost) }}</dd>
+              </dl>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- από πού είναι οι συντελεστές -->
+  <footer class="sources small text-body-secondary mt-4">
+    @if (rates(); as rates) {
+      <p class="mb-1">
+        <span class="material-symbols-outlined" aria-hidden="true">verified</span>
+        {{ 'salaryCalc.ratesOf' | t: { year: rates.taxYear } }}
+        @if (rates.checkedOn) { · {{ 'salaryCalc.checkedOn' | t: { date: (rates.checkedOn | gxDate) } }} }
+        @if (rates.sourceUrl) {
+          · <a [href]="rates.sourceUrl" target="_blank" rel="noopener">{{ 'salaryCalc.source' | t }}</a>
+        }
+      </p>
+    }
+    <p class="mb-0">
+      {{ 'salaryCalc.disclaimer' | t }}
+      <a [href]="aadeUrl" target="_blank" rel="noopener">ΑΑΔΕ</a> ·
+      <a [href]="efkaUrl" target="_blank" rel="noopener">e-ΕΦΚΑ</a>
+    </p>
+  </footer>
+</div>

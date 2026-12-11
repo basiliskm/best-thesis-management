@@ -74,11 +74,12 @@ export class I18nService {
     return withTime ? `${date} ${part('hour')}:${part('minute')}` : date;
   }
 
-  money(amount: number): string {
+  money(amount: number, decimals = 0): string {
     return new Intl.NumberFormat(this.locale(), {
       style: 'currency',
       currency: 'EUR',
-      maximumFractionDigits: 0,
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
     }).format(amount);
   }
 

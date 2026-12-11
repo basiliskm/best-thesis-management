@@ -6,8 +6,8 @@
       <span class="brand-tagline d-none d-xl-inline">{{ 'app.tagline' | t }}</span>
     </a>
 
-    @if (auth.loggedIn()) {
-      <ul class="navbar-nav me-auto">
+    <ul class="navbar-nav me-auto">
+      @if (auth.loggedIn()) {
         <li class="nav-item">
           <a class="nav-link" routerLink="/jobs" routerLinkActive="active">{{ 'nav.jobs' | t }}</a>
         </li>
@@ -31,8 +31,11 @@
             <a class="nav-link" routerLink="/admin" routerLinkActive="active">{{ 'nav.admin' | t }}</a>
           </li>
         }
-      </ul>
-    }
+      }
+      <li class="nav-item">
+        <a class="nav-link" routerLink="/salary" routerLinkActive="active">{{ 'nav.salary' | t }}</a>
+      </li>
+    </ul>
 
     <div class="d-flex align-items-center gap-3 ms-auto">
       <div class="d-flex align-items-center gap-2">

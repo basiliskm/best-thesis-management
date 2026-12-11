@@ -140,7 +140,11 @@ class IdentityFlowIntegrationTest {
         @Bean
         @Primary
         RecordingMailSender recordingMailSender() {
-            return new RecordingMailSender();
+            RecordingMailSender sender = new RecordingMailSender();
+            // Χωρίς mail.from το Message-ID ψάχνει το πλήρες όνομα του υπολογιστή στο DNS· με αργό DNS αυτό
+            // παίρνει ~10" και το email δεν προλαβαίνει την αναμονή του test.
+            sender.getJavaMailProperties().setProperty("mail.from", "no-reply@galaxis.local");
+            return sender;
         }
     }
 

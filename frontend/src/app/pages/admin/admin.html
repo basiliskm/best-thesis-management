@@ -25,6 +25,12 @@
       {{ 'codeLists.title' | t }}
     </button>
   </li>
+  <li class="nav-item" role="presentation">
+    <button type="button" class="nav-link" role="tab" [class.active]="tab() === 'salary'"
+            [attr.aria-selected]="tab() === 'salary'" (click)="show('salary')">
+      {{ 'admin.salary' | t }}
+    </button>
+  </li>
 </ul>
 
 @if (notice(); as notice) {
@@ -295,5 +301,9 @@
   @case ('lists') {
     <!-- λίστες τιμών -->
     <app-code-lists />
+  }
+  @case ('salary') {
+    <!-- συντελεστές του υπολογιστή μισθού -->
+    <app-salary-rates />
   }
 }

@@ -20,6 +20,9 @@ import { TechnologyBadges } from '../../components/technology-badges/technology-
 import { Page } from '../../shared/interfaces/page';
 import { ApplicationService } from '../../shared/services/application.service';
 import { JobService } from '../../shared/services/job.service';
+import { SalaryService } from '../../shared/services/salary.service';
+import { SalaryNet } from '../../shared/interfaces/salary';
+import { NetSalary } from '../../components/net-salary/net-salary';
 import { todayInGreece } from '../../shared/today';
 
 export const MAX_CV_BYTES = 5 * 1024 * 1024;
@@ -37,7 +40,7 @@ export function cvProblem(file: File | null): MessageKey | null {
 
 @Component({
   selector: 'app-job-detail',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, LocalDatePipe, TechnologyBadges],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, LocalDatePipe, TechnologyBadges, NetSalary],
   templateUrl: './job-detail.html',
   styleUrl: './job-detail.css',
 })
@@ -51,6 +54,8 @@ export class JobDetail {
   readonly uuid = input.required<string>();
 
   readonly job = signal<Job | null>(null);
+  readonly nets = signal<SalaryNet[]>([]);
+  private readonly salaryService = inject(SalaryService);
   readonly loading = signal(true);
   private readonly error = signal<unknown>(null);
   readonly errorMessage = computed(() => (this.error() ? apiErrorMessage(this.error(), this.i18n) : null));
@@ -187,6 +192,9 @@ export class JobDetail {
       next: (job) => {
         this.job.set(job);
         this.loading.set(false);
+        this.salaryService
+          .estimateNet([job.salaryMin, job.salaryMax])
+          .subscribe({ next: (nets) => this.nets.set(nets), error: () => this.nets.set([]) });
         if (job.managedByYou) {
           this.applicationService.getStats(uuid).subscribe((stats) => this.stats.set(stats));
           this.loadApplications(uuid);

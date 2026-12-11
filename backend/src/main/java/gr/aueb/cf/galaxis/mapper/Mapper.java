@@ -17,6 +17,14 @@ import gr.aueb.cf.galaxis.dto.UserReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.UserSummaryDTO;
 import gr.aueb.cf.galaxis.dto.UserCompanyDTO;
 import gr.aueb.cf.galaxis.dto.CompanyRecruiterDTO;
+import gr.aueb.cf.galaxis.dto.SalaryCalculationDTO;
+import gr.aueb.cf.galaxis.dto.SalaryRateYearDTO;
+import gr.aueb.cf.galaxis.dto.SalaryTaxBracketDTO;
+import gr.aueb.cf.galaxis.dto.SalaryTaxReductionDTO;
+import gr.aueb.cf.galaxis.model.SalaryCalculation;
+import gr.aueb.cf.galaxis.model.SalaryRateYear;
+import gr.aueb.cf.galaxis.model.SalaryTaxBracket;
+import gr.aueb.cf.galaxis.model.SalaryTaxReduction;
 import gr.aueb.cf.galaxis.model.RecruiterProfile;
 import gr.aueb.cf.galaxis.model.Application;
 import gr.aueb.cf.galaxis.model.ApplicationAction;
@@ -33,6 +41,7 @@ import gr.aueb.cf.galaxis.service.FileStorageService;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 
 @Component
@@ -213,4 +222,52 @@ public class Mapper {
                 mapToUserSummaryDTO(interview.getScheduledBy()));
     }
 
+    // Οι κλίμακες με τη σειρά που τις διαβάζει ο άνθρωπος: γενική πρώτα, μετά οι νέοι, ανά παιδιά και όριο.
+    public SalaryRateYearDTO mapToSalaryRateYearDTO(SalaryRateYear year) {
+        return new SalaryRateYearDTO(
+                year.getTaxYear(),
+                year.getEmployeePct(),
+                year.getEmployerPct(),
+                year.getContributionCeiling(),
+                year.getSourceUrl(),
+                year.getCheckedOn(),
+                year.isActive(),
+                year.getBrackets().stream()
+                        .sorted(Comparator.comparing(SalaryTaxBracket::getMaxAge,
+                                        Comparator.nullsFirst(Comparator.naturalOrder()))
+                                .thenComparingInt(SalaryTaxBracket::getChildren)
+                                .thenComparing(SalaryTaxBracket::getUpTo,
+                                        Comparator.nullsLast(Comparator.naturalOrder())))
+                        .map(b -> new SalaryTaxBracketDTO(b.getMaxAge(), b.getChildren(), b.getUpTo(), b.getRatePct()))
+                        .toList(),
+                year.getReductions().stream()
+                        .sorted(Comparator.comparingInt(SalaryTaxReduction::getChildren))
+                        .map(r -> new SalaryTaxReductionDTO(r.getChildren(), r.getAmount(), r.getPhaseOutFrom(),
+                                r.getPhaseOutPer1000()))
+                        .toList());
+    }
+
+    public SalaryCalculationDTO mapToSalaryCalculationDTO(SalaryRateYear year, SalaryCalculation result) {
+        return new SalaryCalculationDTO(
+                year.getTaxYear(),
+                year.getSourceUrl(),
+                year.getCheckedOn(),
+                year.getEmployeePct(),
+                year.getEmployerPct(),
+                result.payments(),
+                result.grossAnnual(),
+                result.grossPerPayment(),
+                result.employeeContributions(),
+                result.taxableIncome(),
+                result.brackets().stream()
+                        .map(b -> new SalaryCalculationDTO.Bracket(b.from(), b.upTo(), b.ratePct(), b.taxed(), b.tax()))
+                        .toList(),
+                result.taxBeforeReduction(),
+                result.taxReduction(),
+                result.incomeTax(),
+                result.netAnnual(),
+                result.netPerPayment(),
+                result.employerContributions(),
+                result.employerCost());
+    }
 }

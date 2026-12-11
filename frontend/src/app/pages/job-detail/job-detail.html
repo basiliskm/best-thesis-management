@@ -29,7 +29,10 @@
             <dd class="col-sm-8">{{ 'employment.' + job.employmentType | t }}</dd>
             @if (i18n.salary(job.salaryMin, job.salaryMax); as salary) {
               <dt class="col-sm-4">{{ 'job.salary' | t }}</dt>
-              <dd class="col-sm-8">{{ salary }}</dd>
+              <dd class="col-sm-8">
+                {{ salary }}
+                <app-net-salary class="d-block" [min]="job.salaryMin" [max]="job.salaryMax" [nets]="nets()" />
+              </dd>
             }
             <dt class="col-sm-4">{{ 'job.openings' | t }}</dt>
             <dd class="col-sm-8">{{ job.openings }}</dd>

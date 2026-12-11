@@ -1,0 +1,35 @@
+.year-list .badge {
+  font-weight: 500;
+}
+
+.rates-table input {
+  min-width: 6rem;
+}
+
+.rates-table tr.scale-start:not(:first-child) td {
+  border-top: 2px solid var(--gx-line);
+}
+
+.icon-btn {
+  padding: 0.125rem 0.25rem;
+}
+
+.icon-btn .material-symbols-outlined {
+  font-size: 1.15rem;
+  vertical-align: middle;
+}
+
+.btn .material-symbols-outlined {
+  font-size: 1rem;
+  vertical-align: -0.2em;
+}
+
+.year-active {
+  background: var(--gx-tone-green-bg);
+  color: var(--gx-tone-green-fg);
+}
+
+.year-inactive {
+  background: var(--gx-tone-gray-bg);
+  color: var(--gx-tone-gray-fg);
+}

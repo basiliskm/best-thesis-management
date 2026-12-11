@@ -45,8 +45,10 @@ public class SecurityConfiguration {
                                 "/api/auth/password-reset/code").permitAll()
                         .requestMatchers("/api/code-lists", "/api/code-lists/*/values", "/api/code-lists/*/values/**",
                                 "/api/code-lists/*/order").hasRole("ADMIN")
+                        .requestMatchers("/api/salary/years", "/api/salary/years/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/categories", "/api/companies", "/api/companies/*",
-                                "/api/code-lists/*", "/api/images/*")
+                                "/api/code-lists/*", "/api/images/*", "/api/salary/rates", "/api/salary/calculate",
+                                "/api/salary/net")
                                 .permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/api/users/**").hasRole("ADMIN")

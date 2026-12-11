@@ -127,6 +127,8 @@ Access is checked at two levels:
 | `GET /api/applications/{uuid}` (history, interviews, the actions available to you), `GET /api/applications/{uuid}/cv` | the candidate, or recruiters of the company |
 | `POST /api/applications/{uuid}/screen`, `/interviews`, `/offer`, `/reject` | recruiters of the company |
 | `POST /api/applications/{uuid}/withdraw`, `/accept-offer`, `/decline-offer` | the candidate of the application |
+| `GET /api/salary/rates`, `GET /api/salary/calculate` (gross ↔ net, per salary or per year, 12 or 14 salaries, children, age), `GET /api/salary/net` (`?gross=`, the "≈ net" of the job postings) | everyone, without login |
+| `GET`, `POST /api/salary/years`, `GET`, `PUT /api/salary/years/{taxYear}`, `PUT` / `DELETE /api/salary/years/{taxYear}/active` (the tax scale and contributions of each year) | admins |
 
 The action endpoints take an optional JSON body `{"comment": "..."}`, which goes into the application's history. A rejection needs a comment, because the candidate sees it.
 
@@ -182,8 +184,9 @@ A posting or application that someone may not see returns **404**, not 403, so i
 | `/applications/mine` | candidate | my applications and where each one stands |
 | `/applications/:uuid` | candidate, recruiter | the application: history, interviews, CV, and only the actions the server says are allowed now |
 | `/account` | logged in | my account: photo, name, a candidate's employment status, specialties, date of birth, city and technologies, email (with a code to the new address) and password |
+| `/salary` | everyone | the salary calculator: gross to net and back, with the breakdown of contributions and tax and the cost to the employer. Job postings show "≈ net per month" with a link here |
 | `/companies/:id`, `/companies/:id/edit` | everyone / its employers and admins | the company page: description, mission, size, sectors, head office and offices, contact details and open jobs; and its editing |
-| `/admin` | admin | accounts per role and by search, with the administrator right and activate / deactivate as icon actions (never your own), new recruiters for a company, companies and categories. No applications: admins manage accounts, not hiring |
+| `/admin` | admin | accounts per role and by search, with the administrator right and activate / deactivate as icon actions (never your own), new recruiters for a company, companies and categories, and the rates of the salary calculator per year (a year is used only once the admin activates it, with its source and check date). No applications: admins manage accounts, not hiring |
 
 - **The buttons come from the server.** Every application carries `availableActions` for the side asking. The screen never repeats the state machine, so it cannot offer a move the backend would refuse.
 - **The token stays on our API.** The interceptor adds it only to requests for `/api`. A `401` with a token means the session ended: the user is logged out and sent to the login page, then back to the page where they were.
@@ -251,7 +254,7 @@ The repository tests start a real MySQL with Testcontainers. Without Docker they
 
 ## Postman
 
-[postman/](postman/) holds a collection of 108 requests that walks through the whole API in order: the admin creates a company and a recruiter, a candidate signs up with the code from the email, the recruiter publishes a job, the candidate applies with [sample-cv.pdf](postman/sample-cv.pdf), and the application goes through screening, an interview and an offer until the job is filled. Then a folder checks what each role may not do (401, 403, 404), and the last two log out and set a new password. The last folders edit the value lists, sign up an employer who becomes the Head of HR of the new company and adds a recruiter, edit that company's page with a logo ([sample-logo.png](postman/sample-logo.png)), change the employer's own account, and let the admin find the employer and give and take back the administrator right. The email codes are read from Mailpit, so it must be running (`docker compose up -d`).
+[postman/](postman/) holds a collection of 116 requests that walks through the whole API in order: the admin creates a company and a recruiter, a candidate signs up with the code from the email, the recruiter publishes a job, the candidate applies with [sample-cv.pdf](postman/sample-cv.pdf), and the application goes through screening, an interview and an offer until the job is filled. Then a folder checks what each role may not do (401, 403, 404), and the last two log out and set a new password. The last folders edit the value lists, sign up an employer who becomes the Head of HR of the new company and adds a recruiter, edit that company's page with a logo ([sample-logo.png](postman/sample-logo.png)), change the employer's own account, and let the admin find the employer and give and take back the administrator right. The last folder uses the salary calculator without login and checks who may see and change its rates. The email codes are read from Mailpit, so it must be running (`docker compose up -d`).
 
 1. Import `GalAxis.postman_collection.json` and `GalAxis.local.postman_environment.json`, and choose the **GalAxis local** environment.
 2. The environment already holds the standing admin (`admin@galaxis.local`, `Admin12345!`). With `STANDING_USERS=false`, set `adminEmail` and `adminPassword` to `ADMIN_EMAIL` and `ADMIN_PASSWORD` of `.env`.

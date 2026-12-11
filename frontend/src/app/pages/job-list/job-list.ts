@@ -14,11 +14,14 @@ import { TechnologyBadges } from '../../components/technology-badges/technology-
 import { EMPLOYMENT_TYPES, EmploymentType, Job, JobFilters, WORK_MODES, WorkMode } from '../../shared/interfaces/job';
 import { Page } from '../../shared/interfaces/page';
 import { JobService } from '../../shared/services/job.service';
+import { SalaryService } from '../../shared/services/salary.service';
+import { SalaryNet } from '../../shared/interfaces/salary';
+import { NetSalary } from '../../components/net-salary/net-salary';
 import { LookupService } from '../../shared/services/lookup.service';
 
 @Component({
   selector: 'app-job-list',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, LocalDatePipe, TechnologyBadges],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, LocalDatePipe, TechnologyBadges, NetSalary],
   templateUrl: './job-list.html',
   styleUrl: './job-list.css',
 })
@@ -57,6 +60,8 @@ export class JobList {
   );
   readonly myTechnologyIds = computed(() => (this.auth.user()?.technologies ?? []).map((skill) => skill.technology.id));
   readonly results = signal<Page<Job> | null>(null);
+  readonly nets = signal<SalaryNet[]>([]);
+  private readonly salaryService = inject(SalaryService);
   readonly loading = signal(true);
   private readonly error = signal<unknown>(null);
   readonly errorMessage = computed(() => (this.error() ? apiErrorMessage(this.error(), this.i18n) : null));
@@ -183,6 +188,9 @@ export class JobList {
       next: (page) => {
         this.results.set(page);
         this.loading.set(false);
+        this.salaryService
+          .estimateNet(page.content.flatMap((job) => [job.salaryMin, job.salaryMax]))
+          .subscribe({ next: (nets) => this.nets.set(nets), error: () => this.nets.set([]) });
       },
       error: (error: unknown) => {
         this.error.set(error);

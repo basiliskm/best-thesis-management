@@ -1,0 +1,125 @@
+.salary-page {
+  max-width: 64rem;
+  margin: 0 auto;
+}
+
+.salary-form .btn-group > .btn {
+  flex: 1 1 0;
+}
+
+.result-card {
+  transition: opacity 0.2s ease;
+}
+
+.result-card.stale {
+  opacity: 0.6;
+}
+
+.headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem 2.5rem;
+}
+
+.headline .label {
+  color: var(--gx-muted);
+  font-size: 0.85rem;
+}
+
+.headline .figure {
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  font-weight: 700;
+  color: var(--gx-primary);
+  line-height: 1.1;
+}
+
+.headline .small-figure {
+  font-size: 1.35rem;
+  color: var(--gx-ink);
+}
+
+.share-bar {
+  display: flex;
+  height: 0.75rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--gx-line-soft);
+}
+
+.share,
+.dot {
+  background: var(--gx-tone-gray-fg);
+}
+
+.share.net,
+.dot.net {
+  background: var(--gx-tone-green-fg);
+}
+
+.share.contributions,
+.dot.contributions {
+  background: var(--gx-tone-blue-fg);
+}
+
+.share.tax,
+.dot.tax {
+  background: var(--gx-tone-amber-fg);
+}
+
+.share-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  color: var(--gx-muted);
+}
+
+.dot {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  margin-right: 0.35rem;
+}
+
+.breakdown th[scope='row'] {
+  font-weight: 400;
+}
+
+.breakdown .bracket th {
+  padding-left: 1.25rem;
+  color: var(--gx-muted);
+  font-size: 0.875rem;
+}
+
+.breakdown .bracket.unused {
+  opacity: 0.5;
+}
+
+.breakdown .subtotal th,
+.breakdown .subtotal td {
+  font-weight: 600;
+}
+
+.breakdown .total th,
+.breakdown .total td {
+  font-weight: 700;
+  color: var(--gx-primary);
+  border-top: 2px solid var(--gx-line);
+}
+
+.employer dt {
+  font-weight: 400;
+}
+
+.sources .material-symbols-outlined {
+  font-size: 1rem;
+  vertical-align: -0.2em;
+  color: var(--gx-tone-green-fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result-card {
+    transition: none;
+  }
+}

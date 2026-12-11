@@ -5266,6 +5266,378 @@
           }
         }
       ]
+    },
+    {
+      "name": "13. Salary calculator",
+      "description": "Gross to net for everyone, without login, with the rates of the active tax year. The admin keeps the rates of every year; a new year stays inactive until someone checks it, fills in the source and the date, and activates it.",
+      "item": [
+        {
+          "name": "Net estimate for two gross salaries (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/salary/net?gross=20000&gross=40000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "salary",
+                "net"
+              ],
+              "query": [
+                {
+                  "key": "gross",
+                  "value": "20000"
+                },
+                {
+                  "key": "gross",
+                  "value": "40000"
+                }
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "The \"≈ net per month\" of the job postings: 14 salaries, no children. An empty list while no year is active. GET /api/salary/calculate?amount=1500&basis=GROSS&period=MONTHLY&payments=14&children=0&age=35 gives the whole breakdown, and GET /api/salary/rates the active rates."
+          }
+        },
+        {
+          "name": "A year has 12 or 14 salaries",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error code SalaryInvalidArgument\", () => pm.expect(body.code).to.eql(\"SalaryInvalidArgument\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/salary/calculate?amount=1500&basis=GROSS&period=MONTHLY&payments=13&children=0&age=35",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "salary",
+                "calculate"
+              ],
+              "query": [
+                {
+                  "key": "amount",
+                  "value": "1500"
+                },
+                {
+                  "key": "basis",
+                  "value": "GROSS"
+                },
+                {
+                  "key": "period",
+                  "value": "MONTHLY"
+                },
+                {
+                  "key": "payments",
+                  "value": "13"
+                },
+                {
+                  "key": "children",
+                  "value": "0"
+                },
+                {
+                  "key": "age",
+                  "value": "35"
+                }
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Without login, no rates administration",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/salary/years",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "salary",
+                "years"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "A candidate cannot either",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/salary/years",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "salary",
+                "years"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{candidateToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "The admin lists the years",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/salary/years",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "salary",
+                "years"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "The rates of 2026",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"taxYear is 2026\", () => pm.expect(body.taxYear).to.eql(2026));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/salary/years/2026",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "salary",
+                "years",
+                "2026"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "A year exists once",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error code SalaryRatesAlreadyExists\", () => pm.expect(body.code).to.eql(\"SalaryRatesAlreadyExists\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/salary/years",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "salary",
+                "years"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taxYear\": 2026,\n  \"employeePct\": 13.37,\n  \"employerPct\": 21.79,\n  \"contributionCeiling\": 7761.94,\n  \"brackets\": [\n    {\n      \"maxAge\": null,\n      \"children\": 0,\n      \"upTo\": null,\n      \"ratePct\": 22\n    }\n  ],\n  \"reductions\": [\n    {\n      \"children\": 0,\n      \"amount\": 777,\n      \"phaseOutFrom\": null,\n      \"phaseOutPer1000\": 0\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Every scale ends with a bracket without limit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error code SalaryRatesInvalidArgument\", () => pm.expect(body.code).to.eql(\"SalaryRatesInvalidArgument\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/salary/years",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "salary",
+                "years"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taxYear\": 2100,\n  \"employeePct\": 13.37,\n  \"employerPct\": 21.79,\n  \"contributionCeiling\": 7761.94,\n  \"brackets\": [\n    {\n      \"maxAge\": null,\n      \"children\": 0,\n      \"upTo\": 10000,\n      \"ratePct\": 9\n    }\n  ],\n  \"reductions\": [\n    {\n      \"children\": 0,\n      \"amount\": 777,\n      \"phaseOutFrom\": null,\n      \"phaseOutPer1000\": 0\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Nothing is saved: the year 2100 is only an example of a wrong scale."
+          }
+        }
+      ]
     }
   ],
   "variable": [

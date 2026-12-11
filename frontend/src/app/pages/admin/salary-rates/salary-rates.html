@@ -1,0 +1,185 @@
+<div class="row g-3">
+  <!-- τα έτη -->
+  <div class="col-lg-3">
+    <div class="list-group year-list">
+      @for (year of years(); track year.taxYear) {
+        <button type="button" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+                [class.active]="!creating() && current()?.taxYear === year.taxYear" (click)="select(year.taxYear)">
+          <span>{{ year.taxYear }}</span>
+          @if (year.active) {
+            <span class="badge year-active">{{ 'salaryAdmin.active' | t }}</span>
+          } @else {
+            <span class="badge year-inactive">{{ 'salaryAdmin.inactive' | t }}</span>
+          }
+        </button>
+      }
+      @if (creating()) {
+        <span class="list-group-item active">{{ form.controls.taxYear.value }} · {{ 'salaryAdmin.new' | t }}</span>
+      }
+    </div>
+    <button type="button" class="btn btn-outline-primary btn-sm w-100 mt-2" [disabled]="!current() || working()"
+            (click)="newYear()">
+      <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>
+      {{ 'salaryAdmin.newYear' | t }}
+    </button>
+    <p class="small text-body-secondary mt-3 mb-0">{{ 'salaryAdmin.intro' | t }}</p>
+  </div>
+
+  <!-- οι συντελεστές του έτους -->
+  <div class="col-lg-9">
+    @if (notice(); as notice) {
+      <div class="alert alert-success py-2" role="status">{{ notice.key | t: notice.params }}</div>
+    }
+    @if (errorMessage(); as message) {
+      <div class="alert alert-danger py-2" role="alert">{{ message }}</div>
+    }
+
+    <form class="card" [formGroup]="form" (ngSubmit)="save()">
+      <div class="card-body">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <h2 class="h5 mb-0 me-auto">{{ 'salaryAdmin.ratesOf' | t: { year: form.controls.taxYear.value ?? '' } }}</h2>
+          @if (current(); as year) {
+            @if (year.active) {
+              <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="working()" (click)="setActive(false)">
+                {{ 'salaryAdmin.deactivate' | t }}
+              </button>
+            } @else {
+              <button type="button" class="btn btn-sm btn-success" [disabled]="working() || form.dirty" (click)="setActive(true)">
+                {{ 'salaryAdmin.activate' | t }}
+              </button>
+            }
+          }
+        </div>
+        @if (current() && !current()!.active) {
+          <div class="alert alert-warning py-2 small">{{ 'salaryAdmin.draftHint' | t }}</div>
+        }
+
+        <div class="row g-3">
+          <div class="col-sm-3">
+            <label class="form-label" for="taxYear">{{ 'salaryAdmin.year' | t }}</label>
+            <input id="taxYear" type="number" class="form-control" formControlName="taxYear" [readonly]="!creating()"
+                   [class.is-invalid]="form.controls.taxYear.invalid && form.controls.taxYear.touched" />
+          </div>
+          <div class="col-sm-3">
+            <label class="form-label" for="employeePct">{{ 'salaryAdmin.employeePct' | t }}</label>
+            <input id="employeePct" type="number" step="0.01" class="form-control" formControlName="employeePct"
+                   [class.is-invalid]="form.controls.employeePct.invalid && form.controls.employeePct.touched" />
+          </div>
+          <div class="col-sm-3">
+            <label class="form-label" for="employerPct">{{ 'salaryAdmin.employerPct' | t }}</label>
+            <input id="employerPct" type="number" step="0.01" class="form-control" formControlName="employerPct"
+                   [class.is-invalid]="form.controls.employerPct.invalid && form.controls.employerPct.touched" />
+          </div>
+          <div class="col-sm-3">
+            <label class="form-label" for="contributionCeiling">{{ 'salaryAdmin.ceiling' | t }}</label>
+            <input id="contributionCeiling" type="number" step="0.01" class="form-control" formControlName="contributionCeiling"
+                   [class.is-invalid]="form.controls.contributionCeiling.invalid && form.controls.contributionCeiling.touched" />
+          </div>
+          <div class="col-sm-8">
+            <label class="form-label" for="sourceUrl">{{ 'salaryAdmin.sourceUrl' | t }}</label>
+            <input id="sourceUrl" type="url" class="form-control" formControlName="sourceUrl" placeholder="https://"
+                   [class.is-invalid]="form.controls.sourceUrl.invalid && form.controls.sourceUrl.touched" />
+          </div>
+          <div class="col-sm-4">
+            <label class="form-label" for="checkedOn">{{ 'salaryAdmin.checkedOn' | t }}</label>
+            <app-date-input inputId="checkedOn" formControlName="checkedOn" />
+          </div>
+        </div>
+
+        <!-- κλίμακα φόρου -->
+        <h3 class="h6 mt-4">{{ 'salaryAdmin.brackets' | t }}</h3>
+        <p class="small text-body-secondary">{{ 'salaryAdmin.bracketsHint' | t }}</p>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle rates-table" formArrayName="brackets">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'salaryAdmin.maxAge' | t }}</th>
+                <th scope="col">{{ 'salaryAdmin.children' | t }}</th>
+                <th scope="col">{{ 'salaryAdmin.upTo' | t }}</th>
+                <th scope="col">{{ 'salaryAdmin.rate' | t }}</th>
+                <th scope="col"><span class="visually-hidden">{{ 'salaryAdmin.actions' | t }}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of brackets.controls; track row; let i = $index) {
+                <tr [formGroupName]="i" [class.scale-start]="startsScale(i)">
+                  <td><input type="number" class="form-control form-control-sm" formControlName="maxAge"
+                             [placeholder]="'salaryAdmin.anyAge' | t" [attr.aria-label]="'salaryAdmin.maxAge' | t" /></td>
+                  <td><input type="number" class="form-control form-control-sm" formControlName="children"
+                             [attr.aria-label]="'salaryAdmin.children' | t" /></td>
+                  <td><input type="number" step="0.01" class="form-control form-control-sm" formControlName="upTo"
+                             [placeholder]="'salaryAdmin.noLimit' | t" [attr.aria-label]="'salaryAdmin.upTo' | t" /></td>
+                  <td><input type="number" step="0.01" class="form-control form-control-sm" formControlName="ratePct"
+                             [class.is-invalid]="row.controls['ratePct'].invalid" [attr.aria-label]="'salaryAdmin.rate' | t" /></td>
+                  <td class="text-end text-nowrap">
+                    <button type="button" class="btn btn-sm btn-link icon-btn" (click)="addBracket(i)"
+                            [title]="'salaryAdmin.addBracket' | t" [attr.aria-label]="'salaryAdmin.addBracket' | t">
+                      <span class="material-symbols-outlined" aria-hidden="true">add</span>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-link icon-btn text-danger" (click)="removeBracket(i)"
+                            [title]="'salaryAdmin.remove' | t" [attr.aria-label]="'salaryAdmin.remove' | t">
+                      <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="addBracket()">
+          {{ 'salaryAdmin.addBracket' | t }}
+        </button>
+
+        <!-- μείωση φόρου -->
+        <h3 class="h6 mt-4">{{ 'salaryAdmin.reductions' | t }}</h3>
+        <p class="small text-body-secondary">{{ 'salaryAdmin.reductionsHint' | t }}</p>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle rates-table" formArrayName="reductions">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'salaryAdmin.children' | t }}</th>
+                <th scope="col">{{ 'salaryAdmin.amount' | t }}</th>
+                <th scope="col">{{ 'salaryAdmin.phaseOutFrom' | t }}</th>
+                <th scope="col">{{ 'salaryAdmin.phaseOutPer1000' | t }}</th>
+                <th scope="col"><span class="visually-hidden">{{ 'salaryAdmin.actions' | t }}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of reductions.controls; track row; let i = $index) {
+                <tr [formGroupName]="i">
+                  <td><input type="number" class="form-control form-control-sm" formControlName="children"
+                             [attr.aria-label]="'salaryAdmin.children' | t" /></td>
+                  <td><input type="number" step="0.01" class="form-control form-control-sm" formControlName="amount"
+                             [attr.aria-label]="'salaryAdmin.amount' | t" /></td>
+                  <td><input type="number" step="0.01" class="form-control form-control-sm" formControlName="phaseOutFrom"
+                             [placeholder]="'salaryAdmin.never' | t" [attr.aria-label]="'salaryAdmin.phaseOutFrom' | t" /></td>
+                  <td><input type="number" step="0.01" class="form-control form-control-sm" formControlName="phaseOutPer1000"
+                             [attr.aria-label]="'salaryAdmin.phaseOutPer1000' | t" /></td>
+                  <td class="text-end">
+                    <button type="button" class="btn btn-sm btn-link icon-btn text-danger" (click)="removeReduction(i)"
+                            [title]="'salaryAdmin.remove' | t" [attr.aria-label]="'salaryAdmin.remove' | t">
+                      <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="addReduction()">
+          {{ 'salaryAdmin.addReduction' | t }}
+        </button>
+      </div>
+      <div class="card-footer d-flex justify-content-end gap-2">
+        @if (creating()) {
+          <button type="button" class="btn btn-outline-secondary" [disabled]="working()" (click)="loadYears(true)">
+            {{ 'common.cancel' | t }}
+          </button>
+        }
+        <button type="submit" class="btn btn-primary" [disabled]="working() || (!creating() && form.pristine)">
+          {{ 'salaryAdmin.save' | t }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

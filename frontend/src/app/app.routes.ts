@@ -68,6 +68,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/company-form/company-form').then((m) => m.CompanyFormPage),
   },
   {
+    // Για όλους, και χωρίς σύνδεση.
+    path: 'salary',
+    loadComponent: () => import('./pages/salary/salary').then((m) => m.SalaryPage),
+  },
+  {
     path: 'admin',
     canActivate: [roleGuard('ADMIN')],
     loadComponent: () => import('./pages/admin/admin').then((m) => m.AdminPage),

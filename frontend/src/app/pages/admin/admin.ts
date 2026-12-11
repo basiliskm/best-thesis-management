@@ -19,14 +19,15 @@ import { PASSWORD_PATTERN } from '../../shared/password';
 import { USERNAME_PATTERN } from '../../shared/username';
 import { VAT_PATTERN, validVat } from '../../shared/vat';
 import { CodeLists } from './code-lists/code-lists';
+import { SalaryRates } from './salary-rates/salary-rates';
 
-export type AdminTab = 'users' | 'recruiter' | 'companies' | 'lists';
+export type AdminTab = 'users' | 'recruiter' | 'companies' | 'lists' | 'salary';
 
 const ROLES: Role[] = ['CANDIDATE', 'RECRUITER', 'ADMIN'];
 
 @Component({
   selector: 'app-admin',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, CodeLists],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, CodeLists, SalaryRates],
   templateUrl: './admin.html',
   styleUrl: './admin.css',
 })

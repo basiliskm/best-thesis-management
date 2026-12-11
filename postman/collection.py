@@ -354,6 +354,31 @@ FOLDERS = [
              check={'admin': False, 'type': 'RECRUITER'}),
         step('The employer is out again', 'GET', '/api/users', auth=EMPLOYER, expect=403),
     ]),
+    ('13. Salary calculator', 'Gross to net for everyone, without login, with the rates of the active tax year. The admin '
+                              'keeps the rates of every year; a new year stays inactive until someone checks it, fills '
+                              'in the source and the date, and activates it.', [
+        step('Net estimate for two gross salaries (public)', 'GET', '/api/salary/net?gross=20000&gross=40000',
+             description='The "≈ net per month" of the job postings: 14 salaries, no children. An empty list while no '
+                         'year is active. GET /api/salary/calculate?amount=1500&basis=GROSS&period=MONTHLY&payments=14'
+                         '&children=0&age=35 gives the whole breakdown, and GET /api/salary/rates the active rates.'),
+        step('A year has 12 or 14 salaries', 'GET',
+             '/api/salary/calculate?amount=1500&basis=GROSS&period=MONTHLY&payments=13&children=0&age=35',
+             expect=400, code='SalaryInvalidArgument'),
+        step('Without login, no rates administration', 'GET', '/api/salary/years', expect=401),
+        step('A candidate cannot either', 'GET', '/api/salary/years', auth=CANDIDATE, expect=403),
+        step('The admin lists the years', 'GET', '/api/salary/years', auth=ADMIN),
+        step('The rates of 2026', 'GET', '/api/salary/years/2026', auth=ADMIN, check={'taxYear': 2026}),
+        step('A year exists once', 'POST', '/api/salary/years', auth=ADMIN, expect=409, code='SalaryRatesAlreadyExists',
+             body={'taxYear': 2026, 'employeePct': 13.37, 'employerPct': 21.79, 'contributionCeiling': 7761.94,
+                   'brackets': [{'maxAge': None, 'children': 0, 'upTo': None, 'ratePct': 22}],
+                   'reductions': [{'children': 0, 'amount': 777, 'phaseOutFrom': None, 'phaseOutPer1000': 0}]}),
+        step('Every scale ends with a bracket without limit', 'POST', '/api/salary/years', auth=ADMIN, expect=400,
+             code='SalaryRatesInvalidArgument',
+             body={'taxYear': 2100, 'employeePct': 13.37, 'employerPct': 21.79, 'contributionCeiling': 7761.94,
+                   'brackets': [{'maxAge': None, 'children': 0, 'upTo': 10000, 'ratePct': 9}],
+                   'reductions': [{'children': 0, 'amount': 777, 'phaseOutFrom': None, 'phaseOutPer1000': 0}]},
+             description='Nothing is saved: the year 2100 is only an example of a wrong scale.'),
+    ]),
 ]
 
 # Postman

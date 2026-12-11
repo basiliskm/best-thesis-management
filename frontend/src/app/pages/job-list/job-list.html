@@ -131,7 +131,10 @@
               <app-technology-badges class="d-block mb-2" [skills]="job.technologies" [matches]="matches(job)" />
             }
             @if (i18n.salary(job.salaryMin, job.salaryMax); as salary) {
-              <div class="fw-medium mb-2">{{ salary }}</div>
+              <div class="mb-2">
+                <div class="fw-medium">{{ salary }}</div>
+                <app-net-salary [min]="job.salaryMin" [max]="job.salaryMax" [nets]="nets()" />
+              </div>
             }
             <div class="mt-auto d-flex justify-content-between small text-body-secondary">
               <span>{{ 'jobs.openings' | t: { count: job.openings } }}</span>
