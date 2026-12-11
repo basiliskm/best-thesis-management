@@ -32,3 +32,64 @@
   outline: 2px solid var(--gx-text-primary);
   outline-offset: 2px;
 }
+
+.register-card {
+  border: 1px solid var(--gx-line);
+  border-radius: 1.25rem;
+}
+
+.register-card .card-body {
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+}
+
+/* τίτλος ενότητας: μικρός, με γραμμή, ώστε η φόρμα να διαβάζεται σε κομμάτια */
+.form-section {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1.75rem 0 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--gx-line);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gx-text-primary);
+}
+
+.form-section:first-of-type {
+  margin-top: 0;
+}
+
+.form-section .material-symbols-outlined {
+  font-size: 1.15rem;
+}
+
+.register-card .form-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.register-card .form-control,
+.register-card .form-select {
+  border-radius: 0.6rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.register-card .form-control:hover:not(:disabled):not(:focus),
+.register-card .form-select:hover:not(:disabled):not(:focus) {
+  border-color: var(--gx-text-primary);
+}
+
+.register-card .form-control:focus,
+.register-card .form-select:focus {
+  border-color: var(--gx-btn-bg);
+  box-shadow: 0 0 0 0.2rem var(--gx-primary-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .register-card .form-control,
+  .register-card .form-select {
+    transition: none;
+  }
+}

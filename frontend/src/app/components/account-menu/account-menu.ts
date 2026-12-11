@@ -28,6 +28,13 @@ export class AccountMenu {
     return user ? (user.firstname.charAt(0) + user.lastname.charAt(0)).toLocaleUpperCase() : '';
   });
 
+  // Εργοδότης είναι ο Head of HR· ο απλός recruiter της εταιρείας λέγεται Υπεύθυνος Προσλήψεων.
+  protected readonly roleKey = computed(() => {
+    const user = this.auth.user();
+    if (!user?.type) return 'role.ADMIN';
+    return user.type === 'RECRUITER' && !user.company?.hr ? 'role.RECRUITER_MEMBER' : 'role.' + user.type;
+  });
+
   private readonly button = viewChild.required<ElementRef<HTMLButtonElement>>('button');
   private readonly items = viewChildren<ElementRef<HTMLElement>>('item');
 

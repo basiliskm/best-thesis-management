@@ -323,7 +323,7 @@ describe('Register', () => {
     expect(page.step()).toBe('password');
   });
 
-  it('after the employer signs up, the login page says the company waits for approval', () => {
+  it('after the employer signs up, the login page greets the Head of HR', () => {
     const { fixture, page, registerEmployer, navigate } = render({ query: { type: 'employer' } });
     page.form.patchValue({ username: 'eleni', firstname: 'Eleni', lastname: 'M', email: 'e@example.com' });
     page.form.patchValue({ companyName: 'Orbit Labs', vatNumber: '094014201', cityId: 31 });

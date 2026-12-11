@@ -28,6 +28,8 @@ const GROUPS: CodeListValueAdmin[] = [
 ];
 const TECHNOLOGIES: CodeListValueAdmin[] = [
   { id: 70, ucode: 'TECH_JAVA', description: 'Java', ...NONE, groupId: 60, displayOrder: 10, active: true, uses: 0 },
+  { id: 71, ucode: 'TECH_DOCKER', description: 'Docker', ...NONE, groupId: 61, displayOrder: 20, active: true, uses: 0 },
+  { id: 72, ucode: 'TECH_KOTLIN', description: 'Kotlin', ...NONE, groupId: 60, displayOrder: 30, active: true, uses: 0 },
 ];
 const CATEGORIES: CodeListValueAdmin[] = [
   { id: 21, ucode: 'CAT_BACKEND', description: 'Backend', ...NONE, icon: 'server', displayOrder: 10, active: true, uses: 2 },
@@ -75,7 +77,7 @@ describe('CodeLists', () => {
     const { element, admin } = render();
 
     const names = () =>
-      [...element.querySelectorAll('.list-group-item')].map((item) => item.textContent?.replace(/\d+/g, '').trim());
+      [...element.querySelectorAll('.list-group-item:not(.sub-item)')].map((item) => item.textContent?.replace(/\d+/g, '').trim());
     expect(names()).toEqual(['Cities', 'Specialties', 'Technologies']);
     expect(admin.getCodeListValues).toHaveBeenCalledWith('CITY');
     expect(element.querySelector('.list-group-item.active')?.textContent).toContain('Cities');
@@ -177,6 +179,26 @@ describe('CodeLists', () => {
     expect(admin.addCodeListValue).toHaveBeenCalledWith('TECHNOLOGY', expect.objectContaining({ description: 'Kotlin', groupId: 60 }));
   });
 
+  it('shows every group of the technologies as a submenu, with only its own values', () => {
+    const { fixture, page, admin, element } = render();
+    fixture.detectChanges();
+
+    const subItems = () => [...element.querySelectorAll<HTMLButtonElement>('.sub-item')];
+    expect(subItems().map((b) => b.textContent?.trim())).toEqual(['Languages', 'Tools']);
+
+    subItems()[0].click();
+    fixture.detectChanges();
+    const rows = () => [...element.querySelectorAll('tbody tr')].map((r) => r.textContent);
+    expect(rows().join()).toContain('Java');
+    expect(rows().join()).toContain('Kotlin');
+    expect(rows().join()).not.toContain('Docker');
+    expect(page.form.controls.groupId.value).toBe(60);
+
+    // Μέσα στην ομάδα, η Kotlin ανεβαίνει πάνω από τη Java, χωρίς να αγγίξει το Docker.
+    page.move(TECHNOLOGIES[2], -1);
+    expect(admin.reorderCodeList).toHaveBeenCalledWith('TECHNOLOGY', [72, 71, 70]);
+  });
+
   it('adds a city with a trimmed name, a Greek name and a place on the map', () => {
     const { fixture, page, admin, element } = render();
 
@@ -203,7 +225,7 @@ describe('CodeLists', () => {
   it('moves a value one place down with the whole new order', () => {
     const { fixture, page, admin, element } = render();
 
-    page.move(0, 1);
+    page.move(CITIES[0], 1);
     fixture.detectChanges();
 
     expect(admin.reorderCodeList).toHaveBeenCalledWith('CITY', [2, 1, 3]);
@@ -222,7 +244,8 @@ describe('CodeLists', () => {
     fixture.detectChanges();
 
     expect(element.querySelector('.alert-danger')?.textContent).toContain('This value is used, so it cannot be deleted');
-    expect(admin.getCodeListValues).toHaveBeenCalledTimes(2);
+    // CITY, οι ομάδες του υπομενού (TECH_GROUP), και ξανά CITY μετά την άρνηση.
+    expect(admin.getCodeListValues).toHaveBeenCalledTimes(3);
   });
 
   it('shows the Greek name of a city and places the city with a click on the map', () => {

@@ -93,14 +93,32 @@
   cursor: not-allowed;
 }
 
-.tech-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0.5rem;
-  border-bottom: 1px solid var(--gx-line-soft);
+/* Πλέγμα με σταθερές στήλες: όνομα | slider | βαθμός | ×, ώστε το × να στοιχίζεται σε όλες τις γραμμές. */
+.tech-chosen {
+  border: 1px solid var(--gx-line);
+  border-radius: 0.9rem;
+  overflow: hidden;
 }
+
+.tech-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) minmax(8rem, 2fr) 6.5rem 2rem;
+  grid-template-areas: 'name slider level remove';
+  align-items: center;
+  column-gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--gx-line-soft);
+  transition: background-color 0.15s ease;
+}
+
+.tech-row:last-child {
+  border-bottom: 0;
+}
+
+.tech-row:hover {
+  background: var(--gx-primary-soft);
+}
+
 
 .tech-row.needs-level {
   border-radius: 0.5rem;
@@ -108,29 +126,115 @@
 }
 
 .tech-row-name {
-  flex: 1;
-  min-width: 7rem;
+  grid-area: name;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: 600;
   color: var(--gx-ink);
 }
 
 .tech-slider {
-  flex: 2;
-  min-width: 8rem;
+  grid-area: slider;
+  height: 1.5rem;
   accent-color: var(--gx-btn-bg);
+  cursor: pointer;
+}
+
+.tech-slider::-webkit-slider-runnable-track {
+  height: 0.4rem;
+  border-radius: 999px;
+  background: var(--gx-line);
+}
+
+.tech-slider::-moz-range-track {
+  height: 0.4rem;
+  border-radius: 999px;
+  background: var(--gx-line);
+}
+
+.tech-slider::-webkit-slider-thumb {
+  margin-top: -0.35rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--gx-btn-bg);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+  transition: transform 0.15s ease;
+}
+
+.tech-slider::-moz-range-thumb {
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--gx-btn-bg);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+}
+
+.tech-slider:hover::-webkit-slider-thumb,
+.tech-slider:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+
+.tech-slider:focus-visible {
+  outline: 3px solid var(--gx-btn-bg);
+  outline-offset: 3px;
+  border-radius: 999px;
+}
+
+.tech-slider:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .tech-level {
-  min-width: 6.5rem;
+  grid-area: level;
+  justify-self: end;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--gx-primary-soft);
+  color: var(--gx-text-primary);
+  text-align: center;
+  white-space: nowrap;
   font-size: 0.85rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--gx-ink);
 }
 
 .tech-remove {
-  padding: 0 0.25rem;
+  grid-area: remove;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border-radius: 50%;
   color: var(--gx-muted);
+}
+
+.tech-remove:hover:not(:disabled) {
+  background: var(--gx-line-soft);
+  color: var(--gx-ink);
+}
+
+.tech-remove:focus-visible {
+  outline: 3px solid var(--gx-btn-bg);
+  outline-offset: 1px;
+}
+
+/* Στο κινητό ο slider πάει σε δική του σειρά, πλήρους πλάτους· το × μένει δεξιά πάνω. */
+@media (max-width: 575.98px) {
+  .tech-row {
+    grid-template-columns: 1fr auto 2rem;
+    grid-template-areas:
+      'name level remove'
+      'slider slider slider';
+    row-gap: 0.35rem;
+  }
+
 }
 
 .tech-remove .material-symbols-outlined {
@@ -139,7 +243,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chip {
+  .chip,
+  .tech-row,
+  .tech-slider::-webkit-slider-thumb {
     transition: none;
   }
 }

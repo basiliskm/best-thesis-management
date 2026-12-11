@@ -1,6 +1,5 @@
 package gr.aueb.cf.galaxis.repository;
 
-import gr.aueb.cf.galaxis.model.ApprovalStatus;
 import gr.aueb.cf.galaxis.model.Company;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -18,5 +17,5 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
     Optional<Company> findByVatNumber(String vatNumber);
 
     @EntityGraph(attributePaths = "city")
-    List<Company> findAllByApproval(ApprovalStatus approval, Sort sort);
+    List<Company> findAllBy(Sort sort);
 }

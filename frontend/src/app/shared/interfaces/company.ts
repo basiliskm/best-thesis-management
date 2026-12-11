@@ -34,10 +34,28 @@ export interface CompanyProfile {
   size: CodeListValue | null;
   sectors: CodeListValue[];
   offices: CodeListValue[];
-  approval: 'PENDING' | 'APPROVED' | 'REJECTED';
   technologies: CodeListValue[];
   editable: boolean;
+  manageRecruiters: boolean;
   openJobs: CompanyJob[];
+}
+
+export interface CompanyRecruiter {
+  uuid: string;
+  firstname: string;
+  lastname: string;
+  email: string;
+  registered: string;
+  hr: boolean;
+  active: boolean;
+}
+
+export interface CompanyRecruiterRequest {
+  username: string;
+  email: string;
+  password: string;
+  firstname: string;
+  lastname: string;
 }
 
 export interface CompanyUpdate {

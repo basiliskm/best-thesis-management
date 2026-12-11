@@ -83,9 +83,9 @@ class JobPostingRepositoryTest {
         acme = em.persist(new Company("Acme", "Software house", "https://acme.example"));
         globex = em.persist(new Company("Globex", null, null));
         anna = em.persist(new User("anna", "anna@acme.example", "x", "Anna", "R", Role.RECRUITER));
-        annaProfile = em.persist(new RecruiterProfile(anna, acme));
+        annaProfile = em.persist(new RecruiterProfile(anna, acme, false));
         george = em.persist(new User("george", "george@globex.example", "x", "George", "R", Role.RECRUITER));
-        RecruiterProfile georgeProfile = em.persist(new RecruiterProfile(george, globex));
+        RecruiterProfile georgeProfile = em.persist(new RecruiterProfile(george, globex, false));
         maria = em.persist(new User("maria", "maria@example.com", "x", "Maria", "P", Role.CANDIDATE));
         eleni = em.persist(new User("eleni", "eleni@example.com", "x", "Eleni", "M", Role.CANDIDATE));
         admin = em.persist(new User("admin", "admin@galaxis.local", "x", "System", "Admin", Role.ADMIN));

@@ -16,8 +16,7 @@ import gr.aueb.cf.galaxis.dto.TechnologySkillDTO;
 import gr.aueb.cf.galaxis.dto.UserReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.UserSummaryDTO;
 import gr.aueb.cf.galaxis.dto.UserCompanyDTO;
-import gr.aueb.cf.galaxis.dto.PendingCompanyDTO;
-import gr.aueb.cf.galaxis.dto.PendingMemberDTO;
+import gr.aueb.cf.galaxis.dto.CompanyRecruiterDTO;
 import gr.aueb.cf.galaxis.model.RecruiterProfile;
 import gr.aueb.cf.galaxis.model.Application;
 import gr.aueb.cf.galaxis.model.ApplicationAction;
@@ -62,20 +61,13 @@ public class Mapper {
             return null;
         }
         Company company = profile.getCompany();
-        return new UserCompanyDTO(company.getId(), company.getName(), company.getApproval().name(),
-                profile.getApproval().name());
+        return new UserCompanyDTO(company.getId(), company.getName(), profile.isHr());
     }
 
-    public PendingCompanyDTO mapToPendingCompanyDTO(Company company, User requestedBy) {
-        CodeListValue city = company.getCity();
-        return new PendingCompanyDTO(company.getId(), company.getName(), company.getVatNumber(),
-                city == null ? null : city.getDescription(), city == null ? null : city.getDescriptionEl(),
-                company.getWebsite(), company.getCreatedAt(), mapToUserSummaryDTO(requestedBy));
-    }
-
-    public PendingMemberDTO mapToPendingMemberDTO(RecruiterProfile profile) {
-        return new PendingMemberDTO(mapToUserSummaryDTO(profile.getUser()), profile.getUser().getEmail(),
-                profile.getCompany().getId(), profile.getCompany().getName(), profile.getCreatedAt());
+    public CompanyRecruiterDTO mapToCompanyRecruiterDTO(RecruiterProfile profile) {
+        User user = profile.getUser();
+        return new CompanyRecruiterDTO(user.getUuid().toString(), user.getFirstname(), user.getLastname(),
+                user.getEmail(), user.getCreatedAt(), profile.isHr(), user.isActive());
     }
 
     public CodeListValueAdminDTO mapToCodeListValueAdminDTO(CodeListValue value, long uses) {
@@ -106,7 +98,8 @@ public class Mapper {
                 company.getCityIds(), FileStorageService.imageName(company.getLogoPath()));
     }
 
-    public CompanyProfileDTO mapToCompanyProfileDTO(Company company, boolean editable, List<JobPosting> openJobs) {
+    public CompanyProfileDTO mapToCompanyProfileDTO(Company company, boolean editable, boolean manageRecruiters,
+                                                    List<JobPosting> openJobs) {
         return new CompanyProfileDTO(company.getId(), company.getName(), company.getDescription(), company.getMission(),
                 company.getWebsite(), company.getEmail(), company.getPhone(), company.getAddress(),
                 company.getVatNumber(), FileStorageService.imageName(company.getLogoPath()),
@@ -114,9 +107,8 @@ public class Mapper {
                 company.getSize() == null ? null : mapToCodeListValueDTO(company.getSize()),
                 company.getSectors().stream().map(this::mapToCodeListValueDTO).toList(),
                 company.getOffices().stream().map(this::mapToCodeListValueDTO).toList(),
-                company.getApproval().name(),
                 company.getTechnologies().stream().map(this::mapToCodeListValueDTO).toList(),
-                editable,
+                editable, manageRecruiters,
                 openJobs.stream().map(job -> new CompanyJobDTO(job.getUuid().toString(), job.getTitle(),
                         job.getLocation(), job.getWorkMode().name(), job.getEmploymentType().name())).toList());
     }

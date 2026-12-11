@@ -109,13 +109,14 @@ public class AuthRestController {
     }
 
     @Operation(summary = "Employer sign-up, step 1: check the details and the company, email a 5-digit code",
-            description = "A new tax number makes a new company that waits for an administrator; a known one "
-                    + "makes a join request, which an administrator approves too.", responses = {
+            description = "A company is registered once, and its employer becomes its Head of HR. Further recruiters "
+                    + "get their accounts from the Head of HR.", responses = {
             @ApiResponse(responseCode = "202", description = "Code sent; type it in POST /api/auth/verifications/{id}"),
             @ApiResponse(responseCode = "400", description = "Invalid fields (vatNumber: 9 digits with a valid "
-                    + "check digit), a city outside its list, or VatNumberInvalidArgument (a rejected company)",
+                    + "check digit), or a city outside its list",
                     content = @Content(schema = @Schema(implementation = ValidationErrorResponseDTO.class))),
-            @ApiResponse(responseCode = "409", description = "Username or email already registered, or "
+            @ApiResponse(responseCode = "409", description = "Username or email already registered, "
+                    + "RegisteredCompanyAlreadyExists (the company is registered; ask its Head of HR) or "
                     + "CompanyAlreadyExists (the name belongs to a company with another tax number)",
                     content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
@@ -127,10 +128,9 @@ public class AuthRestController {
                 .body(userService.startEmployerSignup(dto, ClientInfo.of(request)));
     }
 
-    @Operation(summary = "Employer sign-up, last step: the password; the employer and, if new, the company "
-            + "are created", responses = {
-            @ApiResponse(responseCode = "201", description = "Employer created; company.companyApproval and "
-                    + "company.membershipApproval say what waits for an administrator"),
+    @Operation(summary = "Employer sign-up, last step: the password; the employer and the company are created",
+            responses = {
+            @ApiResponse(responseCode = "201", description = "Employer created, active at once; company.hr is true"),
             @ApiResponse(responseCode = "400", description = "Invalid fields, passwords that differ, or "
                     + "VERIFICATION_TOKEN_INVALID",
                     content = @Content(schema = @Schema(implementation = ValidationErrorResponseDTO.class))),

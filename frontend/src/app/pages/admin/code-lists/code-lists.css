@@ -246,3 +246,26 @@
 .values-table > :not(caption) > * > * {
   padding-inline: 0.3rem;
 }
+
+.sub-item {
+  padding-inline-start: 2rem;
+  font-size: 0.9rem;
+}
+
+.sub-item::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 1rem;
+  top: 0;
+  bottom: 0;
+  border-inline-start: 2px solid var(--gx-line);
+}
+
+.sub-item.active::before {
+  border-color: rgb(255 255 255 / 45%);
+}
+
+.inactive-group {
+  color: var(--gx-muted);
+  font-style: italic;
+}

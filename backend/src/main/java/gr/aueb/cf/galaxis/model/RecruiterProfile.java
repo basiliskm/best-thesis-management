@@ -1,9 +1,6 @@
 package gr.aueb.cf.galaxis.model;
 
-import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidStateException;
-import gr.aueb.cf.galaxis.model.converter.ApprovalStatusConverter;
 import jakarta.persistence.Column;
-import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -36,44 +33,24 @@ public class RecruiterProfile extends AbstractEntity {
     @JoinColumn(name = "company_id", nullable = false)
     private Company company;
 
-    @Convert(converter = ApprovalStatusConverter.class)
-    @Column(name = "approval_id", nullable = false)
-    private ApprovalStatus approval;
+    // Head of HR: φτιάχνει recruiters της εταιρείας και δίνει ή παίρνει αυτό το δικαίωμα.
+    @Column(name = "is_hr", nullable = false)
+    private boolean hr;
 
-    public RecruiterProfile(User user, Company company) {
-        this(user, company, ApprovalStatus.APPROVED);
-    }
-
-    public RecruiterProfile(User user, Company company, ApprovalStatus approval) {
+    public RecruiterProfile(User user, Company company, boolean hr) {
         this.user = user;
         this.company = company;
-        this.approval = approval;
+        this.hr = hr;
         user.linkRecruiterProfile(this);
     }
 
-    public boolean isApproved() {
-        return approval == ApprovalStatus.APPROVED;
+    public boolean belongsTo(Company other) {
+        return company.getId().equals(other.getId());
     }
 
-    // Μπορεί να δημοσιεύει: εγκεκριμένο μέλος εγκεκριμένης εταιρείας.
-    public boolean canPublish() {
-        return isApproved() && company.isApproved();
-    }
-
-    public void approve() throws EntityInvalidStateException {
-        requirePending();
-        approval = ApprovalStatus.APPROVED;
-    }
-
-    public void reject() throws EntityInvalidStateException {
-        requirePending();
-        approval = ApprovalStatus.REJECTED;
-    }
-
-    private void requirePending() throws EntityInvalidStateException {
-        if (approval != ApprovalStatus.PENDING) {
-            throw new EntityInvalidStateException("Approval", "Membership " + id + " is not pending");
-        }
+    // Ο κανόνας «τουλάχιστον ένας ενεργός Head of HR» ελέγχεται στο service, που βλέπει όλη την εταιρεία.
+    public void changeHr(boolean hr) {
+        this.hr = hr;
     }
 
     @Override

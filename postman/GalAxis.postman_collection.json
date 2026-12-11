@@ -3171,7 +3171,7 @@
     },
     {
       "name": "9. Employer sign-up",
-      "description": "An employer signs up with the company: the same three calls as a candidate, with the company name, the tax number (AFM, 9 digits with a check digit), the city and the website. A new company waits for the admin; until then the employer logs in but cannot publish jobs. The same tax number later is a request to join that company, which the admin also approves.",
+      "description": "An employer signs up with the company: the same three calls as a candidate, with the company name, the tax number (AFM, 9 digits with a check digit), the city and the website. The company is active at once and its employer is its Head of HR. A company is registered once: the same tax number again is refused, and the Head of HR creates the other recruiters.",
       "item": [
         {
           "name": "Cities (public)",
@@ -3384,10 +3384,11 @@
                 "exec": [
                   "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
                   "const body = pm.response.json();",
-                  "pm.collectionVariables.set(\"pendingCompanyId\", body.company.id);",
+                  "pm.collectionVariables.set(\"employerCompanyId\", body.company.id);",
+                  "pm.collectionVariables.set(\"employerUuid\", body.uuid);",
                   "pm.test(\"type is RECRUITER\", () => pm.expect(body.type).to.eql(\"RECRUITER\"));",
-                  "pm.test(\"company.companyApproval is PENDING\", () => pm.expect(body.company.companyApproval).to.eql(\"PENDING\"));",
-                  "pm.test(\"company.membershipApproval is APPROVED\", () => pm.expect(body.company.membershipApproval).to.eql(\"APPROVED\"));"
+                  "pm.test(\"active is true\", () => pm.expect(body.active).to.eql(true));",
+                  "pm.test(\"company.hr is true\", () => pm.expect(body.company.hr).to.eql(true));"
                 ]
               }
             }
@@ -3475,222 +3476,7 @@
           }
         },
         {
-          "name": "No jobs before the approval",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
-                  "const body = pm.response.json();",
-                  "pm.test(\"Error code CompanyInvalidState\", () => pm.expect(body.code).to.eql(\"CompanyInvalidState\"));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "url": {
-              "raw": "{{baseUrl}}/api/jobs",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "jobs"
-              ]
-            },
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{employerToken}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"title\": \"Go Developer {{run}}\",\n  \"description\": \"Go, gRPC.\",\n  \"categoryId\": {{categoryId}},\n  \"workMode\": \"REMOTE\",\n  \"employmentType\": \"FULL_TIME\",\n  \"openings\": 1\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Only admins see the approvals",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{baseUrl}}/api/approvals",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "approvals"
-              ]
-            },
-            "header": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{employerToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "What waits for approval",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{baseUrl}}/api/approvals",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "approvals"
-              ]
-            },
-            "header": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{adminToken}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "description": "New companies with the employer who asked, and employers who asked to join a company."
-          }
-        },
-        {
-          "name": "Approve the company",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "PUT",
-            "url": {
-              "raw": "{{baseUrl}}/api/approvals/companies/{{pendingCompanyId}}/approve",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "approvals",
-                "companies",
-                "{{pendingCompanyId}}",
-                "approve"
-              ]
-            },
-            "header": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{adminToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "A decision is taken once",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
-                  "const body = pm.response.json();",
-                  "pm.test(\"Error code ApprovalInvalidState\", () => pm.expect(body.code).to.eql(\"ApprovalInvalidState\"));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "PUT",
-            "url": {
-              "raw": "{{baseUrl}}/api/approvals/companies/{{pendingCompanyId}}/reject",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "approvals",
-                "companies",
-                "{{pendingCompanyId}}",
-                "reject"
-              ]
-            },
-            "header": [],
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{adminToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "Now the employer publishes",
+          "name": "The employer publishes at once",
           "event": [
             {
               "listen": "test",
@@ -3742,12 +3528,340 @@
               }
             }
           }
+        },
+        {
+          "name": "The same tax number is registered already",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error code RegisteredCompanyAlreadyExists\", () => pm.expect(body.code).to.eql(\"RegisteredCompanyAlreadyExists\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register/employer/code",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register",
+                "employer",
+                "code"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"joiner_{{run}}\",\n  \"email\": \"joiner.{{run}}@example.com\",\n  \"firstname\": \"Eleni\",\n  \"lastname\": \"Employer\",\n  \"companyName\": \"Orbit {{run}}\",\n  \"vatNumber\": \"{{vatNumber}}\",\n  \"cityId\": {{signupCityId}},\n  \"website\": \"https://orbit.example\",\n  \"language\": \"en\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "A second employer of the same company asks its Head of HR for an account."
+          }
+        },
+        {
+          "name": "The Head of HR adds a recruiter",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set(\"hrRecruiterUuid\", body.uuid);",
+                  "pm.test(\"hr is false\", () => pm.expect(body.hr).to.eql(false));",
+                  "pm.test(\"active is true\", () => pm.expect(body.active).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/companies/{{employerCompanyId}}/recruiters",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "companies",
+                "{{employerCompanyId}}",
+                "recruiters"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"petros_{{run}}\",\n  \"email\": \"petros.{{run}}@example.com\",\n  \"password\": \"{{password}}\",\n  \"firstname\": \"Petros\",\n  \"lastname\": \"Recruiter\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "With an initial password; the account is active at once."
+          }
+        },
+        {
+          "name": "The recruiters of the company",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"0.hr is true\", () => pm.expect(body[0].hr).to.eql(true));",
+                  "pm.test(\"1.firstname is Petros\", () => pm.expect(body[1].firstname).to.eql(\"Petros\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/companies/{{employerCompanyId}}/recruiters",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "companies",
+                "{{employerCompanyId}}",
+                "recruiters"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Name, email, registration date, Head of HR and active. Its recruiters and admins see it."
+          }
+        },
+        {
+          "name": "Another company's recruiter does not see them",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error code RecruitersNotAuthorized\", () => pm.expect(body.code).to.eql(\"RecruitersNotAuthorized\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/companies/{{employerCompanyId}}/recruiters",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "companies",
+                "{{employerCompanyId}}",
+                "recruiters"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{recruiterToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Make the new recruiter Head of HR",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"hr is true\", () => pm.expect(body.hr).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/api/companies/{{employerCompanyId}}/recruiters/{{hrRecruiterUuid}}/hr",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "companies",
+                "{{employerCompanyId}}",
+                "recruiters",
+                "{{hrRecruiterUuid}}",
+                "hr"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Take the right back",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"hr is false\", () => pm.expect(body.hr).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/api/companies/{{employerCompanyId}}/recruiters/{{hrRecruiterUuid}}/hr",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "companies",
+                "{{employerCompanyId}}",
+                "recruiters",
+                "{{hrRecruiterUuid}}",
+                "hr"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "The last Head of HR stays",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error code HeadOfHrInvalidArgument\", () => pm.expect(body.code).to.eql(\"HeadOfHrInvalidArgument\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/api/companies/{{employerCompanyId}}/recruiters/{{employerUuid}}/hr",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "companies",
+                "{{employerCompanyId}}",
+                "recruiters",
+                "{{employerUuid}}",
+                "hr"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
         }
       ]
     },
     {
       "name": "10. Company page",
-      "description": "Every approved company has a public page: description, mission, size, sectors, head office and other offices, contact details and its open jobs. Its approved employers and the admins edit it; only an admin changes a tax number that exists. The home map finds a company in its head office and in its offices (cityIds of GET /api/companies).",
+      "description": "Every company has a public page: description, mission, size, sectors, head office and other offices, contact details and its open jobs. Its recruiters and the admins edit it; only an admin changes a tax number that exists. The home map finds a company in its head office and in its offices (cityIds of GET /api/companies).",
       "item": [
         {
           "name": "Company sizes (public)",
@@ -3862,8 +3976,8 @@
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
                   "pm.test(\"name is Orbit {{run}}\", () => pm.expect(body.name).to.eql(pm.variables.replaceIn(\"Orbit {{run}}\")));",
-                  "pm.test(\"approval is APPROVED\", () => pm.expect(body.approval).to.eql(\"APPROVED\"));",
-                  "pm.test(\"editable is false\", () => pm.expect(body.editable).to.eql(false));"
+                  "pm.test(\"editable is false\", () => pm.expect(body.editable).to.eql(false));",
+                  "pm.test(\"manageRecruiters is false\", () => pm.expect(body.manageRecruiters).to.eql(false));"
                 ]
               }
             }
@@ -3871,14 +3985,14 @@
           "request": {
             "method": "GET",
             "url": {
-              "raw": "{{baseUrl}}/api/companies/{{pendingCompanyId}}",
+              "raw": "{{baseUrl}}/api/companies/{{employerCompanyId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "companies",
-                "{{pendingCompanyId}}"
+                "{{employerCompanyId}}"
               ]
             },
             "header": [],
@@ -3906,14 +4020,14 @@
           "request": {
             "method": "PUT",
             "url": {
-              "raw": "{{baseUrl}}/api/companies/{{pendingCompanyId}}",
+              "raw": "{{baseUrl}}/api/companies/{{employerCompanyId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "companies",
-                "{{pendingCompanyId}}"
+                "{{employerCompanyId}}"
               ]
             },
             "header": [
@@ -3973,14 +4087,14 @@
           "request": {
             "method": "PUT",
             "url": {
-              "raw": "{{baseUrl}}/api/companies/{{pendingCompanyId}}",
+              "raw": "{{baseUrl}}/api/companies/{{employerCompanyId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "companies",
-                "{{pendingCompanyId}}"
+                "{{employerCompanyId}}"
               ]
             },
             "header": [
@@ -4028,14 +4142,14 @@
           "request": {
             "method": "PUT",
             "url": {
-              "raw": "{{baseUrl}}/api/companies/{{pendingCompanyId}}/logo",
+              "raw": "{{baseUrl}}/api/companies/{{employerCompanyId}}/logo",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "companies",
-                "{{pendingCompanyId}}",
+                "{{employerCompanyId}}",
                 "logo"
               ]
             },
@@ -4113,14 +4227,14 @@
           "request": {
             "method": "PUT",
             "url": {
-              "raw": "{{baseUrl}}/api/companies/{{pendingCompanyId}}/logo",
+              "raw": "{{baseUrl}}/api/companies/{{employerCompanyId}}/logo",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "companies",
-                "{{pendingCompanyId}}",
+                "{{employerCompanyId}}",
                 "logo"
               ]
             },
@@ -4257,14 +4371,14 @@
           "request": {
             "method": "PUT",
             "url": {
-              "raw": "{{baseUrl}}/api/companies/{{pendingCompanyId}}",
+              "raw": "{{baseUrl}}/api/companies/{{employerCompanyId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "companies",
-                "{{pendingCompanyId}}"
+                "{{employerCompanyId}}"
               ]
             },
             "header": [

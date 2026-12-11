@@ -295,8 +295,8 @@ URLs και στο `sub` του JWT), `firstname`, `lastname`.
 | `APPLICATION_STATUS` | `APPL_SUBMITTED` · `APPL_SCREENING` · `APPL_INTERVIEW` · `APPL_OFFERED` · `APPL_HIRED` · `APPL_DECLINED` · `APPL_REJECTED` · `APPL_WITHDRAWN` |
 | `VERIFICATION_PURPOSE` | `VER_SIGNUP` · `VER_PASSWORD_RESET` (V9, §12) |
 | `CITY` | `CITY_ATHENS` · `CITY_THESSALONIKI` · `CITY_PATRAS` · `CITY_HERAKLION` · `CITY_LARISSA` · `CITY_IOANNINA` (V12) + όσες προσθέσει ο admin |
-| `TECH_GROUP` | `TG_LANGUAGE` · `TG_FRAMEWORK` · `TG_DATABASE` · `TG_TOOL` (V20, §19) |
-| `TECHNOLOGY` | 50 τιμές `TECH_*` (Java, Kotlin, PL/SQL, Vue.js, Oracle, Oracle APEX, Docker…), κάθε μία σε μια ομάδα του `TECH_GROUP` (V20–V21, §19) |
+| `TECH_GROUP` | `TG_LANGUAGE` · `TG_FRAMEWORK` · `TG_DATABASE` · `TG_TOOL` (V20) · `TG_AI` (V22, §19) |
+| `TECHNOLOGY` | 55 τιμές `TECH_*` (Java, Kotlin, PL/SQL, Vue.js, Oracle, Oracle APEX, Docker, Claude, ChatGPT…), κάθε μία σε μια ομάδα του `TECH_GROUP` (V20–V22, §19) |
 
 Ακριβής κατάλογος με σειρά και περιγραφές: `V3__code_lists.sql`. Στη Java, τα enums
 (`Role`, `AccountStatus`, `WorkMode`, …) αντιστοιχούν σε τιμές μέσω converters, με UCODE =
@@ -363,11 +363,13 @@ URLs και στο `sub` του JWT), `firstname`, `lastname`.
 | `V14__list_value_icon_greek_name_and_map.sql` | `icon` (οι ειδικότητες), `description_el` και `map_x` / `map_y` (οι πόλεις), με CHECK και τις αρχικές τιμές |
 | `V15__cities_on_the_map_of_greece.sql` | μόνο δεδομένα: οι έξι πόλεις στις πραγματικές τους θέσεις πάνω στον χάρτη της Ελλάδας, εκτός αν ο admin τις έχει ήδη μετακινήσει |
 | `V16__greek_name_for_every_list_value.sql` | «Όνομα (GR)» σε κάθε λίστα: σχόλια των δύο στηλών, και τα ελληνικά ονόματα όλων των αρχικών τιμών (μόνο όπου είναι κενά) |
-| `V17__company_approval.sql` | η λίστα `APPROVAL_STATUS` (κλειδωμένη) και `approval_id` στο `companies` και στο `recruiter_profiles`· ό,τι υπάρχει ήδη, κι ό,τι γράφεται χωρίς τιμή, είναι εγκεκριμένο (§14) |
+| `V17__company_approval.sql` | η λίστα `APPROVAL_STATUS` (κλειδωμένη) και `approval_id` στο `companies` και στο `recruiter_profiles`· ό,τι υπάρχει ήδη, κι ό,τι γράφεται χωρίς τιμή, είναι εγκεκριμένο. Καταργήθηκαν στο `V23` (§14) |
 | `V18__company_profile.sql` | `companies.mission` και `size_id` (λίστα `COMPANY_SIZE`), οι πίνακες `company_sectors` (λίστα `SECTOR`, έως 5) και `company_offices` (λίστα `CITY`)· οι δύο νέες λίστες τις αλλάζει ο admin (§15) |
 | `V19__account_changes.sql` | μόνο δεδομένα και σχόλια: `VER_EMAIL_CHANGE` στη λίστα `VERIFICATION_PURPOSE`, `PASSWORD_CHANGE` και `EMAIL_CHANGE` στη λίστα `LOGIN_EVENTS` (§17) |
 | `V20__candidate_profile_and_technologies.sql` | οι λίστες `TECH_GROUP`, `TECHNOLOGY`, `SKILL_LEVEL`· `code_list_values.parent_id` (η ομάδα μιας τεχνολογίας)· `user_details.birth_date` και `city_id`· οι πίνακες `user_technologies`, `company_technologies`, `job_posting_technologies` (§19) |
 | `V21__technology_level_1_to_10.sql` | το επίπεδο γίνεται βαθμός 1–10 (`user_technologies.level`, `job_posting_technologies.min_level`, με CHECK)· φεύγει η λίστα `SKILL_LEVEL` (Junior → 3, Mid → 6, Senior → 9)· νέα τεχνολογία Oracle APEX (§19) |
+| `V22__ai_technologies.sql` | μόνο δεδομένα: η ομάδα `TG_AI` και οι τεχνολογίες Claude, ChatGPT, GitHub Copilot, Cursor, Gemini (§19) |
+| `V23__no_approval_and_head_of_hr.sql` | καταργείται η έγκριση: ό,τι περίμενε γίνεται ενεργό, ό,τι είχε απορριφθεί κλείνει (ανενεργός λογαριασμός)· φεύγουν οι στήλες `approval_id` και η λίστα `APPROVAL_STATUS`· νέο `recruiter_profiles.is_hr`, με τον πρώτο recruiter κάθε εταιρείας Head of HR (§14) |
 | `db/checks/schema_check.sql` | μόνο ανάγνωση. Βρίσκει πίνακες ή στήλες χωρίς σχόλιο, πίνακες χωρίς audit πεδία ή χωρίς trigger, και στήλες ENUM / CHECK με λίστα κειμένου. Κενό αποτέλεσμα = OK. Το τρέχει το `SchemaCheckTest` σε κάθε build. |
 
 Κανένα `id` δεν αλλάζει. Όλα τα FK των υπαρχόντων δεδομένων μένουν όπως είναι, και τα
@@ -466,6 +468,8 @@ container της MySQL με το `--log-bin-trust-function-creators=1`, και �
    αναμονή για νέο κωδικό. Το backend γράφει γραμμή στο `verification_codes` και στέλνει το email.
 2. Ο χρήστης γράφει τον κωδικό σε popup → `POST /api/auth/verifications/{verificationId}` → token
    μίας χρήσης.
+   Το email της εγγραφής ξεκινά με τον τίτλο «Ένα βήμα πριν την εκτόξευση» (11/12): πρώτη γραμμή
+   στο HTML, στο απλό κείμενο και στην προεπισκόπηση του inbox. UTF-8 παντού.
 3. Οθόνη κωδικού πρόσβασης, με επιβεβαίωση. Μαζί με το token δίνει εγγραφή (201) ή νέο κωδικό (204).
    Μετά, η οθόνη login με μήνυμα και το username / email ήδη γραμμένο.
 
@@ -571,7 +575,29 @@ Index (`email`, `purpose_id`, `created`) για τα όρια, και triggers `
 - Έλεγχος 09/12: **backend 231 / 231**, Postman 48 / 48 με τον μόνιμο admin. Στη βάση του laptop ο `stef`
   φτιάχτηκε στην εκκίνηση, ενώ ο `basiliskm` υπήρχε ήδη (λογαριασμός του χρήστη) και δεν άλλαξε.
 
-## 14. Εγγραφή εργοδότη και έγκριση εταιρείας
+## 14. Εγγραφή εργοδότη και Head of HR
+
+**Από 11/12 (απόφαση χρήστη, `V23`) δεν υπάρχει έγκριση από τον admin.** Ό,τι γράφεται είναι ενεργό αμέσως:
+- Ο εργοδότης γράφει την εταιρεία του **μία φορά** και γίνεται ο **Head of HR** της
+  (`recruiter_profiles.is_hr = 1`). Δημοσιεύει αγγελίες αμέσως.
+- **Ίδιο ΑΦΜ** με υπάρχουσα εταιρεία, ή το όνομα μιας παλιάς εταιρείας χωρίς ΑΦΜ → η εγγραφή σταματά με
+  `RegisteredCompanyAlreadyExists` (409): ο νέος recruiter ζητά λογαριασμό από τον Head of HR.
+  Όνομα που ανήκει σε εταιρεία με άλλο ΑΦΜ → `CompanyAlreadyExists`, όπως πριν.
+- Ο **Head of HR** (και ο admin) φτιάχνει recruiters της εταιρείας του με αρχικό κωδικό
+  (`POST /api/companies/{id}/recruiters`) και δίνει ή παίρνει το Head of HR
+  (`PUT` / `DELETE /api/companies/{id}/recruiters/{uuid}/hr`). Αλλιώς `HeadOfHrNotAuthorized` (403).
+- Κάθε εταιρεία κρατά **τουλάχιστον έναν ενεργό Head of HR**: ούτε αφαίρεση του δικαιώματος ούτε
+  απενεργοποίηση του λογαριασμού από τον admin περνά, αν θα έμενε χωρίς (`HeadOfHrInvalidArgument`, 400).
+- Ο admin φτιάχνει ακόμη recruiters από την καρτέλα «Νέος recruiter»· ο πρώτος μιας εταιρείας χωρίς
+  recruiters γίνεται Head of HR.
+- **Οι recruiters μιας εταιρείας** (όνομα, email, ημερομηνία εγγραφής, Head of HR, ενεργός):
+  `GET /api/companies/{id}/recruiters`, μόνο για τους recruiters της ίδιας εταιρείας και τον admin
+  (`RecruitersNotAuthorized`). Φαίνονται στη σελίδα της εταιρείας· το `manageRecruiters` του προφίλ
+  λέει αν ο θεατής είναι admin ή Head of HR. Το `/api/auth/me` δίνει `company.hr`.
+- Η μετάβαση (`V23`): στη βάση του laptop όλες οι εταιρείες και οι εργοδότες ήταν ήδη εγκεκριμένοι· ο
+  πρώτος recruiter (μικρότερο id) κάθε εταιρείας έγινε Head of HR.
+
+*Ιστορικό — η έγκριση όπως ίσχυε 10/12 έως 11/12 (`V17`):*
 
 Αποφάσεις του χρήστη (10/12):
 - Ο εργοδότης γράφεται μόνος του από την «Εγγραφή», με τον ίδιο κωδικό στο email, και δίνει
@@ -593,8 +619,9 @@ API: `POST /api/auth/register/employer/code`, `POST /api/auth/register/employer`
 Frontend: επιλογή «Υποψήφιος / Εργοδότης» στην εγγραφή, ειδοποίηση στις «Αγγελίες» όσο περιμένει,
 καρτέλα «Εγκρίσεις» στη διαχείριση με τον αριθμό των αιτημάτων.
 
-Tests: `EmployerSignupIntegrationTest` (νέα εταιρεία, ένταξη με ΑΦΜ, απόρριψη, παλιά εταιρεία με όνομα,
-λάθος ΑΦΜ και πόλη) και ο φάκελος «9. Employer sign-up» της συλλογής Postman.
+Tests (από 11/12): `EmployerSignupIntegrationTest` (νέα εταιρεία ενεργή με Head of HR, ίδιο ΑΦΜ → ο Head of HR
+φτιάχνει τον λογαριασμό, ο τελευταίος Head of HR μένει, παλιά εταιρεία με όνομα, ο πρώτος recruiter του
+admin, λάθος ΑΦΜ και πόλη), το `company-recruiters.spec` και ο φάκελος «9. Employer sign-up» του Postman.
 
 ## 15. Σελίδα και προφίλ εταιρείας
 
@@ -653,11 +680,15 @@ Tests: `EmployerSignupIntegrationTest` (νέα εταιρεία, ένταξη μ
 ## 18. Η οθόνη του admin
 
 - **Λογαριασμοί:** αναζήτηση στο όνομα, το username ή το email (`GET /api/users?q=`), μαζί με το
-  φίλτρο ρόλου. Οι ενέργειες είναι εικονίδια, με το όνομά τους στο hover: δικαίωμα admin (δίνω /
+  φίλτρο ρόλου. Η στήλη «Εταιρεία» δείχνει την εταιρεία κάθε recruiter, με σύνδεσμο στη σελίδα της και
+  ένδειξη Head of HR. Οι ενέργειες είναι εικονίδια, με το όνομά τους στο hover: δικαίωμα admin (δίνω /
   αφαιρώ) και ενεργοποίηση / απενεργοποίηση.
 - **Δικαίωμα admin:** `PUT` / `DELETE /api/users/{uuid}/admin`. Ο τύπος του χρήστη μένει ίδιος.
   Κανείς δεν αλλάζει το δικό του δικαίωμα, ώστε να μένει πάντα ένας admin· ο admin
   χωρίς τύπο (ο μόνιμος `admin`) δεν το χάνει. Και τα δύο → `AdminInvalidArgument`.
+- **Λίστες:** μια λίστα με ομάδες (π.χ. `TECHNOLOGY` → `TECH_GROUP`) έχει στο μενού ένα υπομενού
+  ανά ομάδα, όπως είναι στη βάση· μια νέα ομάδα φαίνεται μόνη της. Η ομάδα δείχνει μόνο τις τιμές της,
+  η νέα τιμή παίρνει αυτή την ομάδα, και η σειρά αλλάζει ανάμεσα στις τιμές της ίδιας ομάδας.
 - **Πότε ισχύει:** αμέσως, γιατί οι ρόλοι διαβάζονται από τη βάση σε κάθε αίτημα, όχι από το
   token. Η μπάρα του χρήστη ενημερώνεται στο επόμενο login.
 
@@ -684,6 +715,11 @@ Tests: `EmployerSignupIntegrationTest` (νέα εταιρεία, ένταξη μ
   ζει στο `CodeLists.GROUP_LISTS` και στους triggers του `code_list_values`: μόνο οι τεχνολογίες
   έχουν ομάδα, και πάντα από αυτή τη λίστα. Ο admin διαλέγει την ομάδα στην καρτέλα «Λίστες»
   (`groupId`, αλλιώς `GroupInvalidArgument`), και η οθόνη δείχνει τις τεχνολογίες ομαδοποιημένες.
+- **AI** (αίτημα χρήστη 11/12, `V22`): η ομάδα `TG_AI` με Claude, ChatGPT, GitHub Copilot, Cursor και
+  Gemini, με τον ίδιο βαθμό 1–10. Είναι κανονικές τιμές της `TECHNOLOGY`, άρα τις αλλάζει ο admin.
+- **Η εγγραφή** (11/12): οι ενότητες έχουν τίτλο (Λογαριασμός, Εταιρεία, Τα στοιχεία σου, Ειδικότητες &
+  τεχνολογίες). Κάθε γραμμή τεχνολογίας είναι πλέγμα «όνομα · slider · βαθμός · ×», ώστε το × να είναι
+  δεξιά και στοιχισμένο σε όλες· στο κινητό ο slider πάει σε δική του σειρά.
 - **Λίστες:** τις `TECHNOLOGY` και `TECH_GROUP` τις αλλάζει ο admin. Μια τεχνολογία που
   απενεργοποιήθηκε μένει σε όποιον την έχει ήδη.
 - **Λάθη:** `BirthDateInvalidArgument`, `TechnologyInvalidArgument`, `SkillLevelInvalidArgument`

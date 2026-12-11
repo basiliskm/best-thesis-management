@@ -9,7 +9,7 @@ import { AccountMenu } from './account-menu';
 
 const MARIA: User = {
   uuid: 'u-1', username: 'maria', email: 'maria@example.com', firstname: 'Maria', lastname: 'Papadopoulou',
-  type: 'RECRUITER', admin: true, active: true, avatar: null,
+  type: 'RECRUITER', admin: true, active: true, avatar: null, company: { id: 1, name: 'Acme', hr: true },
 };
 
 describe('AccountMenu', () => {
@@ -45,6 +45,14 @@ describe('AccountMenu', () => {
     expect(toggle.textContent).toContain('Administrator');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(host.querySelector('.account-list')).toBeNull();
+  });
+
+  it('calls a recruiter who is not the Head of HR a recruiter, not an employer', () => {
+    const { host } = render({ ...MARIA, admin: false, company: { id: 1, name: 'Acme', hr: false } });
+    const role = host.querySelector('.account-toggle .role')!.textContent!;
+
+    expect(role).toContain('Recruiter');
+    expect(role).not.toContain('Employer');
   });
 
   it('shows the profile picture when there is one', () => {

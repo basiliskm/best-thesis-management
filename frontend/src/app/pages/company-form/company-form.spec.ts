@@ -21,8 +21,8 @@ const OLD_SECTOR = value(59, 'SEC_OLD', 'Old sector');
 
 const PROFILE: CompanyProfile = {
   id: 7, name: 'Orbit Labs', description: null, mission: null, website: null, email: null, phone: null, address: null,
-  vatNumber: '094014201', city: CITIES[0], size: null, sectors: [OLD_SECTOR], offices: [], approval: 'PENDING',
-  editable: true, openJobs: [], logo: null, technologies: [],
+  vatNumber: '094014201', city: CITIES[0], size: null, sectors: [OLD_SECTOR], offices: [],
+  editable: true, manageRecruiters: true, openJobs: [], logo: null, technologies: [],
 };
 
 describe('CompanyFormPage', () => {

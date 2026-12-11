@@ -20,9 +20,9 @@ class ApplicationTest {
 
     private final Company acme = new Company("Acme", null, null);
     private final RecruiterProfile anna = new RecruiterProfile(
-            new User("anna", "anna@acme.example", "x", "Anna", "R", Role.RECRUITER), acme);
+            new User("anna", "anna@acme.example", "x", "Anna", "R", Role.RECRUITER), acme, false);
     private final RecruiterProfile george = new RecruiterProfile(
-            new User("george", "george@globex.example", "x", "George", "R", Role.RECRUITER), new Company("Globex", null, null));
+            new User("george", "george@globex.example", "x", "George", "R", Role.RECRUITER), new Company("Globex", null, null), false);
     private final User maria = new User("maria", "maria@example.com", "x", "Maria", "Papadopoulou", Role.CANDIDATE);
     private final User eleni = new User("eleni", "eleni@example.com", "x", "Eleni", "M", Role.CANDIDATE);
 

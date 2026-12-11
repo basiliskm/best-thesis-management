@@ -1,6 +1,5 @@
 package gr.aueb.cf.galaxis.repository;
 
-import gr.aueb.cf.galaxis.model.ApprovalStatus;
 import gr.aueb.cf.galaxis.model.Company;
 import gr.aueb.cf.galaxis.model.RecruiterProfile;
 import gr.aueb.cf.galaxis.model.User;
@@ -18,9 +17,9 @@ public interface RecruiterProfileRepository extends JpaRepository<RecruiterProfi
     @EntityGraph(attributePaths = { "company", "user", "user.details" })
     Optional<RecruiterProfile> findByUserUuid(UUID uuid);
 
-    @EntityGraph(attributePaths = { "company", "user", "user.details" })
-    List<RecruiterProfile> findAllByApprovalOrderByIdAsc(ApprovalStatus approval);
+    // Οι recruiters μιας εταιρείας, με τη σειρά που γράφτηκαν.
+    @EntityGraph(attributePaths = { "user", "user.details" })
+    List<RecruiterProfile> findAllByCompanyOrderByIdAsc(Company company);
 
-    @EntityGraph(attributePaths = "user")
-    Optional<RecruiterProfile> findFirstByCompanyOrderByIdAsc(Company company);
+    boolean existsByCompany(Company company);
 }

@@ -110,8 +110,8 @@ class ConcurrentOfferTest {
             Company acme = companyRepository.save(new Company("Acme " + run, null, null));
             anna = userRepository.save(new User("anna-" + run, "anna-" + run + "@acme.example", "x", "Anna", "R", Role.RECRUITER));
             nikos = userRepository.save(new User("nikos-" + run, "nikos-" + run + "@acme.example", "x", "Nikos", "K", Role.RECRUITER));
-            RecruiterProfile annaProfile = recruiterProfileRepository.save(new RecruiterProfile(anna, acme));
-            recruiterProfileRepository.save(new RecruiterProfile(nikos, acme));
+            RecruiterProfile annaProfile = recruiterProfileRepository.save(new RecruiterProfile(anna, acme, false));
+            recruiterProfileRepository.save(new RecruiterProfile(nikos, acme, false));
 
             posting = JobPosting.create(annaProfile, new JobPostingDetails("Java developer", "Spring Boot", backend,
                     "Athens", WorkMode.HYBRID, EmploymentType.FULL_TIME, null, null, 1, null));

@@ -23,7 +23,7 @@ class JobPostingTest {
     private final User admin = new User("admin", "admin@galaxis.local", "x", "System", "Administrator", Role.ADMIN);
 
     private static RecruiterProfile recruiter(String email, Company company) {
-        return new RecruiterProfile(new User(email.substring(0, email.indexOf('@')), email, "x", "R", "R", Role.RECRUITER), company);
+        return new RecruiterProfile(new User(email.substring(0, email.indexOf('@')), email, "x", "R", "R", Role.RECRUITER), company, false);
     }
 
     private JobPostingDetails details(int openings, LocalDate deadline) {
@@ -57,7 +57,7 @@ class JobPostingTest {
     @Test
     void onlyARecruiterCanCreateAPosting() {
         RecruiterProfile notARecruiter = new RecruiterProfile(
-                new User("maria", "maria@example.com", "x", "Maria", "P", Role.CANDIDATE), acme);
+                new User("maria", "maria@example.com", "x", "Maria", "P", Role.CANDIDATE), acme, false);
 
         assertThatThrownBy(() -> JobPosting.create(null, details(1, null)))
                 .isInstanceOf(EntityNotAuthorizedException.class);

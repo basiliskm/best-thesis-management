@@ -50,12 +50,7 @@ public class CompanyService implements ICompanyService {
     @Transactional(readOnly = true)
     public CompanyProfileDTO getProfile(Long id, User viewer) throws EntityNotFoundException {
         Company company = companyRepository.findById(id).orElseThrow(() -> notFound(id));
-        boolean editable = canEdit(company, viewer);
-        // Μια εταιρεία που δεν έχει εγκριθεί τη βλέπουν μόνο τα μέλη της και ο admin.
-        if (!company.isApproved() && !editable) {
-            throw notFound(id);
-        }
-        return profile(company, editable);
+        return profile(company, canEdit(company, viewer), viewer);
     }
 
     @Override
@@ -67,7 +62,7 @@ public class CompanyService implements ICompanyService {
         company.changeLogo(imageFiles.replace(company.getLogoPath(), file, "Logo"));
         companyRepository.saveAndFlush(company);
         log.info("Company {} logo changed by {}", id, viewer.getUuid());
-        return profile(company, true);
+        return profile(company, true, viewer);
     }
 
     @Override
@@ -77,7 +72,7 @@ public class CompanyService implements ICompanyService {
         imageFiles.remove(company.getLogoPath());
         company.changeLogo(null);
         companyRepository.saveAndFlush(company);
-        return profile(company, true);
+        return profile(company, true, viewer);
     }
 
     @Override
@@ -104,7 +99,7 @@ public class CompanyService implements ICompanyService {
                 company.getTechnologies()));
         companyRepository.saveAndFlush(company);
         log.info("Company {} updated by {}", id, viewer.getUuid());
-        return profile(company, true);
+        return profile(company, true, viewer);
     }
 
     // Μόνο ο admin αλλάζει ένα ΑΦΜ που υπάρχει· ένας εργοδότης το συμπληρώνει μόνο αν λείπει.
@@ -125,9 +120,6 @@ public class CompanyService implements ICompanyService {
     private Company editable(Long id, User viewer) throws EntityNotFoundException, EntityNotAuthorizedException {
         Company company = companyRepository.findById(id).orElseThrow(() -> notFound(id));
         if (!canEdit(company, viewer)) {
-            if (!company.isApproved()) {
-                throw notFound(id);
-            }
             throw new EntityNotAuthorizedException("Company", "User " + viewer.getUuid() + " cannot edit company " + id);
         }
         return company;
@@ -141,16 +133,24 @@ public class CompanyService implements ICompanyService {
             return true;
         }
         return recruiterProfileRepository.findByUser(viewer)
-                .filter(RecruiterProfile::isApproved)
-                .map(profile -> profile.getCompany().getId().equals(company.getId()))
+                .map(profile -> profile.belongsTo(company))
                 .orElse(false);
     }
 
-    private CompanyProfileDTO profile(Company company, boolean editable) {
+    private boolean canManageRecruiters(Company company, User viewer) {
+        if (viewer == null) {
+            return false;
+        }
+        return viewer.hasRole(Role.ADMIN) || recruiterProfileRepository.findByUser(viewer)
+                .map(profile -> profile.isHr() && profile.belongsTo(company))
+                .orElse(false);
+    }
+
+    private CompanyProfileDTO profile(Company company, boolean editable, User viewer) {
         List<JobPosting> jobs = postingRepository.findAll(
                 JobSpecification.hasStatus(JobPostingStatus.OPEN).and(JobSpecification.ofCompany(company.getId())),
                 PageRequest.of(0, MAX_JOBS_SHOWN, Sort.by(Sort.Direction.DESC, "id"))).getContent();
-        return mapper.mapToCompanyProfileDTO(company, editable, jobs);
+        return mapper.mapToCompanyProfileDTO(company, editable, canManageRecruiters(company, viewer), jobs);
     }
 
     // Μια τιμή που έγινε ανενεργή μένει, αν την έχει ήδη η εταιρεία· νέα επιλογή μόνο από τις ενεργές.

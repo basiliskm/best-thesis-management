@@ -3,7 +3,6 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { Approvals } from '../interfaces/approval';
 import { CodeList, CodeListValueAdmin, CodeListValueRequest } from '../interfaces/code-list';
 import { Company } from '../interfaces/company';
 import { Page } from '../interfaces/page';
@@ -57,20 +56,6 @@ export class AdminService {
 
   createCompany(request: CompanyRequest): Observable<Company> {
     return this.http.post<Company>(`${this.apiUrl}/companies`, request);
-  }
-
-  // εγκρίσεις
-
-  getApprovals(): Observable<Approvals> {
-    return this.http.get<Approvals>(`${this.apiUrl}/approvals`);
-  }
-
-  decideCompany(id: number, approve: boolean): Observable<void> {
-    return this.http.put<void>(`${this.apiUrl}/approvals/companies/${id}/${approve ? 'approve' : 'reject'}`, null);
-  }
-
-  decideMember(uuid: string, approve: boolean): Observable<void> {
-    return this.http.put<void>(`${this.apiUrl}/approvals/members/${uuid}/${approve ? 'approve' : 'reject'}`, null);
   }
 
   // λίστες τιμών

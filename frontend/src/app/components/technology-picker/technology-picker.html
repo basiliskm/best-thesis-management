@@ -31,7 +31,7 @@
   @if (levels() !== 'none' && chosen().length) {
     <ul class="tech-chosen list-unstyled mt-3 mb-0">
       @for (pick of chosen(); track pick.technologyId) {
-        <li class="tech-row" [class.needs-level]="levels() === 'required' && !pick.level">
+        <li class="tech-row" [class.needs-level]="levels() === 'required' && pick.level == null">
           <span class="tech-row-name">{{ pick.name }}</span>
           <input type="range" class="form-range tech-slider" step="1" [min]="lowestLevel()" [max]="maxLevel"
                  [value]="pick.level ?? 0" [disabled]="disabled()" (input)="slide(pick.technologyId, $event)"

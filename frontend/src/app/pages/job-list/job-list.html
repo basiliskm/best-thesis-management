@@ -7,21 +7,6 @@
   }
 </div>
 
-@if (auth.hasRole('RECRUITER') && !auth.canPublish()) {
-  @let company = auth.user()?.company;
-  <div class="alert alert-warning d-flex align-items-start gap-2 py-2" role="status">
-    <span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span>
-    <span>
-      @if (company?.companyApproval === 'REJECTED' || company?.membershipApproval === 'REJECTED') {
-        {{ 'jobs.employerRejected' | t: { company: company?.name ?? '' } }}
-      } @else if (company?.membershipApproval === 'PENDING') {
-        {{ 'jobs.membershipPending' | t: { company: company?.name ?? '' } }}
-      } @else {
-        {{ 'jobs.companyPending' | t: { company: company?.name ?? '' } }}
-      }
-    </span>
-  </div>
-}
 
 <form class="card card-body mb-4 filters" [formGroup]="form" (ngSubmit)="search()">
   <div class="row g-2 align-items-end">

@@ -146,7 +146,7 @@ class TechnologiesTest {
     void aPostingAsksForUpTo10TechnologiesWithAnOptionalLevel() throws Exception {
         Company acme = new Company("Acme", null, null);
         RecruiterProfile anna = new RecruiterProfile(
-                new User("anna", "anna@acme.example", "x", "Anna", "R", Role.RECRUITER), acme);
+                new User("anna", "anna@acme.example", "x", "Anna", "R", Role.RECRUITER), acme, false);
         CodeListValue backend = new CodeListValue(CodeLists.JOB_CATEGORY, "CAT_BACKEND", "Backend", 10);
         JobPosting posting = JobPosting.create(anna, new JobPostingDetails("Java developer", "Spring Boot", backend,
                 "Athens", WorkMode.HYBRID, EmploymentType.FULL_TIME, null, null, 1, null));

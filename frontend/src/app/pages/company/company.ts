@@ -13,10 +13,11 @@ import { CompanyService } from '../../shared/services/company.service';
 import { TechnologySkill } from '../../shared/interfaces/technology';
 import { TechnologyBadges } from '../../components/technology-badges/technology-badges';
 import { CompanyPlanet, hostOf } from '../home/company-planet/company-planet';
+import { CompanyRecruiters } from './company-recruiters/company-recruiters';
 
 @Component({
   selector: 'app-company-page',
-  imports: [RouterLink, TranslatePipe, CompanyPlanet, TechnologyBadges],
+  imports: [RouterLink, TranslatePipe, CompanyPlanet, TechnologyBadges, CompanyRecruiters],
   templateUrl: './company.html',
   styleUrl: './company.css',
 })
@@ -40,6 +41,12 @@ export class CompanyPage {
 
   protected readonly host = hostOf;
 
+  // Τους recruiters τους βλέπουν ο admin και οι recruiters της ίδιας εταιρείας.
+  readonly showRecruiters = computed(() => {
+    const company = this.company();
+    return !!company && (this.auth.hasRole('ADMIN') || this.auth.user()?.company?.id === company.id);
+  });
+
   constructor() {
     toObservable(this.id)
       .pipe(switchMap((id) => this.companyService.getProfile(Number(id))))
@@ -53,6 +60,16 @@ export class CompanyPage {
           this.loading.set(false);
         },
       });
+  }
+
+  reload(): void {
+    const company = this.company();
+    if (company) {
+      this.companyService.getProfile(company.id).subscribe({
+        next: (fresh) => this.company.set(fresh),
+        error: (error: unknown) => this.error.set(error),
+      });
+    }
   }
 
   techSkills(values: CodeListValue[]): TechnologySkill[] {

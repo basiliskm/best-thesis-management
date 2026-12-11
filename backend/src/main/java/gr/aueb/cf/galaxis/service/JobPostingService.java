@@ -79,7 +79,7 @@ public class JobPostingService implements IJobPostingService {
     @Transactional(rollbackFor = AppGenericException.class)
     public JobPostingReadOnlyDTO createJob(JobPostingInsertDTO dto, User recruiter)
             throws EntityNotAuthorizedException, EntityInvalidArgumentException, EntityInvalidStateException {
-        RecruiterProfile profile = requirePublisher(recruiter);
+        RecruiterProfile profile = requireProfile(recruiter);
         JobPosting posting = JobPosting.create(profile, toDetails(dto));
         posting.changeTechnologies(technologyChoices.skills(dto.technologies(), false, List.of()));
         postingRepository.save(posting);
@@ -115,7 +115,7 @@ public class JobPostingService implements IJobPostingService {
             throws EntityNotFoundException, EntityNotAuthorizedException, EntityInvalidStateException,
             EntityInvalidArgumentException {
         JobPosting posting = findPosting(uuid);
-        RecruiterProfile profile = requirePublisher(actor);
+        RecruiterProfile profile = requireProfile(actor);
         posting.publish(profile, today());
 
         log.info("Job posting published uuid={}", uuid);
@@ -127,9 +127,7 @@ public class JobPostingService implements IJobPostingService {
     public JobPostingReadOnlyDTO closeJob(UUID uuid, User actor)
             throws EntityNotFoundException, EntityNotAuthorizedException, EntityInvalidStateException {
         JobPosting posting = findPosting(uuid);
-        RecruiterProfile profile = recruiterProfileRepository.findByUser(actor)
-                .filter(RecruiterProfile::isApproved)
-                .orElse(null);
+        RecruiterProfile profile = recruiterProfileRepository.findByUser(actor).orElse(null);
         posting.close(actor, profile);
 
         log.info("Job posting closed uuid={} by user uuid={}", uuid, actor.getUuid());
@@ -161,18 +159,8 @@ public class JobPostingService implements IJobPostingService {
 
     private RecruiterProfile requireProfile(User user) throws EntityInvalidStateException {
         return recruiterProfileRepository.findByUser(user)
-                .filter(RecruiterProfile::isApproved)
                 .orElseThrow(() -> new EntityInvalidStateException("RecruiterProfile",
                         "Your account is not linked to a company; ask an administrator"));
-    }
-
-    // Η εταιρεία που περιμένει έγκριση δεν φτιάχνει ούτε δημοσιεύει αγγελίες.
-    private RecruiterProfile requirePublisher(User user) throws EntityInvalidStateException {
-        RecruiterProfile profile = requireProfile(user);
-        if (!profile.canPublish()) {
-            throw new EntityInvalidStateException("Company", "Your company is waiting for an administrator's approval");
-        }
-        return profile;
     }
 
     private Company companyOf(User user) {
@@ -180,7 +168,6 @@ public class JobPostingService implements IJobPostingService {
             return null;
         }
         return recruiterProfileRepository.findByUser(user)
-                .filter(RecruiterProfile::isApproved)
                 .map(RecruiterProfile::getCompany)
                 .orElse(null);
     }

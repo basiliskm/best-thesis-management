@@ -21,7 +21,7 @@
       <span class="who text-end lh-sm d-none d-sm-block">
         <span class="d-block">{{ user.firstname }} {{ user.lastname }}</span>
         <span class="d-block role">
-          {{ (user.type ? 'role.' + user.type : 'role.ADMIN') | t }}@if (user.type && user.admin) { · {{ 'role.ADMIN' | t }} }
+          {{ roleKey() | t }}@if (user.type && user.admin) { · {{ 'role.ADMIN' | t }} }
         </span>
       </span>
       <svg class="caret" [class.up]="open()" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg>

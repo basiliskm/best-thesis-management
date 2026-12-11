@@ -17,9 +17,10 @@ public record CompanyProfileDTO(
         CodeListValueDTO size,
         List<CodeListValueDTO> sectors,
         List<CodeListValueDTO> offices,
-        String approval,
         List<CodeListValueDTO> technologies,
         boolean editable,
+        // Ο admin και ο Head of HR της εταιρείας: φτιάχνουν recruiters και δίνουν το is_hr.
+        boolean manageRecruiters,
         List<CompanyJobDTO> openJobs
 ) {
 }

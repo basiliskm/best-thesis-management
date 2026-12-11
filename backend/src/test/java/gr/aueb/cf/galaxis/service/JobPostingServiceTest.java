@@ -64,7 +64,7 @@ class JobPostingServiceTest {
     private final Company acme = new Company("Acme", null, null);
     private final CodeListValue backend = new CodeListValue(CodeLists.JOB_CATEGORY, "CAT_BACKEND", "Backend", 10);
     private final RecruiterProfile anna = new RecruiterProfile(
-            new User("anna", "anna@acme.example", "x", "Anna", "R", Role.RECRUITER), acme);
+            new User("anna", "anna@acme.example", "x", "Anna", "R", Role.RECRUITER), acme, false);
     private final User maria = new User("maria", "maria@example.com", "x", "Maria", "P", Role.CANDIDATE);
     private final User admin = new User("admin", "admin@galaxis.local", "x", "System", "Administrator", Role.ADMIN);
 

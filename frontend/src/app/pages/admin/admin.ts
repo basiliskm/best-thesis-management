@@ -18,16 +18,15 @@ import { LookupService } from '../../shared/services/lookup.service';
 import { PASSWORD_PATTERN } from '../../shared/password';
 import { USERNAME_PATTERN } from '../../shared/username';
 import { VAT_PATTERN, validVat } from '../../shared/vat';
-import { ApprovalsPanel } from './approvals/approvals';
 import { CodeLists } from './code-lists/code-lists';
 
-export type AdminTab = 'users' | 'approvals' | 'recruiter' | 'companies' | 'lists';
+export type AdminTab = 'users' | 'recruiter' | 'companies' | 'lists';
 
 const ROLES: Role[] = ['CANDIDATE', 'RECRUITER', 'ADMIN'];
 
 @Component({
   selector: 'app-admin',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, CodeLists, ApprovalsPanel],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, CodeLists],
   templateUrl: './admin.html',
   styleUrl: './admin.css',
 })
@@ -44,7 +43,6 @@ export class AdminPage {
   private readonly error = signal<unknown>(null);
   readonly errorMessage = computed(() => (this.error() ? apiErrorMessage(this.error(), this.i18n) : null));
   readonly working = signal(false);
-  readonly pendingApprovals = signal(0);
 
   // λογαριασμοί
   readonly role = signal<Role | null>(null);
@@ -78,10 +76,6 @@ export class AdminPage {
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
       .subscribe(() => this.loadUsers(0));
     this.loadLookups();
-    this.adminService.getApprovals().subscribe({
-      next: (approvals) => this.pendingApprovals.set(approvals.companies.length + approvals.members.length),
-      error: () => undefined,
-    });
   }
 
   show(tab: AdminTab): void {

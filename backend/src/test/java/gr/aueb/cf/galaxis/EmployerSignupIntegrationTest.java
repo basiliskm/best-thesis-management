@@ -65,7 +65,7 @@ class EmployerSignupIntegrationTest {
     }
 
     @Test
-    void aNewCompanyWaitsForTheAdminBeforeItsEmployerCanPost() throws Exception {
+    void aNewCompanyIsActiveAtOnceAndItsEmployerIsItsHeadOfHr() throws Exception {
         String username = unique("eleni");
         String vat = vat();
         String company = "Orbit Labs " + username;
@@ -73,98 +73,104 @@ class EmployerSignupIntegrationTest {
         register(username, company, vat)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.type").value("RECRUITER"))
+                .andExpect(jsonPath("$.active").value(true))
                 .andExpect(jsonPath("$.company.name").value(company))
-                .andExpect(jsonPath("$.company.companyApproval").value("PENDING"))
-                .andExpect(jsonPath("$.company.membershipApproval").value("APPROVED"));
+                .andExpect(jsonPath("$.company.hr").value(true));
 
         String employer = "Bearer " + token(username, PASSWORD);
-        createJob(employer).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("CompanyInvalidState"));
-        assertThat(publicCompanies()).doesNotContain(company);
-
-        long companyId = jdbc.queryForObject("SELECT id FROM companies WHERE vat_number = ?", Long.class, vat);
-        mockMvc.perform(get("/api/approvals").header("Authorization", admin))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.companies[?(@.id == %d)].requestedBy.fullName".formatted(companyId))
-                        .value("Eleni Markou"));
-        mockMvc.perform(get("/api/approvals").header("Authorization", employer)).andExpect(status().isForbidden());
-
-        mockMvc.perform(put("/api/approvals/companies/%d/approve".formatted(companyId)).header("Authorization", admin))
-                .andExpect(status().isNoContent());
-        mockMvc.perform(put("/api/approvals/companies/%d/reject".formatted(companyId)).header("Authorization", admin))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("ApprovalInvalidState"));
-
         createJob(employer).andExpect(status().isCreated());
         assertThat(publicCompanies()).contains(company);
-        mockMvc.perform(get("/api/auth/me").header("Authorization", employer))
-                .andExpect(jsonPath("$.company.companyApproval").value("APPROVED"));
+        assertThat(jdbc.queryForObject("""
+                SELECT rp.is_hr FROM recruiter_profiles rp JOIN user_credentials c ON c.user_id = rp.user_id
+                WHERE c.username = ?""", Integer.class, username)).isOne();
     }
 
     @Test
-    void theSameTaxNumberIsAJoinRequestThatSeesNothingUntilApproved() throws Exception {
+    void theSameTaxNumberStopsTheSignupAndTheHeadOfHrCreatesTheAccount() throws Exception {
         String vat = vat();
-        String company = "Nebula Soft " + UUID.randomUUID().toString().substring(0, 6);
         String founder = unique("founder");
-        register(founder, company, vat).andExpect(status().isCreated());
-        long companyId = jdbc.queryForObject("SELECT id FROM companies WHERE vat_number = ?", Long.class, vat);
-        mockMvc.perform(put("/api/approvals/companies/%d/approve".formatted(companyId)).header("Authorization", admin))
-                .andExpect(status().isNoContent());
+        long companyId = companyId(register(founder, "Nebula Soft " + founder, vat).andExpect(status().isCreated()));
+        String hr = "Bearer " + token(founder, PASSWORD);
 
-        String joiner = unique("joiner");
-        register(joiner, "any name", vat)
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.company.name").value(company))
-                .andExpect(jsonPath("$.company.companyApproval").value("APPROVED"))
-                .andExpect(jsonPath("$.company.membershipApproval").value("PENDING"));
+        requestCode(unique("joiner"), "any name", vat)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("RegisteredCompanyAlreadyExists"));
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM companies WHERE vat_number = ?", Integer.class, vat))
                 .isOne();
 
-        String token = "Bearer " + token(joiner, PASSWORD);
-        createJob(token).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("RecruiterProfileInvalidState"));
-
-        String uuid = jdbc.queryForObject("""
-                SELECT BIN_TO_UUID(u.uuid) FROM users u JOIN user_credentials c ON c.user_id = u.id
-                WHERE c.username = ?""", String.class, joiner);
-        mockMvc.perform(get("/api/approvals").header("Authorization", admin))
-                .andExpect(jsonPath("$.members[?(@.user.uuid == '%s')].companyName".formatted(uuid)).value(company));
-        mockMvc.perform(put("/api/approvals/members/%s/approve".formatted(uuid)).header("Authorization", admin))
-                .andExpect(status().isNoContent());
-
-        createJob(token).andExpect(status().isCreated());
-    }
-
-    @Test
-    void aRejectedMemberStaysOutAndARejectedTaxNumberCannotBeUsedAgain() throws Exception {
-        String vat = vat();
-        String founder = unique("founder");
-        register(founder, "Quasar " + founder, vat).andExpect(status().isCreated());
-        long companyId = jdbc.queryForObject("SELECT id FROM companies WHERE vat_number = ?", Long.class, vat);
-        mockMvc.perform(put("/api/approvals/companies/%d/reject".formatted(companyId)).header("Authorization", admin))
-                .andExpect(status().isNoContent());
-
-        createJob("Bearer " + token(founder, PASSWORD)).andExpect(status().isConflict());
-        requestCode(unique("late"), "Quasar again", vat)
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VatNumberInvalidArgument"));
-    }
-
-    @Test
-    void anOldCompanyWithoutTaxNumberIsJoinedByNameAndAnotherTaxNumberIsRefused() throws Exception {
-        String name = "Legacy Co " + UUID.randomUUID().toString().substring(0, 6);
-        jdbc.update("INSERT INTO companies (name, approval_id) VALUES (?, (SELECT id FROM code_list_values WHERE ucode = 'APPR_APPROVED'))", name);
-
-        register(unique("legacy"), "  " + name.toUpperCase() + "  ", vat())
+        String joiner = unique("joiner");
+        String joinerUuid = JsonPath.read(createRecruiter(hr, companyId, joiner)
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.company.name").value(name))
-                .andExpect(jsonPath("$.company.membershipApproval").value("PENDING"));
+                .andExpect(jsonPath("$.hr").value(false))
+                .andExpect(jsonPath("$.active").value(true))
+                .andExpect(jsonPath("$.registered").exists())
+                .andReturn().getResponse().getContentAsString(), "$.uuid");
+        String recruiter = "Bearer " + token(joiner, PASSWORD);
+        createJob(recruiter).andExpect(status().isCreated());
+
+        // Μόνο ο Head of HR φτιάχνει recruiters· τη λίστα τη βλέπουν τα μέλη και ο admin.
+        createRecruiter(recruiter, companyId, unique("third"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("HeadOfHrNotAuthorized"));
+        recruiters(recruiter, companyId).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].hr").value(true))
+                .andExpect(jsonPath("$[1].email").value(joiner.toLowerCase() + "@example.com"));
+        recruiters(admin, companyId).andExpect(status().isOk());
+        recruiters("Bearer " + token("basiliskm", StandingUsers.PASSWORD), companyId)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("RecruitersNotAuthorized"));
+
+        // Η εταιρεία κρατά πάντα έναν ενεργό Head of HR.
+        String founderUuid = JsonPath.read(recruiters(hr, companyId).andReturn().getResponse().getContentAsString(),
+                "$[0].uuid");
+        mockMvc.perform(delete("/api/companies/%d/recruiters/%s/hr".formatted(companyId, founderUuid))
+                        .header("Authorization", hr))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("HeadOfHrInvalidArgument"));
+        mockMvc.perform(put("/api/users/%s/deactivate".formatted(founderUuid)).header("Authorization", admin))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("HeadOfHrInvalidArgument"));
+        mockMvc.perform(put("/api/companies/%d/recruiters/%s/hr".formatted(companyId, joinerUuid))
+                        .header("Authorization", hr))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hr").value(true));
+        mockMvc.perform(delete("/api/companies/%d/recruiters/%s/hr".formatted(companyId, founderUuid))
+                        .header("Authorization", recruiter))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hr").value(false));
+        mockMvc.perform(get("/api/auth/me").header("Authorization", hr))
+                .andExpect(jsonPath("$.company.hr").value(false));
+        createRecruiter(hr, companyId, unique("fourth")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void anOldCompanyWithoutTaxNumberIsAlreadyRegisteredAndAnotherTaxNumberIsRefused() throws Exception {
+        String name = "Legacy Co " + UUID.randomUUID().toString().substring(0, 6);
+        jdbc.update("INSERT INTO companies (name) VALUES (?)", name);
+
+        requestCode(unique("legacy"), "  " + name.toUpperCase() + "  ", vat())
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("RegisteredCompanyAlreadyExists"));
 
         String other = "Taken Co " + UUID.randomUUID().toString().substring(0, 6);
         register(unique("first"), other, vat()).andExpect(status().isCreated());
         requestCode(unique("second"), other, vat())
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CompanyAlreadyExists"));
+    }
+
+    @Test
+    void theFirstRecruiterTheAdminCreatesForACompanyIsItsHeadOfHr() throws Exception {
+        String name = "Galaxy " + unique("co");
+        long companyId = ((Number) JsonPath.read(mockMvc.perform(post("/api/companies").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\": \"%s\", \"vatNumber\": \"%s\"}".formatted(name, vat())))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString(), "$.id")).longValue();
+
+        adminCreatesRecruiter(companyId, unique("first")).andExpect(jsonPath("$.company.hr").value(true));
+        adminCreatesRecruiter(companyId, unique("second")).andExpect(jsonPath("$.company.hr").value(false));
     }
 
     @Test
@@ -255,17 +261,20 @@ class EmployerSignupIntegrationTest {
     // το προφίλ της εταιρείας
 
     @Test
-    void theEmployerFillsInTheProfileOfTheirPendingCompany() throws Exception {
+    void theEmployerFillsInTheProfileOfTheirCompany() throws Exception {
         String username = unique("katerina");
         String vat = vat();
         long id = companyId(register(username, "Nebula Soft " + username, vat).andExpect(status().isCreated()));
         String employer = "Bearer " + token(username, PASSWORD);
 
-        mockMvc.perform(get("/api/companies/" + id)).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/companies/" + id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.editable").value(false))
+                .andExpect(jsonPath("$.manageRecruiters").value(false));
         mockMvc.perform(get("/api/companies/" + id).header("Authorization", employer))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.approval").value("PENDING"))
-                .andExpect(jsonPath("$.editable").value(true));
+                .andExpect(jsonPath("$.editable").value(true))
+                .andExpect(jsonPath("$.manageRecruiters").value(true));
 
         update(employer, id, profileJson("Nebula Soft " + username, vat, "SIZE_11_50",
                 List.of("SEC_SOFTWARE", "SEC_FINTECH"), List.of("CITY_THESSALONIKI", "CITY_ATHENS")))
@@ -280,11 +289,8 @@ class EmployerSignupIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VatNumberInvalidArgument"));
 
-        mockMvc.perform(put("/api/approvals/companies/" + id + "/approve").header("Authorization", admin))
-                .andExpect(status().isNoContent());
         mockMvc.perform(get("/api/companies/" + id))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.editable").value(false))
                 .andExpect(jsonPath("$.sectors.length()").value(2));
         String companies = mockMvc.perform(get("/api/companies")).andReturn().getResponse().getContentAsString();
         List<Integer> cityIds = JsonPath.read(companies, "$[?(@.id == " + id + ")].cityIds[*]");
@@ -292,23 +298,22 @@ class EmployerSignupIntegrationTest {
     }
 
     @Test
-    void onlyApprovedEmployersOfTheCompanyAndAdminsEditIt() throws Exception {
+    void onlyTheRecruitersOfTheCompanyAndAdminsEditIt() throws Exception {
         String owner = unique("ioanna");
         String vat = vat();
         long id = companyId(register(owner, "Comet Data " + owner, vat).andExpect(status().isCreated()));
-        mockMvc.perform(put("/api/approvals/companies/" + id + "/approve").header("Authorization", admin))
-                .andExpect(status().isNoContent());
 
-        String joiner = unique("petros");
-        register(joiner, "Comet Data " + owner, vat).andExpect(status().isCreated());
+        String member = unique("petros");
+        createRecruiter("Bearer " + token(owner, PASSWORD), id, member).andExpect(status().isCreated());
         String stranger = unique("dimitra");
         register(stranger, "Quasar " + stranger, vat()).andExpect(status().isCreated());
 
         String body = profileJson("Comet Data " + owner, vat, null, List.of(), List.of());
-        update("Bearer " + token(joiner, PASSWORD), id, body).andExpect(status().isForbidden())
+        update("Bearer " + token(stranger, PASSWORD), id, body).andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("CompanyNotAuthorized"));
-        update("Bearer " + token(stranger, PASSWORD), id, body).andExpect(status().isForbidden());
         update("Bearer " + token("basiliskm", StandingUsers.PASSWORD), id, body).andExpect(status().isForbidden());
+        update("Bearer " + token(member, PASSWORD), id, body).andExpect(status().isOk())
+                .andExpect(jsonPath("$.manageRecruiters").value(false));
         update("Bearer " + token(owner, PASSWORD), id, body).andExpect(status().isOk());
     }
 
@@ -386,7 +391,8 @@ class EmployerSignupIntegrationTest {
         mockMvc.perform(get("/api/images/" + second)).andExpect(status().isNotFound());
 
         String stranger = "Bearer " + token("stef", StandingUsers.PASSWORD);
-        upload("/api/companies/" + id + "/logo", stranger, PNG, "logo.png").andExpect(status().isNotFound());
+        upload("/api/companies/" + id + "/logo", stranger, PNG, "logo.png").andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("CompanyNotAuthorized"));
     }
 
     @Test
@@ -620,6 +626,27 @@ class EmployerSignupIntegrationTest {
                         {"title": "Backend Developer", "description": "Java and Spring", "categoryId": %d,
                          "location": "Athens", "workMode": "HYBRID", "employmentType": "FULL_TIME", "openings": 1}
                         """.formatted(valueId("CAT_BACKEND"))));
+    }
+
+    private ResultActions createRecruiter(String token, long companyId, String username) throws Exception {
+        return mockMvc.perform(post("/api/companies/%d/recruiters".formatted(companyId)).header("Authorization", token)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"username": "%s", "email": "%s@example.com", "password": "%s",
+                         "firstname": "Petros", "lastname": "Nikou"}
+                        """.formatted(username, username, PASSWORD)));
+    }
+
+    private ResultActions adminCreatesRecruiter(long companyId, String username) throws Exception {
+        return mockMvc.perform(post("/api/users/recruiters").header("Authorization", admin)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"username": "%s", "email": "%s@example.com", "password": "%s",
+                         "firstname": "Petros", "lastname": "Nikou", "companyId": %d}
+                        """.formatted(username, username, PASSWORD, companyId)))
+                .andExpect(status().isCreated());
+    }
+
+    private ResultActions recruiters(String token, long companyId) throws Exception {
+        return mockMvc.perform(get("/api/companies/%d/recruiters".formatted(companyId)).header("Authorization", token));
     }
 
     private List<String> publicCompanies() throws Exception {

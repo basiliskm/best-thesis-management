@@ -1,15 +1,15 @@
 <div class="row justify-content-center">
-  <div class="col-sm-11 col-md-8 col-lg-6">
-    <div class="card shadow-sm">
-      <div class="card-body p-4">
-        <h1 class="h4 mb-3">{{ 'register.title' | t }}</h1>
+  <div class="col-sm-11 col-md-9 col-lg-7 col-xl-6">
+    <div class="card shadow-sm register-card">
+      <div class="card-body">
+        <h1 class="h4 mb-4">{{ 'register.title' | t }}</h1>
 
         @if (errorMessage(); as message) {
           <div class="alert alert-danger py-2" role="alert">{{ message }}</div>
         }
 
         <form [formGroup]="form" (ngSubmit)="continue()" novalidate [hidden]="step() !== 'details'">
-          <div class="kind-switch mb-3" role="radiogroup" [attr.aria-label]="'register.kind' | t">
+          <div class="kind-switch mb-4" role="radiogroup" [attr.aria-label]="'register.kind' | t">
             <button type="button" class="kind-option" role="radio" [class.active]="kind() === 'candidate'"
                     [attr.aria-checked]="kind() === 'candidate'" (click)="choose('candidate')">
               <span class="material-symbols-outlined" aria-hidden="true">person_search</span>
@@ -22,6 +22,9 @@
             </button>
           </div>
 
+          <h2 class="form-section">
+            <span class="material-symbols-outlined" aria-hidden="true">badge</span>{{ 'register.sectionAccount' | t }}
+          </h2>
           <div class="row g-3 mb-3">
             <div class="col-sm-6">
               <label class="form-label" for="firstname">{{ 'register.firstname' | t }}</label>
@@ -86,6 +89,9 @@
           </div>
 
           @if (kind() === 'employer') {
+          <h2 class="form-section">
+            <span class="material-symbols-outlined" aria-hidden="true">apartment</span>{{ 'register.sectionCompany' | t }}
+          </h2>
           <div class="row g-3 mb-3">
             <div class="col-sm-6">
               <label class="form-label" for="companyName">{{ 'register.companyName' | t }}</label>
@@ -139,6 +145,9 @@
             </div>
           </div>
           } @else {
+          <h2 class="form-section">
+            <span class="material-symbols-outlined" aria-hidden="true">person</span>{{ 'register.sectionProfile' | t }}
+          </h2>
           <div class="row g-3 mb-3">
             <div class="col-sm-6">
               <label class="form-label" for="birthDate">{{ 'register.birthDate' | t }}</label>
@@ -181,6 +190,12 @@
                 <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
               }
             </div>
+          </div>
+
+          <h2 class="form-section">
+            <span class="material-symbols-outlined" aria-hidden="true">terminal</span>{{ 'register.sectionSkills' | t }}
+          </h2>
+          <div class="row g-4 mb-3">
             <div class="col-12">
               <app-category-choice legendId="jobCategories" [options]="categoryOptions()" [max]="maxCategories"
                                    [invalid]="invalid('jobCategoryIds')" [selected]="form.controls.jobCategoryIds.value"
@@ -197,7 +212,7 @@
           </div>
           }
 
-          <button type="submit" class="btn btn-gx w-100" [disabled]="submitting()">{{ 'register.continue' | t }}</button>
+          <button type="submit" class="btn btn-gx btn-lg w-100 mt-2" [disabled]="submitting()">{{ 'register.continue' | t }}</button>
         </form>
 
         @if (step() === 'password') {

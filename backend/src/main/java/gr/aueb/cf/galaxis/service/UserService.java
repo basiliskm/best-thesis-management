@@ -7,10 +7,13 @@ import gr.aueb.cf.galaxis.authentication.VerificationService;
 import gr.aueb.cf.galaxis.core.exceptions.EntityAlreadyExistsException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidStateException;
+import gr.aueb.cf.galaxis.core.exceptions.EntityNotAuthorizedException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityNotFoundException;
 import gr.aueb.cf.galaxis.core.exceptions.VerificationException;
 import gr.aueb.cf.galaxis.dto.CandidateRegisterDTO;
 import gr.aueb.cf.galaxis.dto.CandidateSignupDTO;
+import gr.aueb.cf.galaxis.dto.CompanyRecruiterDTO;
+import gr.aueb.cf.galaxis.dto.CompanyRecruiterInsertDTO;
 import gr.aueb.cf.galaxis.dto.EmployerRegisterDTO;
 import gr.aueb.cf.galaxis.dto.EmployerSignupDTO;
 import gr.aueb.cf.galaxis.dto.PageDTO;
@@ -19,7 +22,6 @@ import gr.aueb.cf.galaxis.dto.TechnologySkillInsertDTO;
 import gr.aueb.cf.galaxis.dto.UserReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.VerificationStartedDTO;
 import gr.aueb.cf.galaxis.mapper.Mapper;
-import gr.aueb.cf.galaxis.model.ApprovalStatus;
 import gr.aueb.cf.galaxis.model.CodeListValue;
 import gr.aueb.cf.galaxis.model.CodeLists;
 import gr.aueb.cf.galaxis.model.Company;
@@ -113,23 +115,18 @@ public class UserService implements IUserService {
             VerificationException.class })
     public UserReadOnlyDTO registerEmployer(EmployerRegisterDTO dto, ClientInfo client)
             throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException {
-        EmployerCompany target = checkEmployer(dto.details());
+        CodeListValue city = checkEmployer(dto.details());
         verificationService.consume(dto.verificationToken(), VerificationPurpose.SIGNUP, dto.email());
 
         User user = userRepository.save(new User(dto.username(), dto.email(), passwordEncoder.encode(dto.password()),
                 dto.firstname(), dto.lastname(), Role.RECRUITER));
-        // Νέα εταιρεία: ο εργοδότης είναι μέλος της, και η εταιρεία περιμένει τον admin.
-        // Υπάρχουσα: το μέλος περιμένει τον admin.
-        Company company = target.existing() != null
-                ? target.existing()
-                : companyRepository.save(Company.registered(normalizeName(dto.companyName()), dto.vatNumber(),
-                        target.city(), dto.website()));
-        ApprovalStatus membership = target.existing() != null ? ApprovalStatus.PENDING : ApprovalStatus.APPROVED;
-        recruiterProfileRepository.save(new RecruiterProfile(user, company, membership));
+        // Όποιος γράφει την εταιρεία γίνεται ο πρώτος Head of HR της.
+        Company company = companyRepository.save(Company.registered(normalizeName(dto.companyName()), dto.vatNumber(),
+                city, dto.website()));
+        recruiterProfileRepository.save(new RecruiterProfile(user, company, true));
         loginHistory.record(user, LoginEvent.SIGNUP, client);
 
-        log.info("Employer registered uuid={} company id={} new company={}", user.getUuid(), company.getId(),
-                target.existing() == null);
+        log.info("Employer registered uuid={} company id={}", user.getUuid(), company.getId());
         return mapper.mapToUserReadOnlyDTO(user);
     }
 
@@ -143,12 +140,97 @@ public class UserService implements IUserService {
                 .orElseThrow(() -> new EntityInvalidArgumentException("Company",
                         "Company " + dto.companyId() + " does not exist"));
 
+        // Εταιρεία χωρίς recruiters (π.χ. του admin): ο πρώτος γίνεται Head of HR, ώστε να υπάρχει πάντα ένας.
+        boolean first = !recruiterProfileRepository.existsByCompany(company);
         User user = userRepository.save(new User(dto.username(), dto.email(), passwordEncoder.encode(dto.password()),
                 dto.firstname(), dto.lastname(), Role.RECRUITER));
-        recruiterProfileRepository.save(new RecruiterProfile(user, company));
+        recruiterProfileRepository.save(new RecruiterProfile(user, company, first));
 
-        log.info("Recruiter created uuid={} company id={}", user.getUuid(), company.getId());
+        log.info("Recruiter created uuid={} company id={} hr={}", user.getUuid(), company.getId(), first);
         return mapper.mapToUserReadOnlyDTO(user);
+    }
+
+    // Head of HR
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CompanyRecruiterDTO> getCompanyRecruiters(Long companyId, User viewer)
+            throws EntityNotFoundException, EntityNotAuthorizedException {
+        Company company = findCompany(companyId);
+        boolean member = recruiterProfileRepository.findByUser(viewer)
+                .map(profile -> profile.belongsTo(company)).orElse(false);
+        if (!viewer.hasRole(Role.ADMIN) && !member) {
+            throw new EntityNotAuthorizedException("Recruiters",
+                    "User " + viewer.getUuid() + " cannot see the recruiters of company " + companyId);
+        }
+        return recruiterProfileRepository.findAllByCompanyOrderByIdAsc(company).stream()
+                .map(mapper::mapToCompanyRecruiterDTO).toList();
+    }
+
+    @Override
+    @Transactional(rollbackFor = { EntityNotFoundException.class, EntityNotAuthorizedException.class,
+            EntityAlreadyExistsException.class })
+    public CompanyRecruiterDTO createCompanyRecruiter(Long companyId, CompanyRecruiterInsertDTO dto, User actor)
+            throws EntityNotFoundException, EntityNotAuthorizedException, EntityAlreadyExistsException {
+        Company company = requireHrOf(companyId, actor);
+        ensureUsernameIsFree(dto.username());
+        ensureEmailIsFree(dto.email());
+
+        User user = userRepository.save(new User(dto.username(), dto.email(), passwordEncoder.encode(dto.password()),
+                dto.firstname(), dto.lastname(), Role.RECRUITER));
+        RecruiterProfile profile = recruiterProfileRepository.save(new RecruiterProfile(user, company, false));
+
+        log.info("Recruiter created uuid={} company id={} by uuid={}", user.getUuid(), companyId, actor.getUuid());
+        return mapper.mapToCompanyRecruiterDTO(profile);
+    }
+
+    @Override
+    @Transactional(rollbackFor = { EntityNotFoundException.class, EntityNotAuthorizedException.class,
+            EntityInvalidArgumentException.class })
+    public CompanyRecruiterDTO setHr(Long companyId, UUID recruiterUuid, boolean hr, User actor)
+            throws EntityNotFoundException, EntityNotAuthorizedException, EntityInvalidArgumentException {
+        Company company = requireHrOf(companyId, actor);
+        RecruiterProfile profile = recruiterProfileRepository.findByUserUuid(recruiterUuid)
+                .filter(found -> found.belongsTo(company))
+                .orElseThrow(() -> new EntityNotFoundException("User",
+                        "Recruiter " + recruiterUuid + " not found in company " + companyId));
+        if (!hr && profile.isHr()) {
+            ensureAnotherActiveHr(profile);
+        }
+        profile.changeHr(hr);
+
+        log.info("Recruiter uuid={} hr={} by uuid={}", recruiterUuid, hr, actor.getUuid());
+        return mapper.mapToCompanyRecruiterDTO(profile);
+    }
+
+    // Ο admin, ή ο Head of HR της ίδιας εταιρείας.
+    private Company requireHrOf(Long companyId, User actor) throws EntityNotFoundException, EntityNotAuthorizedException {
+        Company company = findCompany(companyId);
+        if (actor.hasRole(Role.ADMIN)) {
+            return company;
+        }
+        boolean hr = recruiterProfileRepository.findByUser(actor)
+                .map(profile -> profile.isHr() && profile.belongsTo(company)).orElse(false);
+        if (!hr) {
+            throw new EntityNotAuthorizedException("HeadOfHr",
+                    "User " + actor.getUuid() + " is not the Head of HR of company " + companyId);
+        }
+        return company;
+    }
+
+    // Κάθε εταιρεία κρατά τουλάχιστον έναν ενεργό Head of HR.
+    private void ensureAnotherActiveHr(RecruiterProfile leaving) throws EntityInvalidArgumentException {
+        boolean another = recruiterProfileRepository.findAllByCompanyOrderByIdAsc(leaving.getCompany()).stream()
+                .anyMatch(other -> !other.equals(leaving) && other.isHr() && other.getUser().isActive());
+        if (!another) {
+            throw new EntityInvalidArgumentException("HeadOfHr",
+                    "Company " + leaving.getCompany().getId() + " needs at least one active Head of HR");
+        }
+    }
+
+    private Company findCompany(Long id) throws EntityNotFoundException {
+        return companyRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Company", "Company " + id + " not found"));
     }
 
     @Override
@@ -203,6 +285,10 @@ public class UserService implements IUserService {
         if (!active && user.equals(actor)) {
             throw new EntityInvalidArgumentException("User", "You cannot deactivate your own account");
         }
+        RecruiterProfile profile = user.getRecruiterProfile();
+        if (!active && profile != null && profile.isHr() && user.isActive()) {
+            ensureAnotherActiveHr(profile);
+        }
 
         if (active) {
             user.activate();
@@ -213,33 +299,31 @@ public class UserService implements IUserService {
         return mapper.mapToUserReadOnlyDTO(user);
     }
 
-    private record EmployerCompany(Company existing, CodeListValue city) {
-    }
-
-    // Ίδιο ΑΦΜ: αίτημα ένταξης. Ίδιο όνομα χωρίς ΑΦΜ (παλιά εταιρεία): επίσης ένταξη.
-    // Ίδιο όνομα με άλλο ΑΦΜ: υπάρχει ήδη.
-    private EmployerCompany checkEmployer(EmployerSignupDTO dto)
+    // Μια εταιρεία γράφεται μία φορά. Ίδιο ΑΦΜ, ή ίδιο όνομα χωρίς ΑΦΜ (παλιά εταιρεία): ο λογαριασμός
+    // ζητιέται από τον Head of HR της. Ίδιο όνομα με άλλο ΑΦΜ: άλλη εταιρεία με το ίδιο όνομα.
+    private CodeListValue checkEmployer(EmployerSignupDTO dto)
             throws EntityAlreadyExistsException, EntityInvalidArgumentException {
         ensureUsernameIsFree(dto.username());
         ensureEmailIsFree(dto.email());
         CodeListValue city = codeListService.requireActiveValue(dto.cityId(), CodeLists.CITY, "City");
 
-        Company byVat = companyRepository.findByVatNumber(dto.vatNumber()).orElse(null);
-        if (byVat != null) {
-            if (byVat.getApproval() == ApprovalStatus.REJECTED) {
-                throw new EntityInvalidArgumentException("VatNumber", "A company with this tax number was rejected");
-            }
-            return new EmployerCompany(byVat, city);
+        if (companyRepository.findByVatNumber(dto.vatNumber()).isPresent()) {
+            throw registered(dto.vatNumber());
         }
         Company byName = companyRepository.findByNameIgnoreCase(normalizeName(dto.companyName())).orElse(null);
         if (byName != null) {
-            if (byName.getVatNumber() == null && byName.getApproval() != ApprovalStatus.REJECTED) {
-                return new EmployerCompany(byName, city);
+            if (byName.getVatNumber() == null) {
+                throw registered(byName.getName());
             }
             throw new EntityAlreadyExistsException("Company", "Company " + dto.companyName()
                     + " is registered with another tax number");
         }
-        return new EmployerCompany(null, city);
+        return city;
+    }
+
+    private static EntityAlreadyExistsException registered(String company) {
+        return new EntityAlreadyExistsException("RegisteredCompany",
+                "Company " + company + " is already registered; ask its Head of HR for an account");
     }
 
     private static String normalizeName(String name) {

@@ -51,7 +51,7 @@ describe('route guards', () => {
     expect(serialize(run(roleGuard('CANDIDATE')))).toBe('/jobs');
   });
 
-  it('opens a new job only to an employer whose company and membership are approved', () => {
+  it('opens a new job only to an employer of a company', () => {
     setUp('RECRUITER', false);
     expect(serialize(run(publishGuard, '/jobs/new'))).toBe('/jobs');
 

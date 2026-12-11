@@ -49,7 +49,7 @@ public class SecurityConfiguration {
                                 "/api/code-lists/*", "/api/images/*")
                                 .permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                        .requestMatchers("/api/users/**", "/api/approvals/**").hasRole("ADMIN")
+                        .requestMatchers("/api/users/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/categories", "/api/companies").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/jobs", "/api/jobs/*/publish").hasRole("RECRUITER")
                         .requestMatchers(HttpMethod.PUT, "/api/jobs/*").hasRole("RECRUITER")

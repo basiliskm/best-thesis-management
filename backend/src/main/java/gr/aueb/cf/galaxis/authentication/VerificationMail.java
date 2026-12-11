@@ -17,7 +17,7 @@ public record VerificationMail(String subject, String html, String text) {
                     + "Είναι αυτόματο μήνυμα: μην απαντήσεις σε αυτό."),
             // εγγραφή
             Map.entry("SIGNUP.subject", "GalAxis: ο κωδικός της εγγραφής σου"),
-            Map.entry("SIGNUP.headline", "Ένα βήμα πριν από την εκτόξευση"),
+            Map.entry("SIGNUP.headline", "Ένα βήμα πριν την εκτόξευση"),
             Map.entry("SIGNUP.intro", "Επιβεβαίωσε ότι αυτό το email είναι δικό σου, και ο λογαριασμός σου "
                     + "στο GalAxis είναι σχεδόν έτοιμος."),
             Map.entry("SIGNUP.codeLabel", "Κωδικός εκτόξευσης"),
@@ -101,7 +101,8 @@ public record VerificationMail(String subject, String html, String text) {
         Map<String, String> values = new HashMap<>();
         values.put("lang", greek ? "el" : "en");
         values.put("subject", MailTemplate.escape(subject));
-        values.put("preheader", MailTemplate.escape(words.get(p + "preheader").formatted(code)));
+        values.put("preheader", MailTemplate.escape(words.get(p + "headline") + " · "
+                + words.get(p + "preheader").formatted(code)));
         values.put("tagline", MailTemplate.escape(words.get("tagline")));
         values.put("headline", MailTemplate.escape(words.get(p + "headline")));
         values.put("intro", MailTemplate.escape(words.get(p + "intro")));
@@ -115,7 +116,8 @@ public record VerificationMail(String subject, String html, String text) {
         values.put("footer", MailTemplate.escape(words.get("footer")));
         values.put("year", String.valueOf(year));
 
-        String text = words.get("hi") + "\n\n" + words.get(p + "textIntro") + "\n\n    " + code + "\n\n"
+        // Ο τίτλος είναι η πρώτη γραμμή και στο απλό κείμενο.
+        String text = words.get(p + "headline") + "\n\n" + words.get("hi") + "\n\n" + words.get(p + "textIntro") + "\n\n    " + code + "\n\n"
                 + words.get("textValidity").formatted(minutes) + " " + words.get(p + "ignore") + "\n"
                 + words.get("secretTitle") + " " + words.get("secretText") + "\n\n"
                 + "GalAxis · " + words.get("tagline") + "\n";

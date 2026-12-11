@@ -29,11 +29,8 @@ export class AuthService {
 
   readonly user = this.currentUser.asReadonly();
   readonly loggedIn = computed(() => this.currentUser() !== null);
-  // Ο εργοδότης δημοσιεύει όταν έχουν εγκριθεί και η εταιρεία και η ένταξή του.
-  readonly canPublish = computed(() => {
-    const company = this.currentUser()?.company;
-    return !!company && company.companyApproval === 'APPROVED' && company.membershipApproval === 'APPROVED';
-  });
+  // Ο recruiter δημοσιεύει για την εταιρεία του, χωρίς έγκριση.
+  readonly canPublish = computed(() => !!this.currentUser()?.company);
 
   token(): string | null {
     const token = read(TOKEN_STORAGE_KEY);

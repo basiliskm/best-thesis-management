@@ -8,16 +8,6 @@
     </button>
   </li>
   <li class="nav-item" role="presentation">
-    <button type="button" class="nav-link" role="tab" [class.active]="tab() === 'approvals'"
-            [attr.aria-selected]="tab() === 'approvals'" (click)="show('approvals')">
-      {{ 'approvals.title' | t }}
-      @if (pendingApprovals()) {
-        <span class="badge rounded-pill gx-badge-count ms-1"
-              [attr.aria-label]="'approvals.pending' | t: { count: pendingApprovals() }">{{ pendingApprovals() }}</span>
-      }
-    </button>
-  </li>
-  <li class="nav-item" role="presentation">
     <button type="button" class="nav-link" role="tab" [class.active]="tab() === 'recruiter'"
             [attr.aria-selected]="tab() === 'recruiter'" (click)="show('recruiter')">
       {{ 'admin.newRecruiter' | t }}
@@ -45,9 +35,6 @@
 }
 
 @switch (tab()) {
-  @case ('approvals') {
-    <app-approvals (pendingCount)="pendingApprovals.set($event)" />
-  }
   @case ('users') {
     <!-- λογαριασμοί -->
     <div class="card">
@@ -82,6 +69,7 @@
                     <th>{{ 'admin.username' | t }}</th>
                     <th>{{ 'admin.email' | t }}</th>
                     <th>{{ 'admin.role' | t }}</th>
+                    <th>{{ 'admin.company' | t }}</th>
                     <th>{{ 'admin.status' | t }}</th>
                     <th class="text-end"><span class="visually-hidden">{{ 'admin.actions' | t }}</span></th>
                   </tr>
@@ -96,6 +84,16 @@
                         {{ (user.type ? 'role.' + user.type : 'role.ADMIN') | t }}
                         @if (user.type && user.admin) {
                           <span class="gx-badge ms-1">{{ 'role.ADMIN' | t }}</span>
+                        }
+                      </td>
+                      <td>
+                        @if (user.company; as company) {
+                          <a [routerLink]="['/companies', company.id]">{{ company.name }}</a>
+                          @if (company.hr) {
+                            <span class="gx-badge ms-1">{{ 'company.headOfHr' | t }}</span>
+                          }
+                        } @else {
+                          <span class="text-body-secondary">—</span>
                         }
                       </td>
                       <td>

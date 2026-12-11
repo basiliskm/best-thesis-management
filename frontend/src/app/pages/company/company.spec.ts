@@ -24,24 +24,35 @@ const PROFILE: CompanyProfile = {
   size: { id: 41, ucode: 'SIZE_11_50', description: '11-50 employees', descriptionEl: '11-50 εργαζόμενοι', icon: null, mapX: null, mapY: null, groupId: null },
   sectors: [{ id: 51, ucode: 'SEC_SOFTWARE', description: 'Software & SaaS', descriptionEl: 'Λογισμικό & SaaS', icon: null, mapX: null, mapY: null, groupId: null }],
   offices: [{ ...ATHENS, id: 32, ucode: 'CITY_PATRAS', description: 'Patras', descriptionEl: 'Πάτρα' }],
-  approval: 'APPROVED',
   technologies: [],
   editable: false,
+  manageRecruiters: false,
   logo: null,
   openJobs: [{ uuid: 'j-1', title: 'Go Developer', location: 'Athens', workMode: 'REMOTE', employmentType: 'FULL_TIME' }],
 };
 
 describe('CompanyPage', () => {
-  function render(profile: CompanyProfile | HttpErrorResponse, lang: 'el' | 'en' = 'en') {
+  function render(profile: CompanyProfile | HttpErrorResponse, lang: 'el' | 'en' = 'en', companyOfUser: number | null = null) {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [CompanyPage],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { loggedIn: () => true } },
+        {
+          provide: AuthService,
+          useValue: {
+            loggedIn: () => true,
+            hasRole: () => false,
+            user: () => ({ uuid: 'u-1', company: companyOfUser === null ? null : { id: companyOfUser, name: 'Orbit Labs', hr: true } }),
+          },
+        },
         {
           provide: CompanyService,
-          useValue: { getProfile: () => (profile instanceof HttpErrorResponse ? throwError(() => profile) : of(profile)) },
+          useValue: {
+            getProfile: () => (profile instanceof HttpErrorResponse ? throwError(() => profile) : of(profile)),
+            getRecruiters: () => of([{ uuid: 'u-1', firstname: 'Eleni', lastname: 'Markou', email: 'eleni@orbit.example',
+              registered: '2026-12-10T09:00:00Z', hr: true, active: true }]),
+          },
         },
       ],
     });
@@ -64,12 +75,20 @@ describe('CompanyPage', () => {
     expect(page.querySelector('a[href="/companies/7/edit"]')).toBeNull();
   });
 
-  it('offers editing to the employers of a pending company', () => {
-    const page = render({ ...PROFILE, approval: 'PENDING', editable: true, openJobs: [] });
+  it('offers editing to the recruiters of the company', () => {
+    const page = render({ ...PROFILE, editable: true, openJobs: [] });
 
     expect(page.querySelector('a[href="/companies/7/edit"]')).toBeTruthy();
-    expect(page.textContent).toContain('Waiting for approval');
     expect(page.textContent).toContain('No open jobs right now.');
+  });
+
+  it('lists the recruiters only to the recruiters of the company', () => {
+    expect(render(PROFILE).querySelector('app-company-recruiters')).toBeNull();
+    expect(render(PROFILE, 'en', 8).querySelector('app-company-recruiters')).toBeNull();
+
+    const page = render({ ...PROFILE, editable: true, manageRecruiters: true }, 'en', 7);
+    expect(page.querySelector('app-company-recruiters')?.textContent).toContain('eleni@orbit.example');
+    expect(page.textContent).toContain('joined on 10/12/2026');
   });
 
   it('says so when the company does not exist', () => {

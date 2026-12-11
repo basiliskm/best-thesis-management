@@ -32,13 +32,11 @@ export interface AccountUpdate {
   technologies: TechnologyPick[];
 }
 
-export type Approval = 'PENDING' | 'APPROVED' | 'REJECTED';
-
 export interface UserCompany {
   id: number;
   name: string;
-  companyApproval: Approval;
-  membershipApproval: Approval;
+  // Head of HR: φτιάχνει recruiters της εταιρείας.
+  hr: boolean;
 }
 
 export interface UserSummary {

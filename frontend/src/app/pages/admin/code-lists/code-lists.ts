@@ -55,6 +55,13 @@ export class CodeLists {
     this.groups().filter((group) => group.active || group.id === this.form.controls.groupId.value),
   );
   readonly groupMissing = signal(false);
+  // Οι ομάδες κάθε λίστας που έχει ομάδες (π.χ. TECHNOLOGY → TECH_GROUP), για το υπομενού.
+  readonly subGroups = signal<Record<string, CodeListValueAdmin[]>>({});
+  readonly selectedGroupId = signal<number | null>(null);
+  readonly shownValues = computed(() => {
+    const groupId = this.selectedGroupId();
+    return groupId === null ? this.values() : this.values().filter((value) => value.groupId === groupId);
+  });
 
   protected readonly iconKeys = CATEGORY_ICON_KEYS;
   readonly iconsOpen = signal(false);
@@ -87,6 +94,7 @@ export class CodeLists {
     this.adminService.getCodeLists().subscribe({
       next: (lists) => {
         this.lists.set(lists);
+        this.loadSubGroups();
         const first = this.sortedLists()[0];
         if (first) {
           this.select(first.code);
@@ -111,7 +119,23 @@ export class CodeLists {
     }
   }
 
-  select(code: string): void {
+  isCurrent(code: string, groupId: number | null): boolean {
+    return code === this.selectedCode() && groupId === this.selectedGroupId();
+  }
+
+  groupCount(groupId: number): number {
+    return this.values().filter((value) => value.groupId === groupId).length;
+  }
+
+  select(code: string, groupId: number | null = null): void {
+    this.selectedGroupId.set(groupId);
+    if (code === this.selectedCode() && this.values().length) {
+      this.cancelEdit();
+      this.confirmingDeleteId.set(null);
+      this.notice.set(null);
+      this.error.set(null);
+      return;
+    }
     this.selectedCode.set(code);
     this.values.set([]);
     this.cancelEdit();
@@ -170,6 +194,8 @@ export class CodeLists {
     this.iconsOpen.set(false);
     this.editingId.set(null);
     this.form.reset();
+    // Νέα τιμή μέσα από ομάδα του υπομενού: η ομάδα είναι ήδη διαλεγμένη.
+    this.form.controls.groupId.setValue(this.groupList() ? this.selectedGroupId() : null);
     this.position.set(null);
   }
 
@@ -203,14 +229,18 @@ export class CodeLists {
 
   // σειρά, κατάσταση, διαγραφή
 
-  move(index: number, step: -1 | 1): void {
+  // Μέσα σε ομάδα ανταλλάσσει θέση με τη γειτονική τιμή της ίδιας ομάδας.
+  move(value: CodeListValueAdmin, step: -1 | 1): void {
     const code = this.selectedCode();
-    const ids = this.values().map((value) => value.id);
-    const target = index + step;
-    if (!code || target < 0 || target >= ids.length) {
+    const shown = this.shownValues();
+    const neighbour = shown[shown.indexOf(value) + step];
+    if (!code || !neighbour) {
       return;
     }
-    [ids[index], ids[target]] = [ids[target], ids[index]];
+    const ids = this.values().map((other) => other.id);
+    const from = ids.indexOf(value.id);
+    const to = ids.indexOf(neighbour.id);
+    [ids[from], ids[to]] = [ids[to], ids[from]];
     this.run(this.adminService.reorderCodeList(code, ids), (values) => this.values.set(values));
   }
 
@@ -280,6 +310,16 @@ export class CodeLists {
     }
   }
 
+  // Ξανά μετά από κάθε αλλαγή σε λίστα ομάδων, ώστε μια νέα ομάδα να φανεί αμέσως στο υπομενού.
+  private loadSubGroups(): void {
+    for (const list of this.lists().filter((other) => other.groupList)) {
+      this.adminService.getCodeListValues(list.groupList!).subscribe({
+        next: (groups) => this.subGroups.update((all) => ({ ...all, [list.code]: groups })),
+        error: (error: unknown) => this.error.set(error),
+      });
+    }
+  }
+
   private request(): CodeListValueRequest {
     const raw = this.form.getRawValue();
     const onTheMap = this.onTheMap();
@@ -309,6 +349,9 @@ export class CodeLists {
       next: (result) => {
         this.working.set(false);
         done(result);
+        if (this.lists().some((list) => list.groupList === this.selectedCode())) {
+          this.loadSubGroups();
+        }
       },
       error: (error: unknown) => {
         this.working.set(false);

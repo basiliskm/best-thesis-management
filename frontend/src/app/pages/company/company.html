@@ -17,9 +17,6 @@
           <span>{{ name(company.size) }}</span>
         }
       </p>
-      @if (company.approval !== 'APPROVED') {
-        <span class="gx-badge gx-badge-count">{{ 'company.' + company.approval | t }}</span>
-      }
     </div>
     @if (company.editable) {
       <a class="btn btn-light btn-sm hero-edit d-flex align-items-center gap-1" [routerLink]="['/companies', company.id, 'edit']">
@@ -67,6 +64,9 @@
           }
         </div>
       </section>
+      @if (showRecruiters()) {
+        <app-company-recruiters [companyId]="company.id" [manage]="company.manageRecruiters" (ownRightChanged)="reload()" />
+      }
     </div>
 
     <aside class="col-lg-4">

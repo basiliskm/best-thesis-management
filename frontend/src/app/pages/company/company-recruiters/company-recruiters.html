@@ -1,0 +1,106 @@
+<section class="card">
+  <div class="card-body p-4">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <h2 class="h5 mb-0 flex-grow-1">{{ 'recruiters.title' | t }}</h2>
+      @if (manage() && !formOpen()) {
+        <button type="button" class="btn btn-sm btn-outline-gx d-flex align-items-center gap-1" (click)="formOpen.set(true)">
+          <span class="material-symbols-outlined fs-6" aria-hidden="true">person_add</span>{{ 'recruiters.new' | t }}
+        </button>
+      }
+    </div>
+
+    @if (notice(); as notice) {
+      <div class="alert alert-success py-2" role="status">{{ notice.key | t: notice.params }}</div>
+    }
+    @if (errorMessage(); as message) {
+      <div class="alert alert-danger py-2" role="alert">{{ message }}</div>
+    }
+
+    @if (formOpen()) {
+      <form class="new-recruiter" [formGroup]="form" (ngSubmit)="create()" novalidate>
+        <p class="small text-body-secondary">{{ 'recruiters.newHint' | t }}</p>
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <label class="form-label" for="cr-firstname">{{ 'register.firstname' | t }}</label>
+            <input id="cr-firstname" class="form-control" formControlName="firstname"
+                   [class.is-invalid]="form.controls.firstname.touched && form.controls.firstname.invalid" />
+            <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="cr-lastname">{{ 'register.lastname' | t }}</label>
+            <input id="cr-lastname" class="form-control" formControlName="lastname"
+                   [class.is-invalid]="form.controls.lastname.touched && form.controls.lastname.invalid" />
+            <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="cr-username">{{ 'register.username' | t }}</label>
+            <input id="cr-username" class="form-control" formControlName="username" autocomplete="off"
+                   autocapitalize="none" spellcheck="false"
+                   [class.is-invalid]="form.controls.username.touched && form.controls.username.invalid" />
+            <div class="invalid-feedback">
+              {{ (form.controls.username.hasError('required') ? 'validation.required' : 'validation.username') | t }}
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="cr-email">{{ 'register.email' | t }}</label>
+            <input id="cr-email" type="email" class="form-control" formControlName="email" autocomplete="off"
+                   [class.is-invalid]="form.controls.email.touched && form.controls.email.invalid" />
+            <div class="invalid-feedback">
+              {{ (form.controls.email.hasError('required') ? 'validation.required' : 'validation.email') | t }}
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="cr-password">{{ 'admin.initialPassword' | t }}</label>
+            <input id="cr-password" type="password" class="form-control" formControlName="password"
+                   autocomplete="new-password"
+                   [class.is-invalid]="form.controls.password.touched && form.controls.password.invalid" />
+            <div class="invalid-feedback">
+              {{ (form.controls.password.hasError('required') ? 'validation.required' : 'validation.password') | t }}
+            </div>
+          </div>
+        </div>
+        <div class="d-flex justify-content-end gap-2 mt-3">
+          <button type="button" class="btn btn-outline-secondary" (click)="formOpen.set(false)">{{ 'common.cancel' | t }}</button>
+          <button type="submit" class="btn btn-gx" [disabled]="working()">{{ 'admin.createRecruiter' | t }}</button>
+        </div>
+      </form>
+    }
+
+    @if (loading()) {
+      <p class="text-body-secondary mb-0">{{ 'common.loading' | t }}</p>
+    } @else {
+      <ul class="list-unstyled recruiters mb-0">
+        @for (recruiter of recruiters(); track recruiter.uuid) {
+          <li class="recruiter" [class.inactive]="!recruiter.active">
+            <div class="recruiter-text">
+              <span class="recruiter-name">
+                {{ recruiter.firstname }} {{ recruiter.lastname }}
+                @if (recruiter.hr) {
+                  <span class="gx-badge ms-1">{{ 'company.headOfHr' | t }}</span>
+                }
+                @if (!recruiter.active) {
+                  <span class="gx-badge account-inactive ms-1">{{ 'admin.inactive' | t }}</span>
+                }
+              </span>
+              <span class="recruiter-meta">
+                <a [href]="'mailto:' + recruiter.email">{{ recruiter.email }}</a>
+                · {{ 'recruiters.registered' | t: { date: i18n.date(recruiter.registered) } }}
+              </span>
+            </div>
+            @if (manage()) {
+              @let key = recruiter.hr ? 'recruiters.revokeHr' : 'recruiters.grantHr';
+              <button type="button" class="btn btn-sm" [disabled]="working()"
+                      [class.btn-outline-gx]="!recruiter.hr" [class.btn-outline-danger]="recruiter.hr"
+                      [title]="key | t" [attr.aria-label]="(key | t) + ': ' + recruiter.firstname + ' ' + recruiter.lastname"
+                      (click)="setHr(recruiter, !recruiter.hr)">
+                <span class="material-symbols-outlined" aria-hidden="true">
+                  {{ recruiter.hr ? 'remove_moderator' : 'add_moderator' }}
+                </span>
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</section>

@@ -79,7 +79,7 @@ Errors map to HTTP status codes in `core/ErrorHandler`:
   1. `POST /api/auth/register/code` checks the details (a username, an email, the name, an employment status and a specialty from the code lists, a date of birth of someone 18 or older, a city, and 1 to 20 technologies with a level from 1 to 10 each) and emails a 5-digit code.
   2. `POST /api/auth/verifications/{verificationId}` takes the code and returns a one-time token.
   3. `POST /api/auth/register` takes the same details, the password twice and the token, and creates a **candidate** account.
-- **Employers** sign up the same way at `POST /api/auth/register/employer/code` and `POST /api/auth/register/employer`, with the company, its tax number (AFM, 9 digits with a check digit), a city and a website. A new company waits for an admin's approval; the same tax number later is a request to join that company, also approved by an admin. Until then the employer logs in but cannot write or publish postings. Details: [docs/02 §14](docs/02-identity-and-audit.md).
+- **Employers** sign up the same way at `POST /api/auth/register/employer/code` and `POST /api/auth/register/employer`, with the company, its tax number (AFM, 9 digits with a check digit), a city and a website. The company is active at once and its employer becomes its **Head of HR**. A company is registered once: the same tax number again is refused, and the Head of HR creates the other recruiters (with an initial password) and gives or takes the Head of HR right; every company keeps at least one active Head of HR. Details: [docs/02 §14](docs/02-identity-and-audit.md).
 - **Forgotten password:** `POST /api/auth/password-reset/code`, the same verification, then `POST /api/auth/password-reset` with the new password. Every email gets the same answer, so the API does not reveal which accounts exist. The new password ends every older token.
 - An email code is stored only as a BCrypt hash. It is valid for 10 minutes and allows 5 wrong tries. A new code can be asked after 60 seconds, at most 5 per hour. Details: [docs/02 §12](docs/02-identity-and-audit.md).
 - `POST /api/auth/login` takes `{username, password}`, where `username` may also be the email. It returns a JWT, valid for 3 hours, with the claims `sub` (the user's uuid), `userId` and `roles`.
@@ -106,10 +106,11 @@ Access is checked at two levels:
 | `POST /api/categories`, `POST /api/companies` | admins |
 | `GET /api/users` (`?role=`, `?q=` for name, username or email), `POST /api/users/recruiters`, `PUT /api/users/{uuid}/activate`, `/deactivate` | admins |
 | `PUT`, `DELETE /api/users/{uuid}/admin` (the administrator right next to the user type; never your own) | admins |
-| `GET /api/approvals`, `PUT /api/approvals/companies/{id}/approve`, `/reject`, `PUT /api/approvals/members/{uuid}/approve`, `/reject` | admins |
-| `GET /api/companies/{id}` (profile and open jobs) | everyone, for approved companies; its employers and admins otherwise |
-| `PUT /api/companies/{id}` | the company's approved employers, or admins (only admins change an existing tax number) |
-| `PUT`, `DELETE /api/companies/{id}/logo` (PNG, JPEG or WebP, up to 2 MB) | the company's approved employers, or admins |
+| `GET /api/companies/{id}` (profile and open jobs) | everyone |
+| `PUT /api/companies/{id}` | the company's recruiters, or admins (only admins change an existing tax number) |
+| `PUT`, `DELETE /api/companies/{id}/logo` (PNG, JPEG or WebP, up to 2 MB) | the company's recruiters, or admins |
+| `GET /api/companies/{id}/recruiters` (name, email, registration date, Head of HR) | the company's recruiters, or admins |
+| `POST /api/companies/{id}/recruiters`, `PUT` / `DELETE /api/companies/{id}/recruiters/{uuid}/hr` | the company's Head of HR, or admins |
 | `PUT /api/account` (name; a candidate also the employment status and 1 to 3 specialties) | the logged-in user |
 | `PUT /api/account/password` (with the current one; logs out the other sessions and returns a new token) | the logged-in user |
 | `POST /api/account/email/code`, then `PUT /api/account/email` (a code sent to the new email) | the logged-in user |
@@ -250,7 +251,7 @@ The repository tests start a real MySQL with Testcontainers. Without Docker they
 
 ## Postman
 
-[postman/](postman/) holds a collection of 106 requests that walks through the whole API in order: the admin creates a company and a recruiter, a candidate signs up with the code from the email, the recruiter publishes a job, the candidate applies with [sample-cv.pdf](postman/sample-cv.pdf), and the application goes through screening, an interview and an offer until the job is filled. Then a folder checks what each role may not do (401, 403, 404), and the last two log out and set a new password. The last folders edit the value lists, sign up an employer whose new company the admin approves, edit that company's page with a logo ([sample-logo.png](postman/sample-logo.png)), change the employer's own account, and let the admin find the employer and give and take back the administrator right. The email codes are read from Mailpit, so it must be running (`docker compose up -d`).
+[postman/](postman/) holds a collection of 108 requests that walks through the whole API in order: the admin creates a company and a recruiter, a candidate signs up with the code from the email, the recruiter publishes a job, the candidate applies with [sample-cv.pdf](postman/sample-cv.pdf), and the application goes through screening, an interview and an offer until the job is filled. Then a folder checks what each role may not do (401, 403, 404), and the last two log out and set a new password. The last folders edit the value lists, sign up an employer who becomes the Head of HR of the new company and adds a recruiter, edit that company's page with a logo ([sample-logo.png](postman/sample-logo.png)), change the employer's own account, and let the admin find the employer and give and take back the administrator right. The email codes are read from Mailpit, so it must be running (`docker compose up -d`).
 
 1. Import `GalAxis.postman_collection.json` and `GalAxis.local.postman_environment.json`, and choose the **GalAxis local** environment.
 2. The environment already holds the standing admin (`admin@galaxis.local`, `Admin12345!`). With `STANDING_USERS=false`, set `adminEmail` and `adminPassword` to `ADMIN_EMAIL` and `ADMIN_PASSWORD` of `.env`.

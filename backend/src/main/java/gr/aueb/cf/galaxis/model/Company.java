@@ -1,10 +1,7 @@
 package gr.aueb.cf.galaxis.model;
 
-import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidStateException;
-import gr.aueb.cf.galaxis.model.converter.ApprovalStatusConverter;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
-import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -71,10 +68,6 @@ public class Company extends AbstractEntity {
     @Column(name = "logo_path", length = 255)
     private String logoPath;
 
-    @Convert(converter = ApprovalStatusConverter.class)
-    @Column(name = "approval_id", nullable = false)
-    private ApprovalStatus approval;
-
     @Getter(AccessLevel.NONE)
     @OneToMany(mappedBy = "company", cascade = CascadeType.ALL, orphanRemoval = true)
     @BatchSize(size = 50)
@@ -93,20 +86,17 @@ public class Company extends AbstractEntity {
     public static final int MAX_SECTORS = 5;
     public static final int MAX_TECHNOLOGIES = 30;
 
-    // Από τον admin: εγκεκριμένη από την αρχή.
     public Company(String name, String description, String website) {
         this.name = name.strip();
         this.description = description;
         this.website = website;
-        this.approval = ApprovalStatus.APPROVED;
     }
 
-    // Από την εγγραφή ενός εργοδότη: περιμένει τον admin.
+    // Από την εγγραφή ενός εργοδότη.
     public static Company registered(String name, String vatNumber, CodeListValue city, String website) {
         Company company = new Company(name, null, blankToNull(website));
         company.vatNumber = vatNumber;
         company.city = city;
-        company.approval = ApprovalStatus.PENDING;
         return company;
     }
 
@@ -202,26 +192,6 @@ public class Company extends AbstractEntity {
         return values.stream()
                 .sorted(Comparator.comparingInt(CodeListValue::getDisplayOrder).thenComparing(CodeListValue::getUcode))
                 .toList();
-    }
-
-    public boolean isApproved() {
-        return approval == ApprovalStatus.APPROVED;
-    }
-
-    public void approve() throws EntityInvalidStateException {
-        requirePending();
-        approval = ApprovalStatus.APPROVED;
-    }
-
-    public void reject() throws EntityInvalidStateException {
-        requirePending();
-        approval = ApprovalStatus.REJECTED;
-    }
-
-    private void requirePending() throws EntityInvalidStateException {
-        if (approval != ApprovalStatus.PENDING) {
-            throw new EntityInvalidStateException("Approval", "Company " + id + " is not pending");
-        }
     }
 
     static String blankToNull(String value) {

@@ -1,0 +1,46 @@
+.new-recruiter {
+  margin-bottom: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--gx-line);
+  border-radius: 0.75rem;
+  background: var(--gx-primary-soft);
+}
+
+.recruiter {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--gx-line-soft);
+}
+
+.recruiter:last-child {
+  border-bottom: 0;
+}
+
+.recruiter-text {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.recruiter-name {
+  font-weight: 600;
+  color: var(--gx-ink);
+}
+
+.recruiter-meta {
+  font-size: 0.875rem;
+  color: var(--gx-muted);
+  overflow-wrap: anywhere;
+}
+
+.recruiter.inactive .recruiter-name {
+  color: var(--gx-muted);
+}
+
+.account-inactive {
+  background: var(--gx-tone-gray-bg);
+  color: var(--gx-tone-gray-fg);
+}

@@ -71,8 +71,8 @@ class CodeListAdminIntegrationTest {
 
         List<String> codes = JsonPath.read(body, "$[*].code");
         List<String> editable = JsonPath.read(body, "$[?(@.editable == true)].code");
-        assertThat(codes).hasSize(16).contains("APP_ROLES", "APPLICATION_STATUS", "CITY", "APPROVAL_STATUS",
-                "COMPANY_SIZE", "SECTOR", "TECH_GROUP", "TECHNOLOGY").doesNotContain("SKILL_LEVEL");
+        assertThat(codes).hasSize(15).contains("APP_ROLES", "APPLICATION_STATUS", "CITY", "COMPANY_SIZE",
+                "SECTOR", "TECH_GROUP", "TECHNOLOGY").doesNotContain("SKILL_LEVEL", "APPROVAL_STATUS");
         assertThat(editable).containsExactly("CITY", "COMPANY_SIZE", "EMPLOYMENT_STATUS", "JOB_CATEGORY", "SECTOR",
                 "TECH_GROUP", "TECHNOLOGY");
         assertThat(JsonPath.<List<String>>read(body, "$[?(@.code == 'TECHNOLOGY')].groupList")).containsExactly("TECH_GROUP");
@@ -276,6 +276,14 @@ class CodeListAdminIntegrationTest {
             }
             jdbc.update("DELETE FROM code_list_values WHERE id = ?", last);
         }
+    }
+
+    @Test
+    void theAiToolsAreTechnologiesOfTheAiGroup() {
+        assertThat(jdbc.queryForList("""
+                SELECT t.ucode FROM code_list_values t JOIN code_list_values g ON g.id = t.parent_id
+                WHERE t.cl_code = 'TECHNOLOGY' AND g.ucode = 'TG_AI' ORDER BY t.display_order""", String.class))
+                .containsExactly("TECH_CLAUDE", "TECH_CHATGPT", "TECH_GITHUB_COPILOT", "TECH_CURSOR", "TECH_GEMINI");
     }
 
     @Test

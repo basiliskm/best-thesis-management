@@ -301,7 +301,6 @@ public class ApplicationService implements IApplicationService {
 
     private RecruiterProfile requireProfile(User user) throws EntityInvalidStateException {
         return recruiterProfileRepository.findByUser(user)
-                .filter(RecruiterProfile::isApproved)
                 .orElseThrow(() -> new EntityInvalidStateException("RecruiterProfile",
                         "Your account is not linked to a company; ask an administrator"));
     }
@@ -311,7 +310,6 @@ public class ApplicationService implements IApplicationService {
             return null;
         }
         return recruiterProfileRepository.findByUser(user)
-                .filter(RecruiterProfile::isApproved)
                 .map(RecruiterProfile::getCompany)
                 .orElse(null);
     }
